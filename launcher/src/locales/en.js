@@ -658,6 +658,8 @@ export const en = {
     'settings.minimizeOnPlay.label': 'Minimise while the game runs',
     'settings.saveBackups.label': "Back up saves before Play",
     'settings.saveBackups.hint': "A copy of the save folder in save-backups before Play when one is due: the first time, after an update or a new Set up, and once a day. The newest 5 are kept.",
+    'settings.sharedSaves.label': "Saves shared between PCs",
+    'settings.sharedSaves.hint': "Tick this on every PC whose Save folder (Files tab) is in a cloud folder such as Google Drive or OneDrive. Play then refuses to start while another PC is playing on those saves, and with backups on, a copy is made before every Play (the newest 10 are kept, on this PC only). Play from this launcher: the game started another way is not checked.",
     'settings.runner.label': 'Runner (Wine / Proton)',
     'settings.runner.placeholder': 'Steam\'s Proton if installed, else umu-run, else wine',
     'settings.runner.hint': 'The command that starts Crest.exe on Linux, for example umu-run (Proton) or wine. Empty: Steam\'s Proton (Experimental, else the newest installed) in the Steam Linux Runtime, else umu-run, else wine. The path to Crest.exe is added after it.',

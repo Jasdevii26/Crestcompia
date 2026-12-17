@@ -21,6 +21,7 @@ mod pipelines;
 mod play;
 mod prepare;
 mod profiles;
+mod save_lock;
 mod saves;
 mod settings;
 mod setup;
@@ -78,6 +79,8 @@ struct Config {
     mods_registry: String,
     /// No automatic save backups before Play (saves.rs). Off, so backups are made, unless the player turns them off.
     no_save_backups: bool,
+    /// "Saves shared between PCs" (save_lock.rs): the save folder is synced between PCs by a cloud folder. Off unless ticked.
+    shared_saves: bool,
     /// The player has confirmed once that experimental features (Settings > Experimental) are untested and off by default.
     experimental_ack: bool,
 }
@@ -629,6 +632,7 @@ fn play(app: AppHandle, state: State<Arc<setup::Shared>>) -> Result<(), String> 
     }
     settings::ensure_play_paths(&p.game_dir, &p)?;
     play::set_auto_backup(!cfg.no_save_backups);
+    play::set_shared_saves(cfg.shared_saves);
     if cfg.build_pipelines {
         let driver = pipelines::driver_fingerprint();
         let why = pipelines::reasons(&p.game_dir, &p.exe(), &cfg.pipelines_driver, driver.as_deref(), cfg.pipelines_cold_log);

@@ -603,6 +603,8 @@ export const zh = {
     'settings.minimizeOnPlay.label': '游戏运行时最小化',
     'settings.saveBackups.label': "开始游戏前备份存档",
     'settings.saveBackups.hint': "在需要时于开始游戏前将存档目录复制到 save-backups：第一次、更新或重新设置之后，以及每天一次。保留最新的 5 份。",
+    'settings.sharedSaves.label': "在多台电脑间共享存档",
+    'settings.sharedSaves.hint': "存档目录（文件页）位于 Google Drive、OneDrive 等云同步文件夹时，请在每台电脑上勾选。另一台电脑正在使用这些存档时将无法开始游戏；开启备份时，每次开始游戏前都会备份（仅在本机保留最新的 10 份）。请从本启动器开始游戏：以其他方式启动的游戏不会被检查。",
     'settings.runner.label': '运行器（Wine / Proton）',
     'settings.runner.placeholder': '优先用 Steam 自带的 Proton，其次 umu-run，最后 wine',
     'settings.runner.hint': '在 Linux 上启动 Crest.exe 的命令，例如 umu-run（Proton）或 wine。留空时依次尝试 Steam 自带的 Proton、umu-run、wine。Crest.exe 的路径会加在其后。',
