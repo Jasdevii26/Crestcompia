@@ -1,6 +1,6 @@
-# exefs patches for update 131072 (main build ID DB93B0125F4850601D61C3EDDE012F8EB2ECFE77)
+# Patches for update 131072 (main build ID DB93B0125F4850601D61C3EDDE012F8EB2ECFE77)
 
-Each folder is a mod: copy it into `mods\` next to the launcher (`mods\<name>\exefs\<file>.pchtxt`) and press **Set up**;
+Each folder is a mod. Code patches: copy it into `mods\` next to the launcher (`mods\<name>\exefs\<file>.pchtxt`) and press **Set up**;
 fefw_build.py applies exefs patches when it builds the game (see the README's Mods section). The same files work on
 emulators that load exefs patches.
 
@@ -15,3 +15,12 @@ The same changes as `recomp/games/fefw/main.sites` lines, for a build without ex
 patch 0x71008ce64c b941c013 d53be033
 patch 0x7101703498 9a9603e8 aa1603e8
 ```
+
+## Data patches
+
+Data patches change game files, not code, and are read at each start (no Set up). None ships game data: each is built from
+the player's own files.
+
+| Mod | File | Effect |
+|---|---|---|
+| `scout_requirements_80` | `romfs_ext/GameData/Reliance.bin.ips` | Recruitment (scout) requirements cut by 80%: support level, fame level and the gold or item count each recruitable asks for keep 20%, rounded up. The player builds it from their own file with `make_ips.py`; no Set up needed. See its README. |
