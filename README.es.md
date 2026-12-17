@@ -44,15 +44,17 @@ Todo lo que tiene Crest, más:
 
 - **Un launcher con aspecto nuevo**: barra lateral, pestañas arriba (Home, What's New, Mods, Game settings, Settings), una página de
   inicio con un gran botón Play o Set up y tu propia imagen de fondo, y traducción parcial al español (el inglés sigue por defecto).
-- **Mods > Switches**: un interruptor por cada mod instalado, agrupados en Gameplay, Interfaz y Rendimiento, y perfiles de ajustes.
-  El primero, **60 FPS for ROG Ally**, aplica ajustes pensados para la ROG Ally X y devuelve los tuyos al apagarlo.
+- **Mods > Switches**: un interruptor por cada mod instalado, agrupados en Gameplay, Interfaz y Rendimiento.
+- **Ajustes del juego > Perfil**: **Ultra** (Turbo en Armoury Crate), **Alta** (Rendimiento) y **Media** (Silencioso), ajustados y
+  medidos en la ROG Ally X, o **Personalizado**, tus propios valores. Cada ajuste del perfil se puede cambiar, y tus valores
+  personalizados se guardan al elegir un perfil.
 - **Partidas compartidas entre PCs** (Settings > Launcher, apagado por defecto): guarda la carpeta de partidas en OneDrive o Google
   Drive y juega en sobremesa, portátil y consola portátil. Play se bloquea mientras otro PC está jugando y se hace una copia de
   seguridad antes de cada Play.
 - **Atajos y botones traseros** (F1 > Controls): avance rápido (mantener o alternar, de 2x a sin límite), el menú, el contador de FPS
   y captura de pantalla, cada uno en una tecla o un botón libre del mando. Nada viene asignado. En la ROG Ally, asigna M1/M2 a teclas
   en Armoury Crate SE primero.
-- **Perfil de batería automático** (Mods > Switches, apagado por defecto): en un PC portátil como la ROG Ally X el juego sigue al
+- **Perfil de batería automático** (Ajustes del juego > Perfil, apagado por defecto; activado en Alta): en un PC portátil como la ROG Ally X el juego sigue al
   cargador mientras corre. Desconectado, el juego baja a 40 fps (una de cada tres actualizaciones de una pantalla de 120 Hz) y baja la
   escala de render; conectado, vuelven tus ajustes normales. El resto de tus valores en EshmelWeave.ini no cambia.
 - **Tarjetas informativas en pantalla para mods de código** (`crest.hud`).

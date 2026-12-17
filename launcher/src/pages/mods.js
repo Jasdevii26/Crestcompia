@@ -10,7 +10,7 @@ import { nativeGame } from '../host.js';
  * The Browse tab (off unless Settings > Launcher > Browse mods is on) after metrist38/fefw-recomp #275, #289 and #291 (mod browser,
  * GPL-3): GameBanana, plus a mod list of the player's choosing; a download goes through the same install panel as an archive.
  * The Switches tab (the first one): every installed mod with one switch (all its parts on or off), and the settings profiles of
- * profiles.rs (a named set of EshmelWeave.ini keys, such as 60 FPS for ROG Ally) switched the same way. A mod with code patches still needs
+ * profiles.rs (a named set of EshmelWeave.ini keys; none built in since the ROG Ally ones moved to Game settings > Profile) switched the same way. A mod with code patches still needs
  * Setup to build the game again after a switch; the tab says so and offers the build.
  */
 

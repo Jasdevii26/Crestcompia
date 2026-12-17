@@ -2,7 +2,7 @@ import { api, esc, icon, refreshIcons, toast, errText } from '../util.js';
 import { t, getLang, listLangs, setLang } from '../i18n.js';
 import { fileDetail } from '../rusttext.js';
 import { IS_LINUX, NATIVE_RUNNER, nativeGame } from '../host.js';
-import { SECTIONS as SCHEMA, PRESETS, DETAIL_KEYS, WINDOWS_PICTURE, NATIVE_UPSCALERS } from '../settings-schema.js';
+import { SECTIONS as SCHEMA, PRESETS, PROFILES, DETAIL_KEYS, WINDOWS_PICTURE, NATIVE_UPSCALERS } from '../settings-schema.js';
 import { FEATURES, valueOf, valueOn, isOn, textOf } from '../experimental.js';
 
 // The schema's sections as this platform shows them (settings-schema.js). An `exp` field is an experimental feature
@@ -29,6 +29,23 @@ const presetOf = (m) => {
     && String(m.quality).trim().toLowerCase() === v.quality
     && DETAIL_KEYS.every((k) => String(m[k]).trim().toLowerCase() === v[k]) && aoOn(m.ambient_occlusion) === (v.ambient_occlusion === '1'));
   return hit ? hit[0] : '';
+};
+/** The fields a profile sets (the same in every profile). */
+const PROFILE_IDS = Object.keys(PROFILES[0][2]);
+const sameValue = (m, v) => {
+  if (typeof v === 'boolean') return !!m === v;
+  const a = String(m ?? '').trim().toLowerCase();
+  return a !== '' && !Number.isNaN(Number(a)) && !Number.isNaN(Number(v)) ? Number(a) === Number(v) : a === String(v).toLowerCase();
+};
+/** The profile the fields hold now ('' = Custom). */
+const profileOf = (m) => {
+  const hit = PROFILES.find(([, , v]) => PROFILE_IDS.every((id) => sameValue(m[id], v[id])));
+  return hit ? hit[0] : '';
+};
+/** A select that stands for a switch ([power] battery_profile): 1 / yes / on read as true, 0 / no / off as false. */
+const boolWord = (v) => {
+  const x = String(v).trim().toLowerCase();
+  return ['1', 'true', 'yes', 'on'].includes(x) ? 'true' : ['0', 'false', 'no', 'off', ''].includes(x) ? 'false' : x;
 };
 
 /** An [fefw] output value as a size (console: the docked 1440p; window: unknown until the game starts). */
@@ -80,7 +97,7 @@ export async function render(el, ctx) {
 
   // ----- model: one UI value per field -----
   const READ = {
-    select: (f) => get(f, f.key, f.def),
+    select: (f) => (f.bool ? boolWord(get(f, f.key, f.def)) : get(f, f.key, f.def)),
     toggle: (f) => (f.off !== undefined ? ![f.off, '0', 'false', 'no'].includes(String(get(f, f.key, f.def)).trim().toLowerCase()) : truthy(get(f, f.key, f.def))),
     size: (f) => ({ w: get(f, f.keys[0], f.def[0]), h: get(f, f.keys[1], f.def[1]) }),
     rate: (f) => (truthy(get(f, f.keys[1], '0')) ? '120' : truthy(get(f, f.keys[0], '0')) ? '60' : '30'),
@@ -95,6 +112,7 @@ export async function render(el, ctx) {
     number: (f) => String(get(f, f.key, f.def)),
     language: () => getLang(),
     preset: () => '',   // shown from the fields it sets (presetOf), never stored
+    profile: () => '',   // the same (profileOf)
     exp: (f) => isOn(f.exp, files.game),
   };
   const WRITE = {
@@ -114,16 +132,27 @@ export async function render(el, ctx) {
     number: (f, x) => [[f.sec, f.key, String(clamp(parseInt(x, 10) || 0, f.min, f.max))]],
     language: () => [],
     preset: () => [],
+    profile: () => [],
     exp: (f, x) => [[f.sec, f.key, x ? f.exp.on : null]],   // null: take the key out
   };
 
   const all = SECTIONS.flatMap((s) => s.fields.map((f) => ({ file: s.file, ...f })));   // a field may name a file of its own
+  const allById = Object.fromEntries(all.map((f) => [f.id, f]));
   const model = {};
   const orig = {};
   for (const f of all) {
     model[f.id] = READ[f.type](f);
     orig[f.id] = JSON.stringify(model[f.id]);
   }
+  // Custom: the player's own values of the fields a profile sets, kept in launcher.json (custom_profile) whenever a profile is picked
+  // over them or they are saved, so going back to Custom brings them back. Never lost by picking a profile.
+  const snapshot = () => Object.fromEntries(PROFILE_IDS.map((id) => [id, model[id]]));
+  const savedCustom = cfg.custom_profile && typeof cfg.custom_profile === 'object' && Object.keys(cfg.custom_profile).length ? cfg.custom_profile : null;
+  let custom = savedCustom;
+  const applyValues = (v) => {
+    for (const id of PROFILE_IDS) if (v[id] !== undefined && id in model) model[id] = v[id];
+    model.sr_tier = model.render_ratio;   // one key ([fefw] render_ratio) shown twice
+  };
   const native = () => nativeGame(model.runner);
   const offerNative = setup?.package || nativeGame(cfg.runner);
   const runnerMode = () => native() ? NATIVE_RUNNER : model.runner ? 'custom' : 'auto';
@@ -135,7 +164,7 @@ export async function render(el, ctx) {
     const value = x.trim().toLowerCase();
     return value === 'spatial' ? 'bilinear' : NATIVE_UPSCALERS.includes(value) ? value : 'taau';
   };
-  const dirtyFields = () => all.filter((f) => f.type !== 'preset' &&
+  const dirtyFields = () => all.filter((f) => f.type !== 'preset' && f.type !== 'profile' &&
     (JSON.stringify(model[f.id]) !== orig[f.id] || (f.id === 'runner' && customRunnerValue() !== savedCustomRunner)));
   const monitor = monitorSize();
 
@@ -177,6 +206,11 @@ export async function render(el, ctx) {
       const custom = cur ? '' : `<option value="" selected disabled>${esc(t('settings.preset.custom'))}</option>`;
       return `<select data-f="${f.id}" ${dis(f)}>${custom}${opts}</select>`;
     },
+    profile: (f) => {
+      const cur = profileOf(model);
+      const opts = PROFILES.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(t(l))}</option>`).join('');
+      return `<select data-f="${f.id}" ${dis(f)}>${opts}<option value="custom" ${cur ? '' : 'selected'}>${esc(t('settings.profile.custom'))}</option></select>`;
+    },
     rate: (f, x) => CONTROL.select(f, x),
     toggle: (f, x) => `<label class="switch"><input type="checkbox" data-f="${f.id}" ${x ? 'checked' : ''} ${dis(f)}>${esc(t(x ? f.onLabel || 'common.on' : f.offLabel || 'common.off'))}</label>`,
     size: (f, x) => `<input type="number" data-f="${f.id}" data-part="w" min="320" max="16384" value="${esc(x.w)}" ${dis(f)}><span class="unit">x</span><input type="number" data-f="${f.id}" data-part="h" min="320" max="16384" value="${esc(x.h)}" ${dis(f)}>`,
@@ -200,7 +234,7 @@ export async function render(el, ctx) {
   openTabs[scope] = tab;
   const turnBy = (dir) => VIS[(VIS.indexOf(tab) + dir + VIS.length) % VIS.length];
   const step = (dir) => `<button class="step" tabindex="-1" data-step="${dir}" aria-hidden="true">${dir < 0 ? '\u00AB' : '\u00BB'}</button>`;
-  const stepped = (f) => ['select', 'rate', 'toggle', 'language', 'preset', 'exp'].includes(f.type);
+  const stepped = (f) => ['select', 'rate', 'toggle', 'language', 'preset', 'profile', 'exp'].includes(f.type);
 
   // A line under a field that says what the chosen values mean together (warn: shown as a warning).
   const NOTES = {
@@ -282,8 +316,10 @@ export async function render(el, ctx) {
 
   function draw() {
     const sec = SECTIONS[tab];
-    const fields = (native() ? sec.fields.filter((f) => !WINDOWS_PICTURE.has(f.id)).map((f) =>
-      f.id === 'upscaler' ? { ...f, hint: 'settings.upscaler.nativeHint' } : f) : sec.fields).filter((f) => !HIDDEN.has(f.id));
+    // the Profile tab also lists the fields of other tabs a profile sets, right under the profile choice
+    const own = sec.refs ? [sec.fields[0], ...sec.refs.map((id) => allById[id]).filter(Boolean), ...sec.fields.slice(1)] : sec.fields;
+    const fields = (native() ? own.filter((f) => !WINDOWS_PICTURE.has(f.id)).map((f) =>
+      f.id === 'upscaler' ? { ...f, hint: 'settings.upscaler.nativeHint' } : f) : own).filter((f) => !HIDDEN.has(f.id));
     el.innerHTML = `
       <div class="page">
         <div class="tabs">
@@ -326,7 +362,7 @@ export async function render(el, ctx) {
       } else if (f.type === 'toggle' || f.type === 'exp') {
         const c = el.querySelector(`[data-f="${f.id}"]`);
         if (c) c.checked = !!x;
-      } else if (f.type === 'preset') {
+      } else if (f.type === 'preset' || f.type === 'profile') {
         // drawn from the fields it sets
       } else {
         const c = el.querySelector(`[data-f="${f.id}"]`);
@@ -443,6 +479,17 @@ export async function render(el, ctx) {
           draw();
           return;
         }
+        if (f.type === 'profile') {
+          if (v === 'custom') {
+            if (custom && profileOf(model)) applyValues(custom);   // already Custom: the values in use stay
+          } else {
+            const p = PROFILES.find(([id]) => id === v);
+            if (!profileOf(model)) custom = snapshot();   // the values in use are the player's own: kept as Custom first
+            if (p) applyValues(p[2]);
+          }
+          draw();
+          return;
+        }
         // Render scale and Upscaling tier are one key ([fefw] render_ratio): moving one moves the other
         if (f.id === 'render_ratio') model.sr_tier = model.render_ratio;
         if (f.id === 'sr_tier') model.render_ratio = model.sr_tier;
@@ -513,6 +560,7 @@ export async function render(el, ctx) {
     for (const f of all) model[f.id] = JSON.parse(orig[f.id]);
     mode = runnerMode();
     customRunner = savedCustomRunner;
+    custom = savedCustom;
     draw();
   };
 
@@ -544,6 +592,8 @@ export async function render(el, ctx) {
         }
       }
     }
+    if (!profileOf(model)) custom = snapshot();
+    if (custom && JSON.stringify(custom) !== JSON.stringify(savedCustom)) cfgNew.custom_profile = custom;
     try {
       if (edits.length) await api('write_settings', { edits });
       if (JSON.stringify(cfgNew) !== JSON.stringify(cfg)) await api('save_config', { config: cfgNew });

@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -160,12 +161,23 @@ void apply(bool battery) {
 
 void power_install() {
     State& s = st();
-    s.on = config_get_bool("power", "battery_profile", false);
+    // `always`: the battery values all the time, plugged in or not (the launcher's Medium profile, for a quiet low-power mode such as
+    // Armoury Crate's Silent, which can't hold 60). The power source is not read then.
+    std::string mode = config_get_str("power", "battery_profile", "");
+    for (char& c : mode) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    const bool always = mode == "always";
+    s.on = always || config_get_bool("power", "battery_profile", false);
     const int64_t fps = config_get_int("power", "battery_fps", 40);
     s.battery_fps = fps < 40 ? 30 : fps < 60 ? 40 : 60;   // rounded down to a rate the game paces evenly
     s.battery_ratio = std::clamp(config_get_double("power", "battery_render_ratio", 0.0), 0.0, 1.0);
     if (s.battery_ratio > 0.0 && s.battery_ratio < 0.5) s.battery_ratio = 0.5;
     if (!s.on) return;
+    if (always) {
+        s.want.store(kBattery);
+        NXLOG_I(kTag, "battery profile always on: gameplay at %d fps%s, plugged in or not", s.battery_fps,
+                s.battery_ratio > 0.0 ? (std::string(", render scale ") + std::to_string(static_cast<int>(std::lround(s.battery_ratio * 100))) + "%").c_str() : "");
+        return;
+    }
     const int first = read_source();
     s.want.store(first == kBattery ? kBattery : kMains);
     NXLOG_I(kTag, "battery profile on: unplugged, gameplay at %d fps%s; now %s", s.battery_fps,

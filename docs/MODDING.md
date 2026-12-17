@@ -91,7 +91,8 @@ When a change takes effect:
 
 The launcher's **Mods** page opens on its **Switches** tab: every installed mod with one switch (all its parts on or off, written
 to `mod.ini` as above; a mod off by its name gets its name back when switched on), and the launcher's settings profiles. A
-settings profile is a named set of existing `EshmelWeave.ini` keys switched as one, such as *60 FPS for ROG Ally*; switching it off
+settings profile is a named set of existing `EshmelWeave.ini` keys switched as one (none is built in now: the ROG Ally ones became
+Game settings > Profile, and their old switches are forgotten without changing `EshmelWeave.ini`); switching it off
 puts back what those keys held before (kept in `launcher-profiles.json` in the run folder), except keys changed by hand meanwhile.
 Profiles are built into the launcher from `launcher/src-tauri/profiles.json`: add one there (format at the top of the file; a
 profile never writes the keys Set up owns, `[fs]`, `[aoc]` and the cache paths).

@@ -16,6 +16,494 @@
   },
   "sections": [
     {
+      "id": "profile",
+      "title": {
+        "key": "settings.sec.profile",
+        "en": "Profile",
+        "zh": "Profile"
+      },
+      "tab": {
+        "key": "settings.tab.profile",
+        "en": "Profile",
+        "zh": "Profile"
+      },
+      "file": "game",
+      "fields": [
+        {
+          "id": "profile",
+          "label": {
+            "key": "settings.profile.label",
+            "en": "Profile",
+            "zh": "Profile"
+          },
+          "help": {
+            "key": "settings.profile.hint",
+            "en": "Sets the frame rate, picture, dynamic resolution and battery settings together, as tuned on the ROG Ally X. Ultra: 60 fps at full power (Armoury Crate Turbo). High: 60 fps plugged in, 40 fps at a 60% render scale on battery (Performance). Medium: 40 fps at 60% all the time (Silent, which can't hold 60). Custom: your own values. Every setting below stays editable: changing one shows Custom, and your Custom values are kept, so picking a profile never loses them. Set Output resolution (Picture) to your screen, 1080p on the Ally; FSR 3 needs AMD's files in upscalers\\fsr.",
+            "zh": "Sets the frame rate, picture, dynamic resolution and battery settings together, as tuned on the ROG Ally X. Ultra: 60 fps at full power (Armoury Crate Turbo). High: 60 fps plugged in, 40 fps at a 60% render scale on battery (Performance). Medium: 40 fps at 60% all the time (Silent, which can't hold 60). Custom: your own values. Every setting below stays editable: changing one shows Custom, and your Custom values are kept, so picking a profile never loses them. Set Output resolution (Picture) to your screen, 1080p on the Ally; FSR 3 needs AMD's files in upscalers\\fsr."
+          },
+          "type": "select",
+          "stored": false,
+          "defaults": {
+            "fefw.fps60": "0",
+            "fefw.fps120": "0",
+            "fefw.fps240": "0",
+            "dlss.upscaler": "taau",
+            "fefw.render_ratio": "0",
+            "fefw.quality": "console",
+            "fefw.shadow_size": "0",
+            "fefw.reflections": "full",
+            "fefw.ambient_occlusion": "1",
+            "fefw.crowd_detail": "full",
+            "fefw.scenery_detail": "full",
+            "nvn.dynres": "false",
+            "nvn.dynres_target": "0",
+            "nvn.dynres_min": "0.7",
+            "power.battery_fps": "40",
+            "power.battery_render_ratio": "0",
+            "power.battery_profile": "false"
+          },
+          "options": [
+            {
+              "value": "ultra",
+              "label": {
+                "key": "settings.profile.ultra",
+                "en": "Ultra (Turbo)",
+                "zh": "Ultra (Turbo)"
+              },
+              "set": {
+                "fefw.fps60": "1",
+                "fefw.fps120": "0",
+                "fefw.fps240": "0",
+                "dlss.upscaler": "fsr3",
+                "fefw.render_ratio": "0.67",
+                "fefw.quality": "console",
+                "fefw.shadow_size": "0",
+                "fefw.reflections": "reduced",
+                "fefw.ambient_occlusion": "1",
+                "fefw.crowd_detail": "reduced",
+                "fefw.scenery_detail": "full",
+                "nvn.dynres": "true",
+                "nvn.dynres_target": "60",
+                "nvn.dynres_min": "0.75",
+                "power.battery_fps": "40",
+                "power.battery_render_ratio": "0.6",
+                "power.battery_profile": "false"
+              }
+            },
+            {
+              "value": "high",
+              "label": {
+                "key": "settings.profile.high",
+                "en": "High (Performance)",
+                "zh": "High (Performance)"
+              },
+              "set": {
+                "fefw.fps60": "1",
+                "fefw.fps120": "0",
+                "fefw.fps240": "0",
+                "dlss.upscaler": "fsr3",
+                "fefw.render_ratio": "0.67",
+                "fefw.quality": "console",
+                "fefw.shadow_size": "0",
+                "fefw.reflections": "reduced",
+                "fefw.ambient_occlusion": "1",
+                "fefw.crowd_detail": "reduced",
+                "fefw.scenery_detail": "full",
+                "nvn.dynres": "true",
+                "nvn.dynres_target": "60",
+                "nvn.dynres_min": "0.75",
+                "power.battery_fps": "40",
+                "power.battery_render_ratio": "0.6",
+                "power.battery_profile": "true"
+              }
+            },
+            {
+              "value": "medium",
+              "label": {
+                "key": "settings.profile.medium",
+                "en": "Medium (Silent)",
+                "zh": "Medium (Silent)"
+              },
+              "set": {
+                "fefw.fps60": "1",
+                "fefw.fps120": "0",
+                "fefw.fps240": "0",
+                "dlss.upscaler": "fsr3",
+                "fefw.render_ratio": "0.67",
+                "fefw.quality": "console",
+                "fefw.shadow_size": "0",
+                "fefw.reflections": "reduced",
+                "fefw.ambient_occlusion": "1",
+                "fefw.crowd_detail": "reduced",
+                "fefw.scenery_detail": "full",
+                "nvn.dynres": "true",
+                "nvn.dynres_target": "60",
+                "nvn.dynres_min": "0.75",
+                "power.battery_fps": "40",
+                "power.battery_render_ratio": "0.6",
+                "power.battery_profile": "always"
+              }
+            }
+          ]
+        },
+        {
+          "id": "dynres",
+          "label": {
+            "key": "settings.dynres.label",
+            "en": "Dynamic resolution",
+            "zh": "Dynamic resolution"
+          },
+          "help": {
+            "key": "settings.dynres.hint",
+            "en": "Lowers the render size in 10% steps when the frame rate drops below the target, and raises it again when there is room. Needs an output resolution other than Console.",
+            "zh": "Lowers the render size in 10% steps when the frame rate drops below the target, and raises it again when there is room. Needs an output resolution other than Console."
+          },
+          "type": "toggle",
+          "key": "nvn.dynres",
+          "defaults": {
+            "nvn.dynres": "false"
+          },
+          "on": "true",
+          "off": "false",
+          "on_label": {
+            "key": "common.on",
+            "en": "On",
+            "zh": "开"
+          },
+          "off_label": {
+            "key": "common.off",
+            "en": "Off",
+            "zh": "关"
+          }
+        },
+        {
+          "id": "dynres_target",
+          "label": {
+            "key": "settings.dynresTarget.label",
+            "en": "Dynamic resolution target",
+            "zh": "Dynamic resolution target"
+          },
+          "help": {
+            "key": "settings.dynresTarget.hint",
+            "en": "The frame rate dynamic resolution works towards. On battery with the battery profile it aims at the battery rate.",
+            "zh": "The frame rate dynamic resolution works towards. On battery with the battery profile it aims at the battery rate."
+          },
+          "type": "select",
+          "key": "nvn.dynres_target",
+          "defaults": {
+            "nvn.dynres_target": "0"
+          },
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "key": "settings.dynresTarget.paused",
+                "en": "Paused (full size)",
+                "zh": "Paused (full size)"
+              },
+              "set": {
+                "nvn.dynres_target": "0"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 fps",
+                "zh": "30 fps"
+              },
+              "set": {
+                "nvn.dynres_target": "30"
+              }
+            },
+            {
+              "value": "40",
+              "label": {
+                "en": "40 fps",
+                "zh": "40 fps"
+              },
+              "set": {
+                "nvn.dynres_target": "40"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "60 fps",
+                "zh": "60 fps"
+              },
+              "set": {
+                "nvn.dynres_target": "60"
+              }
+            },
+            {
+              "value": "120",
+              "label": {
+                "en": "120 fps",
+                "zh": "120 fps"
+              },
+              "set": {
+                "nvn.dynres_target": "120"
+              }
+            }
+          ]
+        },
+        {
+          "id": "dynres_min",
+          "label": {
+            "key": "settings.dynresMin.label",
+            "en": "Lowest dynamic scale",
+            "zh": "Lowest dynamic scale"
+          },
+          "help": {
+            "key": "settings.dynresMin.hint",
+            "en": "The smallest size dynamic resolution goes down to, per side of the render size.",
+            "zh": "The smallest size dynamic resolution goes down to, per side of the render size."
+          },
+          "type": "select",
+          "key": "nvn.dynres_min",
+          "defaults": {
+            "nvn.dynres_min": "0.7"
+          },
+          "options": [
+            {
+              "value": "0.5",
+              "label": {
+                "en": "50%",
+                "zh": "50%"
+              },
+              "set": {
+                "nvn.dynres_min": "0.5"
+              }
+            },
+            {
+              "value": "0.6",
+              "label": {
+                "en": "60%",
+                "zh": "60%"
+              },
+              "set": {
+                "nvn.dynres_min": "0.6"
+              }
+            },
+            {
+              "value": "0.7",
+              "label": {
+                "en": "70%",
+                "zh": "70%"
+              },
+              "set": {
+                "nvn.dynres_min": "0.7"
+              }
+            },
+            {
+              "value": "0.75",
+              "label": {
+                "en": "75%",
+                "zh": "75%"
+              },
+              "set": {
+                "nvn.dynres_min": "0.75"
+              }
+            },
+            {
+              "value": "0.85",
+              "label": {
+                "en": "85%",
+                "zh": "85%"
+              },
+              "set": {
+                "nvn.dynres_min": "0.85"
+              }
+            },
+            {
+              "value": "1",
+              "label": {
+                "en": "100%",
+                "zh": "100%"
+              },
+              "set": {
+                "nvn.dynres_min": "1"
+              }
+            }
+          ]
+        },
+        {
+          "id": "battery_profile",
+          "label": {
+            "key": "settings.batteryProfile.label",
+            "en": "Battery profile",
+            "zh": "Battery profile"
+          },
+          "help": {
+            "key": "settings.batteryProfile.hint",
+            "en": "On: unplugged, gameplay drops to the battery frame rate and render scale below; plugged in, the values above come back by themselves. Always: the battery values plugged in too, for a quiet power mode. EshmelWeave.ini keeps your values.",
+            "zh": "On: unplugged, gameplay drops to the battery frame rate and render scale below; plugged in, the values above come back by themselves. Always: the battery values plugged in too, for a quiet power mode. EshmelWeave.ini keeps your values."
+          },
+          "type": "select",
+          "key": "power.battery_profile",
+          "defaults": {
+            "power.battery_profile": "false"
+          },
+          "options": [
+            {
+              "value": "false",
+              "label": {
+                "key": "settings.batteryProfile.off",
+                "en": "Off",
+                "zh": "Off"
+              },
+              "set": {
+                "power.battery_profile": "false"
+              }
+            },
+            {
+              "value": "true",
+              "label": {
+                "key": "settings.batteryProfile.on",
+                "en": "On (follows the charger)",
+                "zh": "On (follows the charger)"
+              },
+              "set": {
+                "power.battery_profile": "true"
+              }
+            },
+            {
+              "value": "always",
+              "label": {
+                "key": "settings.batteryProfile.always",
+                "en": "Always",
+                "zh": "Always"
+              },
+              "set": {
+                "power.battery_profile": "always"
+              }
+            }
+          ]
+        },
+        {
+          "id": "battery_fps",
+          "label": {
+            "key": "settings.batteryFps.label",
+            "en": "Battery frame rate",
+            "zh": "Battery frame rate"
+          },
+          "help": {
+            "key": "settings.batteryFps.hint",
+            "en": "40 is every third refresh of a 120 Hz screen, so it stays even. Use 30 on a 60 Hz screen without VRR.",
+            "zh": "40 is every third refresh of a 120 Hz screen, so it stays even. Use 30 on a 60 Hz screen without VRR."
+          },
+          "type": "select",
+          "key": "power.battery_fps",
+          "defaults": {
+            "power.battery_fps": "40"
+          },
+          "options": [
+            {
+              "value": "30",
+              "label": {
+                "en": "30 fps",
+                "zh": "30 fps"
+              },
+              "set": {
+                "power.battery_fps": "30"
+              }
+            },
+            {
+              "value": "40",
+              "label": {
+                "en": "40 fps",
+                "zh": "40 fps"
+              },
+              "set": {
+                "power.battery_fps": "40"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "60 fps",
+                "zh": "60 fps"
+              },
+              "set": {
+                "power.battery_fps": "60"
+              }
+            }
+          ]
+        },
+        {
+          "id": "battery_render_ratio",
+          "label": {
+            "key": "settings.batteryRatio.label",
+            "en": "Battery render scale",
+            "zh": "Battery render scale"
+          },
+          "help": {
+            "key": "settings.batteryRatio.hint",
+            "en": "The render scale while the battery profile is in force (only lowers it).",
+            "zh": "The render scale while the battery profile is in force (only lowers it)."
+          },
+          "type": "select",
+          "key": "power.battery_render_ratio",
+          "defaults": {
+            "power.battery_render_ratio": "0"
+          },
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "key": "settings.batteryRatio.keep",
+                "en": "Keep the render scale",
+                "zh": "Keep the render scale"
+              },
+              "set": {
+                "power.battery_render_ratio": "0"
+              }
+            },
+            {
+              "value": "0.5",
+              "label": {
+                "en": "50%",
+                "zh": "50%"
+              },
+              "set": {
+                "power.battery_render_ratio": "0.5"
+              }
+            },
+            {
+              "value": "0.6",
+              "label": {
+                "en": "60%",
+                "zh": "60%"
+              },
+              "set": {
+                "power.battery_render_ratio": "0.6"
+              }
+            },
+            {
+              "value": "0.67",
+              "label": {
+                "en": "67%",
+                "zh": "67%"
+              },
+              "set": {
+                "power.battery_render_ratio": "0.67"
+              }
+            },
+            {
+              "value": "0.75",
+              "label": {
+                "en": "75%",
+                "zh": "75%"
+              },
+              "set": {
+                "power.battery_render_ratio": "0.75"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "picture",
       "title": {
         "key": "settings.sec.picture",
