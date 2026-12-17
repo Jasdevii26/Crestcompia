@@ -121,7 +121,7 @@ pub fn latest() -> Result<Release, String> {
     let version = tag.trim_start_matches(['v', 'V']).to_string();
     let assets = v["assets"].as_array().cloned().unwrap_or_default();
     let none = serde_json::Value::Null;
-    let zip = assets.iter().find(|a| a["name"].as_str().is_some_and(|n| (n.starts_with("EshmelWeave-") || n.starts_with("Crest-")) && n.ends_with(PACKAGE.0))).unwrap_or(&none);
+    let zip = assets.iter().find(|a| a["name"].as_str().is_some_and(|n| n.starts_with("EshmelWeave-") && n.ends_with(PACKAGE.0))).unwrap_or(&none);
     let digest = zip["digest"].as_str().unwrap_or_default();
     Ok(Release {
         name: v["name"].as_str().filter(|s| !s.is_empty()).unwrap_or(tag).to_string(),
@@ -331,7 +331,6 @@ impl Run<'_> {
             _ => return Err("The package does not have the expected layout.".into()),
         };
         for need in PACKAGE.2 {
-            // a package from before the rename has the launcher under its old name
             if !top.join(need).is_file() {
                 return Err(format!("The package is missing {need}."));
             }

@@ -97,7 +97,7 @@ pub fn game_running_anywhere() -> bool {
             .args(["/NH", "/FO", "CSV", "/FI", "IMAGENAME eq EshmelWeave.exe"])
             .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
             .output();
-        return out.map(|o| String::from_utf8_lossy(&o.stdout).to_ascii_lowercase().contains("\"crest.exe\"")).unwrap_or(false);
+        return out.map(|o| String::from_utf8_lossy(&o.stdout).to_ascii_lowercase().contains("\"eshmelweave.exe\"")).unwrap_or(false);
     }
     #[cfg(not(windows))]
     {

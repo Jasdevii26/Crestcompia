@@ -20,17 +20,32 @@ const OLD_GAME_INI: &str = "fefw.ini";
 /// it, so the player's settings (the save folder among them) carry over: Crest.ini is moved (one settings file, nothing named Crest
 /// left), fefw.ini is copied and left where it is. The game does the same at start (fefw_main.cpp adopt_old_ini).
 pub fn game_ini(dir: &Path) -> PathBuf {
+    static MIGRATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let new = dir.join(GAME_INI);
-    if matches!(fs::symlink_metadata(&new), Err(e) if e.kind() == ErrorKind::NotFound) {
-        for old in [CREST_GAME_INI, OLD_GAME_INI] {
-            let Ok(text) = fs::read_to_string(dir.join(old)) else { continue };
-            if let Ok(mut file) = fs::File::create_new(&new) {
-                let text = text.replace("fefw.log", "EshmelWeave.log").replace("Crest.log", "EshmelWeave.log");
-                if file.write_all(text.as_bytes()).and_then(|_| file.sync_all()).is_ok() && old == CREST_GAME_INI {
-                    let _ = fs::remove_file(dir.join(old));
+    let missing = |p: &Path| matches!(fs::symlink_metadata(p), Err(e) if e.kind() == ErrorKind::NotFound);
+    if missing(&new) {
+        let _g = MIGRATE.lock().unwrap_or_else(|e| e.into_inner());
+        if missing(&new) {
+            for old in [CREST_GAME_INI, OLD_GAME_INI] {
+                let from = dir.join(old);
+                if missing(&from) {
+                    continue;
                 }
+                // an old file that is there but cannot be read now (an antivirus, a cloud file not downloaded) is tried again next time,
+                // never passed over for an older one
+                let Ok(text) = fs::read_to_string(&from) else { break };
+                let text = text.replace("fefw.log", "EshmelWeave.log").replace("Crest.log", "EshmelWeave.log");
+                // written whole under another name, then linked to the new name only if nothing made it meanwhile (the game may migrate
+                // at the same time): a half-written settings file never takes the new name
+                let tmp = dir.join(format!(".{GAME_INI}.migrate-{}", std::process::id()));
+                let written = fs::File::create(&tmp).and_then(|mut f| f.write_all(text.as_bytes()).and_then(|_| f.sync_all()));
+                let placed = written.is_ok() && (fs::hard_link(&tmp, &new).is_ok() || (missing(&new) && fs::rename(&tmp, &new).is_ok()));
+                let _ = fs::remove_file(&tmp);
+                if placed && old == CREST_GAME_INI {
+                    let _ = fs::remove_file(&from);
+                }
+                break;
             }
-            break;
         }
     }
     new
@@ -287,9 +302,9 @@ pub fn ensure_play_paths(dir: &Path, p: &Paths) -> Result<(), String> {
     Ok(())
 }
 
-/// The GPU the game last ran on, from the runtime's Crest_gpu.json (runtime/src/diag/experimental.cpp, `[fs] gpu_status`).
+/// The GPU the game last ran on, from the runtime's EshmelWeave_gpu.json (runtime/src/diag/experimental.cpp, `[fs] gpu_status`).
 /// The Experimental tab greys out rows meant for another vendor with it. None before the first run or when the file is off or bad.
-pub const GPU_FILE: &str = "Crest_gpu.json";
+pub const GPU_FILE: &str = "EshmelWeave_gpu.json";
 
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
 pub struct GpuStatus {

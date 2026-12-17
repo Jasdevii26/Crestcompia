@@ -143,9 +143,15 @@ fn quoted(p: &Path) -> String {
 }
 
 /// Match a native shortcut by its own ID so it cannot inherit another shortcut's compatibility settings.
+/// A Proton shortcut to the same folder's Crest.exe (the game's name before the fork was renamed Eshmel Weave) is ours too: it is updated
+/// to the new exe, keeping its artwork and Proton choice, rather than left broken beside a second shortcut.
 fn is_ours(e: &[(Vec<u8>, Node)], exe: &Path, native: bool) -> bool {
-    str_of(e, "Exe").trim().trim_matches('"') == exe.to_string_lossy()
-        && (!native || get(e, "appid") == Some(&Node::Int(shortcut_id(&quoted(exe), NATIVE_APP_NAME))))
+    let target = str_of(e, "Exe");
+    let target = target.trim().trim_matches('"');
+    if !native && target == exe.with_file_name("Crest.exe").to_string_lossy() {
+        return true;
+    }
+    target == exe.to_string_lossy() && (!native || get(e, "appid") == Some(&Node::Int(shortcut_id(&quoted(exe), NATIVE_APP_NAME))))
 }
 
 const DIR_VAR: &str = "NXRT_LAUNCHER_DIR=\"";

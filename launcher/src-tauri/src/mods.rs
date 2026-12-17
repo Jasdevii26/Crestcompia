@@ -92,13 +92,13 @@ pub struct Snapshot {
     pub exefs_order: String,
     /// Folders left over from a reorder that did not finish, given their names back when the page was read.
     pub recovered: u32,
-    /// What became of the code mods the last time the game ran (Crest_mods.json), if it ran with any.
+    /// What became of the code mods the last time the game ran (EshmelWeave_mods.json), if it ran with any.
     pub last_run: Option<LastRun>,
 }
 
-/// The runtime's Crest_mods.json (runtime/src/services/mods_dll.cpp write_status, `[fs] mod_status`): what became of each
+/// The runtime's EshmelWeave_mods.json (runtime/src/services/mods_dll.cpp write_status, `[fs] mod_status`): what became of each
 /// code mod DLL the last time the game started, written next to EshmelWeave.exe.
-pub const STATUS_FILE: &str = "Crest_mods.json";
+pub const STATUS_FILE: &str = "EshmelWeave_mods.json";
 
 #[derive(Serialize, serde::Deserialize, Clone, Default, Debug, PartialEq)]
 #[serde(default)]

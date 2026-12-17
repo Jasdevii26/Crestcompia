@@ -229,7 +229,7 @@ function Magic([IO.FileInfo]$f) {
 $bad = Get-ChildItem $pkg -Recurse -Force | Where-Object {
     $rel = $_.FullName.Substring($pkg.Length + 1)
     $_.Name -match '\.(nso|nro|nca|nsp|xci|nup|nsz|xcz|spv|keys|sav)$' -or
-    $_.Name -in 'exefs', 'romfs', 'shader_cache', 'save', 'saves', 'EshmelWeave.exe', 'EshmelWeave.ini', 'fefw.exe', 'fefw.ini', 'controls.ini' -or
+    $_.Name -in 'exefs', 'romfs', 'shader_cache', 'save', 'saves', 'EshmelWeave.exe', 'EshmelWeave.ini', 'Crest.exe', 'Crest.ini', 'fefw.exe', 'fefw.ini', 'controls.ini' -or
     $rel -match '(^|\\)(updates|work|nup_dump)(\\|$)' -or
     (-not $_.PSIsContainer -and (Magic $_) -in 'NSO0', 'NRO0', 'NCA3', 'PFS0', 'HFS0', 'BNSH', 'SARC', 'NUP')
 }

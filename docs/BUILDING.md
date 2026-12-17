@@ -98,7 +98,7 @@ folder containing the six ELF archives and `main.sites` from your own lift.
 env FEFW_LIB_DIR=/path/to/lifted/archives bash game-build/scripts/build_fefw.sh
 ```
 
-Run `game-build/fefw/build/linux/Crest` from a separate run folder with the same `EshmelWeave.ini` layout and native paths.
+Run `game-build/fefw/build/linux/EshmelWeave` from a separate run folder with the same `EshmelWeave.ini` layout and native paths.
 For a service boot test with no Vulkan device, set `[boot] gfx = none` and `max_seconds = 60`. The deadline writes a
 service summary and exits with code 124. There are no GPU replay counters in this mode.
 
@@ -111,12 +111,12 @@ signature checked) into the release package; they are never committed.
 ## Linux package
 
 The Linux package includes `libfefw_rt.so` and the SDK for a native x86-64 player build. Bundled Zig builds a PIE for
-`x86_64-linux-gnu.2.35`. The resulting `Crest` looks for the runtime next to itself. For a manual build, run these
+`x86_64-linux-gnu.2.35`. The resulting `EshmelWeave` looks for the runtime next to itself. For a manual build, run these
 commands from the extracted package.
 
 ```
 tools/python/bin/python3 -I tools/build/fefw_build.py --target linux --exefs /path/to/exefs --game . --jobs 4
-./Crest --exefs exefs --romfs /path/to/romfs
+./EshmelWeave --exefs exefs --romfs /path/to/romfs
 ```
 
 The build command links the executable only. For rendering, translate your dump's shaders and set `[nvn] shader_cache`
@@ -125,9 +125,9 @@ to the SPIR-V folder as in the developer build above.
 In the Linux release AppImage, choose **Settings → Launcher → Runner → Native (no Proton)**, save, then run **Set up**.
 The default is still Proton or Wine. Run Set up for each target whose game build is missing or out of date.
 Once both builds are ready, their Steam shortcuts can use the same run folder and `EshmelWeave.ini` without rewriting it. The launcher
-writes shared paths using Wine's root drive, which native Crest also understands. For a custom save folder shared between
+writes shared paths using Wine's root drive, which native Eshmel Weave also understands. For a custom save folder shared between
 runners, use a relative path or a path like `Z:/home/deck/saves`.
-The native shortcut starts `Crest` directly. Windows code mods (`exefs/*.dll`), vendor upscalers and frame generation require the Windows build.
+The native shortcut starts `EshmelWeave` directly. Windows code mods (`exefs/*.dll`), vendor upscalers and frame generation require the Windows build.
 
 To manually build `EshmelWeave.exe` for an external Proton or Wine runner, omit `--target linux`. The Windows runtime and SDK
 remain in the Linux package. To update a manual install, extract the new tarball over it and rerun the same build command.

@@ -427,7 +427,7 @@ directly rather than through `NxModApi`.
   | 127 | A DLL it uses lacks a function it needs |
   | 193 | Not a 64-bit Windows DLL |
 
-  The same data is written to `Crest_mods.json` next to the launcher.
+  The same data is written to `EshmelWeave_mods.json` next to the launcher.
 - **Crashes:** when the game stops inside your DLL's code, the launcher names your mod and suggests switching it off.
 - **Version checks:** test `api->version` and `api->size` for every member past version 1, and decline cleanly on a game version
   you don't support.
@@ -457,7 +457,7 @@ These go in `EshmelWeave.ini`. The defaults suit almost every mod.
 | `[fs] dll_mods` | `true` | Load code mods |
 | `[fs] dlc_mods` | `true` | Lay mods in a DLC's data ID folder over that DLC's files, as Eden does (see [3](#3-data-mods-romfs)). `false`: DLC files as dumped |
 | `[fs] romfs_ext` | `true` | Read mods' `romfslite/` and `romfs_ext/` folders as Eden does (see [3](#3-data-mods-romfs)). `false`: leave them out |
-| `[fs] mod_status` | `true` | Write `Crest_mods.json` for the launcher's Mods page |
+| `[fs] mod_status` | `true` | Write `EshmelWeave_mods.json` for the launcher's Mods page |
 | `[fs] sd_card` | `true` | The game has an SD card: the folder `[fs] sd_card_dir` (default `sdmc` in the game folder), as Eden's `sdmc` folder. A mod that mounts the SD card (nn::fs::MountSdCard) reads and writes files there; to keep files a mod saved on Eden, copy that mod's own folder from Eden's `sdmc` into it (mods themselves still go in `mods/`, not `sdmc/atmosphere`). `false`: no SD card |
 | `[mods] bss_patches` | `true` | Patches that write main's `.bss` give it initial values, as on Eden (see [4](#4-code-patches-ips-and-pchtxt)). Read by Set up |
 | `[mods] module_patches` | `true` | Patches for `sdk`, `subsdk0`..`subsdk2` and `rtld` (by their build IDs) are applied as for `main`, as on Eden (see [4](#4-code-patches-ips-and-pchtxt)). Read by Set up |

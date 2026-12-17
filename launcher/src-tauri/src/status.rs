@@ -120,7 +120,7 @@ fn answer(state: &'static str, message: String, steps: Vec<Step>, paths: Files) 
 /// The files of the game folder. The exe comes from Set up's paths when the game files could be read, else from where the release
 /// package (or a checkout) builds it.
 fn files(install: &Path, repo: Option<&Path>, native: bool, p: Option<&setup::Paths>) -> Files {
-    let ini = crate::ini::Ini::parse(&std::fs::read_to_string(install.join(settings::GAME_INI)).unwrap_or_default());
+    let ini = crate::ini::Ini::parse(&std::fs::read_to_string(settings::game_ini(install)).unwrap_or_default());
     let at = |section: &str, key: &str, default: &str| {
         let v = ini.get(section, key).map(|v| v.trim().to_string()).filter(|v| !v.is_empty()).unwrap_or_else(|| default.to_string());
         dump::fwd(&dump::host_path(&v, install))

@@ -485,10 +485,22 @@ void adopt_old_ini(const char* new_name) {
     std::fclose(in);
     replace_all(text, "fefw.log", "EshmelWeave.log");
     replace_all(text, "Crest.log", "EshmelWeave.log");
-    FILE* out = std::fopen(new_name, "wb");
+    // written whole under another name, then given the new name only if nothing made it meanwhile (the launcher may migrate at the same
+    // time): a half-written settings file never takes the new name, and Crest.ini goes only once the new one is in place
+    const std::string tmp = std::string(".") + new_name + ".migrate";
+    FILE* out = std::fopen(tmp.c_str(), "wb");
     if (!out) return;
     const bool ok = std::fwrite(text.data(), 1, text.size(), out) == text.size();
-    if (std::fclose(out) == 0 && ok && std::strcmp(old, "Crest.ini") == 0) std::remove(old);
+    if (std::fclose(out) != 0 || !ok) {
+        std::remove(tmp.c_str());
+        return;
+    }
+    // a hard link fails if the new name exists; a drive without hard links (FAT) gets a rename when the name is still free
+    std::error_code ec;
+    bool placed = (std::filesystem::create_hard_link(tmp, new_name, ec), !ec);
+    if (!placed && !file_exists(new_name)) placed = std::rename(tmp.c_str(), new_name) == 0;
+    std::remove(tmp.c_str());
+    if (placed && std::strcmp(old, "Crest.ini") == 0) std::remove(old);
 }
 
 // ---- --build-pipelines (S1) -----------------------------------------------------------------------------------------------------

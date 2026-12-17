@@ -15,6 +15,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 pub const FILE: &str = "eshmelweave-in-use.json";
+/// The file's name before the fork was renamed Eshmel Weave: read too, never written.
+const LEGACY_FILE: &str = "crest-in-use.json";
 /// How often the file is renewed while the game runs.
 const BEAT: u64 = 60;
 /// A file not renewed for this long no longer counts (also covers a few minutes of clock difference between the PCs and the time a
@@ -96,7 +98,8 @@ fn same_device(l: &Lock, me: &Me) -> bool {
 
 /// The lock another PC holds on the save folder at `at`, or None (no file, this PC's own, unreadable, or not renewed for STALE).
 pub fn holder(root: &Path, me: &Me, at: u64) -> Option<Lock> {
-    let l: Lock = serde_json::from_slice(&fs::read(root.join(FILE)).ok()?).ok()?;
+    // a PC still on a launcher from before the rename marks the folder with crest-in-use.json: that counts too
+    let l: Lock = [FILE, LEGACY_FILE].iter().find_map(|f| serde_json::from_slice::<Lock>(&fs::read(root.join(f)).ok()?).ok())?;
     if same_device(&l, me) {
         return None;
     }

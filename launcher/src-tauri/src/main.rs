@@ -811,7 +811,7 @@ async fn make_bug_report(app: AppHandle) -> Result<diag::Report, String> {
         }
         add("EshmelWeave.ini", settings::game_ini(&game_dir));
         add("controls.ini", game_dir.join(settings::CONTROLS_INI));
-        add("Crest_mods.json", game_dir.join("Crest_mods.json"));
+        add("EshmelWeave_mods.json", game_dir.join("EshmelWeave_mods.json"));
         add(settings::GPU_FILE, game_dir.join(settings::GPU_FILE));
         add("setup.log", setup_log);
         if let Some(j) = launcher_json {
@@ -1335,6 +1335,14 @@ fn main() {
                 // a Rebuild whose Set up was ended by closing the launcher: the old build record goes back (setup::settle_rebuild)
                 if let Ok(p) = paths(&load_config(app.handle())) {
                     setup::settle_rebuild(&p);
+                }
+                // the launcher was Crest-launcher before the fork was renamed Eshmel Weave: one left in the package folder (a new package
+                // unpacked over an old one) would start with its own settings file name and ask for Set up every time
+                let ours = std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()));
+                for old in ["Crest-launcher.exe", "Crest-launcher.AppImage"] {
+                    if ours.as_deref() != Some(&old.to_ascii_lowercase()) {
+                        let _ = std::fs::remove_file(exe_dir().join(old));
+                    }
                 }
                 if let Err(e) = update::cleanup(&exe_dir()) {
                     let st = app.state::<Arc<update::Shared>>();

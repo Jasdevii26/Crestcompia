@@ -149,7 +149,7 @@ cp "$PKG/tools/python/lib/python$PYTHON_MINOR/LICENSE.txt" "$PKG/licenses/LICENS
 echo "--- checks"
 # never ship anything from a game dump, a shader cache built from the game, saves or keys
 bad=$(find "$PKG" \( -iname '*.nso' -o -iname '*.nro' -o -iname '*.nca' -o -iname '*.nsp' -o -iname '*.xci' -o -iname '*.nup' \
-    -o -iname '*.nsz' -o -iname '*.xcz' -o -iname '*.spv' -o -iname '*.keys' -o -iname '*.sav' -o -name Crest -o -name EshmelWeave.exe -o -name EshmelWeave.ini -o -name fefw.exe -o -name fefw.ini \
+    -o -iname '*.nsz' -o -iname '*.xcz' -o -iname '*.spv' -o -iname '*.keys' -o -iname '*.sav' -o -name Crest -o -name EshmelWeave -o -name EshmelWeave.exe -o -name EshmelWeave.ini -o -name Crest.exe -o -name Crest.ini -o -name fefw.exe -o -name fefw.ini \
     -o -name controls.ini -o -name exefs -o -name romfs -o -name shader_cache -o -name save -o -name saves \) -print)
 [ -z "$bad" ] || { echo "game-derived or private files in the package:"; echo "$bad"; exit 1; } >&2
 # and nothing that names the machine it was built on: the home folder or the checkout, also inside the AppImage (compressed)

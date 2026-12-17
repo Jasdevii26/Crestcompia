@@ -162,10 +162,15 @@ class FocusKeeper:
                 continue
 
 
-def game_running(exe_name='EshmelWeave.exe'):
+def game_running(exe_name=None):
+    """Whether the game runs (EshmelWeave.exe, or Crest.exe from before the rename), or exe_name when given."""
+    names = [exe_name] if exe_name else ['EshmelWeave.exe', 'Crest.exe']
     try:
-        out = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq %s' % exe_name, '/NH'], capture_output=True, text=True, timeout=20).stdout
-        return exe_name.lower() in out.lower()
+        for name in names:
+            out = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq %s' % name, '/NH'], capture_output=True, text=True, timeout=20).stdout
+            if name.lower() in out.lower():
+                return True
+        return False
     except (OSError, subprocess.SubprocessError):
         return False
 

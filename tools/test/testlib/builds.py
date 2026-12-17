@@ -32,7 +32,7 @@ def cache(src_dir, name=''):
     if os.path.exists(dst):
         raise FileExistsError('%s exists already: pick another name, or delete it first' % dst)
     files = [p for ext in ('*.exe', '*.dll', '*.pdb') for p in glob.glob(os.path.join(src_dir, ext))]
-    if not any(p.lower().endswith('obeliskchamber.exe') for p in files):
+    if not any(os.path.basename(p).lower() in ('eshmelweave.exe', 'crest.exe') for p in files):
         raise FileNotFoundError('no EshmelWeave.exe in %s' % src_dir)
     os.makedirs(dst)
     for p in files:
@@ -71,6 +71,8 @@ def resolve_exe(spec, default):
         return default
     if spec.startswith('build:'):
         p = os.path.join(BUILDS, spec[6:], 'EshmelWeave.exe')
+        if not os.path.exists(p):   # a build cached before the rename
+            p = os.path.join(BUILDS, spec[6:], 'Crest.exe')
         if not os.path.exists(p):
             raise FileNotFoundError('cached build %s not found (%s): python tools/test/testrun.py build-cache first' % (spec, p))
         return p

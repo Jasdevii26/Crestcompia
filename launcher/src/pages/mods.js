@@ -89,7 +89,7 @@ export async function render(el, ctx) {
     return chips.join('');
   }
 
-  // Why Windows would not load a DLL (its error code, from the runtime's Crest_mods.json)
+  // Why Windows would not load a DLL (its error code, from the runtime's EshmelWeave_mods.json)
   function loadReason(code) {
     if (code === 126) return t('mods.err126');
     if (code === 127) return t('mods.err127');

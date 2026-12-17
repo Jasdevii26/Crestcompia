@@ -273,7 +273,7 @@ the cache, not a setting to keep. A driver update clears this cache by itself, s
 Some features are finished but not tested widely enough to be on for everyone. They are off by default and listed together in one place:
 **Settings > Experimental** in the launcher and the **Experimental** tab of the F1 menu (the same list, from
 `runtime/docs/experimental.json`). Each row says what it does, how it was tested and which GPUs it is meant for; rows for another GPU maker
-are greyed out in the launcher once the game has run once (it records the GPU in `Crest_gpu.json`).
+are greyed out in the launcher once the game has run once (it records the GPU in `EshmelWeave_gpu.json`).
 
 - Turning a row on writes its key into `EshmelWeave.ini`; turning it off removes the key again, so the normal default applies.
   **Turn all off** removes every one of them.

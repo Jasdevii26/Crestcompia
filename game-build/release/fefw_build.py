@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""First-run game build of the release package: turns the player's own dump into EshmelWeave.exe or Crest on their PC.
+"""First-run game build of the release package: turns the player's own dump into EshmelWeave.exe (or the native EshmelWeave) on their PC.
 
     python -I tools/build/fefw_build.py --exefs <dump>/updates/<v>/exefs --game <install folder> [--jobs N] [--keep] [--cpu V] [--target linux]
     python -I tools/build/fefw_build.py --check --game <install folder> [--cpu V] [--target linux]
@@ -7,7 +7,7 @@
 --cpu picks the build for the processor (CPU_VARIANTS): fma (FMA3 + AVX, the default and faster one) or compat (no FMA3: Sandy
 Bridge, Ivy Bridge, Xeon E5 v1/v2, AMD Bulldozer, ...; issue 33). auto (the default; the launcher passes the one it detected) asks the
 bundled Zig what this processor has. The target and variant are part of the build stamp. On Linux the default is EshmelWeave.exe
-for Proton/Wine; pass --target linux to build native Crest.
+for Proton/Wine; pass --target linux to build the native EshmelWeave.
 
 The package ships no game code. This script
   1. verifies the dump's ExeFS against dump_hashes.json (the supported build: sha256 of every module + main's build ID) and writes
@@ -547,7 +547,10 @@ def game_setting(game, section, key, default):
     if env is not None:
         return env.strip() or default
     try:
-        with open(os.path.join(game, 'EshmelWeave.ini'), 'rb') as f:
+        ini = os.path.join(game, 'EshmelWeave.ini')
+        if not os.path.isfile(ini):   # a run folder from before the rename that the launcher has not opened yet
+            ini = os.path.join(game, 'Crest.ini')
+        with open(ini, 'rb') as f:
             text = f.read().decode('utf-8', errors='replace')
     except OSError:
         return default

@@ -31,7 +31,7 @@ own setup steps on your PC (see docs/BUILDING.md), writes `EshmelWeave.ini` in a
   save folder shows another PC playing (renewed every minute, ignored 5 minutes after its last renewal), this PC writes that file while
   the game runs from the launcher, and the automatic backup is made before every Play (the newest 10 of those, kept apart from the
   others). The game started another way (Steam, `--play`) is not checked.
-- Code mods (Mods page): after a run the page shows what each code mod's DLL did, from the game's `Crest_mods.json`
+- Code mods (Mods page): after a run the page shows what each code mod's DLL did, from the game's `EshmelWeave_mods.json`
   (`[fs] mod_status`): started, could not be loaded and why, declined, or hooks this build lacks.
 - The icon is drawn by `icon/make_icon.py` (no outside artwork, needs Pillow); it writes every size the build uses and the game's
   `fefw.ico`.
