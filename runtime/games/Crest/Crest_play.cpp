@@ -372,7 +372,7 @@ void play_install(uint64_t base, play::GameHost*, const play::Settings&) {
 
 // The menu changed the gameplay frame rate (main thread). The game stores its target when a gameplay scene starts (the hook above), so
 // the new rate holds from the next one; in a gameplay scene it is also written at once.
-void play_set_rate(int fps) {
+void play_set_rate(int fps, bool write_now) {
     State& s = st();
     fps = fps >= 240 ? 240 : fps >= 120 ? 120 : fps >= 60 ? 60 : fps >= 40 ? 40 : 30;
     const int old = s.rate.exchange(fps);
@@ -386,7 +386,8 @@ void play_set_rate(int fps) {
     // The screen that calls this opens from the + menu only, which exists in gameplay: once a gameplay scene has started, the target in
     // force is gameplay's whatever its value (60 is also what menus store, so the value cannot tell; the first version waited then and
     // the rate stayed at 60 after one change to it).
-    if (rd(s.base + kGraphics, &gfx) && rd(gfx + kTargetFps, &target) && target > 0 && (s.stores.load() > 0 || target == old)) {
+    // The battery profile (Crest_power.cpp) can call this anywhere, so it passes write_now only in gameplay.
+    if (write_now && rd(s.base + kGraphics, &gfx) && rd(gfx + kTargetFps, &target) && target > 0 && (s.stores.load() > 0 || target == old)) {
         if (const int d = display_rate_for(fps)) {
             raise_display_rate(gfx, d);
             set_present_interval_hz(d);
@@ -419,6 +420,7 @@ ClockInfo clock_info() {
     c.fps60 = s.rate.load() == 60;
     c.fps120 = s.rate.load() == 120;
     c.fps240 = s.rate.load() == 240;
+    c.rate = s.rate.load();
     c.smooth = s.smooth.load();
     return c;
 }

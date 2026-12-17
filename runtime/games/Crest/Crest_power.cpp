@@ -112,7 +112,9 @@ void apply(bool battery) {
     const int ini = ini_rate();
     s.battery.store(battery, std::memory_order_relaxed);
     const int r = power_rate(ini);   // reads s.battery
-    play_set_rate(r);
+    // written into the running game only in gameplay (the game's own target there is 30): menus and the title keep 60, and gameplay takes
+    // the new rate when it stores its target again (Crest_play.cpp hook_gameplay_target)
+    play_set_rate(r, frame_info().native == 30);
     // dynamic resolution aims at the rate the game runs at: on battery a target above it would only cut the picture
     const double target = config_get_double("nvn", "dynres_target", 0.0);
     double dyn = target;
@@ -120,12 +122,17 @@ void apply(bool battery) {
         dyn = battery ? std::min(target, static_cast<double>(r)) : target;
         nxrt::nvn::backend_dynres_set(dyn, 0.0, -1.0);   // 0 / -1: the lowest scale and the least gain as they are
     }
-    // the render scale: only lowered, and put back to the value it had (the one a player may have chosen in the menu meanwhile wins)
-    if (s.battery_ratio > 0.0) {
+    // the render scale: only lowered, and put back to the value it had (the one a player may have chosen in the menu meanwhile wins).
+    // [fefw] render = WxH wins over render_ratio: nothing to lower then.
+    const char* scale_note = "";
+    if (s.battery_ratio > 0.0 && config_get_str("fefw", "render", "").empty()) {
         if (battery) {
             const std::string now = config_get_str("fefw", "render_ratio", "0");
-            const double cur = std::atof(now.c_str());
-            if (cur <= 0.0 || s.battery_ratio < cur) {
+            const double v = std::atof(now.c_str());
+            const double cur = v > 0.0 ? v : 0.5;   // 0: each render config's own, 0.5 per side
+            scale_note = ", render scale kept (already at or under the battery one)";
+            if (s.battery_ratio < cur - 0.005) {
+                scale_note = ", render scale lowered";
                 s.ratio_before = now;
                 char v[32];
                 std::snprintf(v, sizeof v, "%.2f", s.battery_ratio);
@@ -136,16 +143,17 @@ void apply(bool battery) {
         } else if (s.ratio_changed) {
             char v[32];
             std::snprintf(v, sizeof v, "%.2f", s.battery_ratio);
+            scale_note = ", render scale left as the menu set it";
             if (std::abs(config_get_double("fefw", "render_ratio", 0.0) - s.battery_ratio) < 0.005) {   // not changed in the menu since
                 config_set("fefw", "render_ratio", s.ratio_before.c_str());
                 res_live_apply(false);
+                scale_note = ", render scale back";
             }
             s.ratio_changed = false;
         }
     }
     NXLOG_I(kTag, "%s: gameplay at %d fps (Crest.ini %d)%s%s", battery ? "on battery" : "plugged in", r, ini,
-            target > 0.0 ? (std::string(", dynamic resolution target ") + std::to_string(static_cast<int>(dyn))).c_str() : "",
-            s.battery_ratio > 0.0 ? (battery ? (s.ratio_changed ? ", render scale lowered" : ", render scale kept (already low)") : ", render scale back") : "");
+            target > 0.0 ? (std::string(", dynamic resolution target ") + std::to_string(static_cast<int>(dyn))).c_str() : "", scale_note);
 }
 
 }  // namespace
@@ -154,7 +162,7 @@ void power_install() {
     State& s = st();
     s.on = config_get_bool("power", "battery_profile", false);
     const int64_t fps = config_get_int("power", "battery_fps", 40);
-    s.battery_fps = fps <= 30 ? 30 : fps <= 40 ? 40 : 60;
+    s.battery_fps = fps < 40 ? 30 : fps < 60 ? 40 : 60;   // rounded down to a rate the game paces evenly
     s.battery_ratio = std::clamp(config_get_double("power", "battery_render_ratio", 0.0), 0.0, 1.0);
     if (s.battery_ratio > 0.0 && s.battery_ratio < 0.5) s.battery_ratio = 0.5;
     if (!s.on) return;
