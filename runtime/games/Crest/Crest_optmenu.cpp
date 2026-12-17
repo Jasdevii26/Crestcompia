@@ -154,7 +154,7 @@ struct Row {
     int page;   // read through page_of()
     const char* label;
     const char* help;
-    // a Crest.ini key with fixed values
+    // a EshmelWeave.ini key with fixed values
     const char* sec = nullptr;
     const char* key = nullptr;
     const char* def = nullptr;
@@ -415,7 +415,7 @@ void rate_set(int i) {
         ini_write("fefw", "fps60", i == 1 ? "1" : "0");
         if (ini_on("fps120")) ini_write("fefw", "fps120", "0");
     }
-    play_set_rate(i == 2 ? 120 : i == 1 ? 60 : 30);
+    play_set_rate(power_rate(i == 2 ? 120 : i == 1 ? 60 : 30));   // on battery the battery profile's rate holds (Crest_power.cpp)
 }
 void rate_name(int i, char* out, size_t n) { std::snprintf(out, n, "%s", i == 2 ? "120 fps" : i == 1 ? "60 fps" : "30 fps"); }
 int cap_count() { return static_cast<int>(std::size(kFpsChoices)); }
@@ -1316,7 +1316,7 @@ bool row_shown(const Row& r) {
     return true;
 }
 
-// Every row back to its default. The rows over Crest.ini keys know theirs; the others are the play settings' own defaults.
+// Every row back to its default. The rows over EshmelWeave.ini keys know theirs; the others are the play settings' own defaults.
 void reset_all() {
     int changed = 0;
     for (const Row& r : kRows) {
@@ -1351,7 +1351,7 @@ void reset_all() {
         s.audio.device = d.audio.device;
         s.audio.channels = d.audio.channels;
     });
-    NXLOG_I(kTag, "Recomp Options reset to the defaults (%d Crest.ini rows changed, the display, frame rate and audio settings put back)", changed);
+    NXLOG_I(kTag, "Recomp Options reset to the defaults (%d EshmelWeave.ini rows changed, the display, frame rate and audio settings put back)", changed);
 }
 
 // "Yes" on the reset prompt. The prompt's choice (class vtable 0x20b0530) calls it from its A handler (0x167a880) as (this, &item) with

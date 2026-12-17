@@ -82,7 +82,8 @@ constexpr uint64_t kMovieFrames = 0xff8;           // s64 in the player: the fra
 
 struct State {
     uint64_t base = 0x7100000000ull;
-    std::atomic<int> rate{30};      // the gameplay frame rate target: 30 (the game's own), 60, 120 or 240 (testing). The menu changes it (play_set_rate)
+    std::atomic<int> rate{30};      // the gameplay frame rate target: 30 (the game's own), 40 (the battery profile), 60, 120 or 240 (testing). The menu
+                                    // and the battery profile change it (play_set_rate)
     std::atomic<bool> rate_thread{false};
     uint32_t hook = 0, movie_select = 0, movie_count = 0, step_hook = 0, cursor_x = 0, cursor_y = 0;
     std::atomic<uint64_t> cursor_fixes{0};
@@ -110,6 +111,9 @@ template <class T> bool rd(uint64_t a, T* out) {
 }
 
 // fps120 / fps240: the display rate becomes the target, so menus (target 60) keep interval 2 or 4 = 60 fps and the game's step is 60 / target.
+// 40 (the battery profile, Crest_power.cpp) needs a display rate it divides: 120, interval 3 (menus interval 2 = 60 fps, as at fps120).
+int display_rate_for(int rate) { return rate >= 120 ? rate : rate == 40 ? 120 : 0; }
+
 void raise_display_rate(uint64_t gfx, int32_t r) {
     int32_t rate = 0, longest = 0;
     if (!rd(gfx + kDisplayRate, &rate) || !rd(gfx + kMaxInterval, &longest) || rate <= 0 || rate == r) return;
@@ -127,9 +131,9 @@ void hook_gameplay_target(::Ctx* c, uint64_t, void*) {
     static std::atomic<int> logged{0};
     if (logged.exchange(rate) != rate) NXLOG_I(kTag, "gameplay frame rate target: %d", rate);
     if (rate == 30) return;
-    if (rate >= 120) {
-        raise_display_rate(c->x[8], rate);
-        set_present_interval_hz(rate);
+    if (const int d = display_rate_for(rate)) {
+        raise_display_rate(c->x[8], d);
+        set_present_interval_hz(d);
     }
     c->x[9] = static_cast<uint64_t>(rate);
 }
@@ -287,7 +291,7 @@ void clock_thread() {
     }
 }
 
-// fps120 / fps240: the runtime's rate follows the game's display rate should the game ever store it again.
+// fps120 / fps240 / 40: the runtime's rate follows the game's display rate should the game ever store it again.
 void rate_thread() {
     State& s = st();
     while (s.clock_run.load(std::memory_order_relaxed)) {
@@ -355,6 +359,7 @@ void play_install(uint64_t base, play::GameHost*, const play::Settings&) {
         s.cursor_y = hook_add_inline(base + kCursorStepY, &hook_cursor_step);
     }
     realstep_install(base);   // [fefw] real_step (default `move`): the other 60 / target steps (Crest_realstep.cpp)
+    power_install();          // [power] battery_profile (off by default): the rate follows the power source (Crest_power.cpp)
     if (media::movie_decoder_enabled()) {
         s.movie_select = hook_add_inline(base + kMovieSelect, &hook_movie_select);
         s.movie_count = hook_add_inline(base + kMovieCount, &hook_movie_count);
@@ -371,13 +376,13 @@ void play_install(uint64_t base, play::GameHost*, const play::Settings&) {
 
 // The menu changed the gameplay frame rate (main thread). The game stores its target when a gameplay scene starts (the hook above), so
 // the new rate holds from the next one; in a gameplay scene it is also written at once.
-void play_set_rate(int fps) {
+void play_set_rate(int fps, bool write_now) {
     State& s = st();
-    fps = fps >= 240 ? 240 : fps >= 120 ? 120 : fps >= 60 ? 60 : 30;
+    fps = fps >= 240 ? 240 : fps >= 120 ? 120 : fps >= 60 ? 60 : fps >= 40 ? 40 : 30;
     const int old = s.rate.exchange(fps);
     if (s.smooth_mode < 0) s.smooth.store(fps != 30);
     set_frame_cap_floor(fps == 30 ? 0 : fps);
-    if (fps >= 120 && s.clock_run.load() && !s.rate_thread.exchange(true)) std::thread(rate_thread).detach();
+    if (display_rate_for(fps) && s.clock_run.load() && !s.rate_thread.exchange(true)) std::thread(rate_thread).detach();
     if (old == fps) return;
     uint64_t gfx = 0;
     int32_t target = 0;
@@ -385,10 +390,11 @@ void play_set_rate(int fps) {
     // The screen that calls this opens from the + menu only, which exists in gameplay: once a gameplay scene has started, the target in
     // force is gameplay's whatever its value (60 is also what menus store, so the value cannot tell; the first version waited then and
     // the rate stayed at 60 after one change to it).
-    if (rd(s.base + kGraphics, &gfx) && rd(gfx + kTargetFps, &target) && target > 0 && (s.stores.load() > 0 || target == old)) {
-        if (fps >= 120) {
-            raise_display_rate(gfx, fps);
-            set_present_interval_hz(fps);
+    // The battery profile (Crest_power.cpp) can call this anywhere, so it passes write_now only in gameplay.
+    if (write_now && rd(s.base + kGraphics, &gfx) && rd(gfx + kTargetFps, &target) && target > 0 && (s.stores.load() > 0 || target == old)) {
+        if (const int d = display_rate_for(fps)) {
+            raise_display_rate(gfx, d);
+            set_present_interval_hz(d);
         }
         const int32_t v = fps;
         std::memcpy(reinterpret_cast<void*>(gfx + kTargetFps), &v, 4);
@@ -418,6 +424,7 @@ ClockInfo clock_info() {
     c.fps60 = s.rate.load() == 60;
     c.fps120 = s.rate.load() == 120;
     c.fps240 = s.rate.load() == 240;
+    c.rate_fps = s.rate.load();
     c.smooth = s.smooth.load();
     return c;
 }
@@ -433,6 +440,7 @@ void play_remove() {
     crowd_remove();
     camera_remove();
     realstep_remove();
+    power_remove();
     for (uint32_t* h : {&s.hook, &s.movie_select, &s.movie_count, &s.step_hook, &s.cursor_x, &s.cursor_y}) {
         if (*h) hook_remove(*h);
         *h = 0;

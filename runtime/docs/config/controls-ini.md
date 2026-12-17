@@ -2,11 +2,11 @@
 
 Part of the [configuration reference](../CONFIG.md), which has the lookup order, the ini and environment variable rules, and what the Kind column means. A key keeps its ini section whatever topic it is listed under.
 
-These keys are in `controls.ini` (the play settings file), not in Crest.ini.
+These keys are in `controls.ini` (the play settings file), not in EshmelWeave.ini.
 
 ## Menu keys and aliases in `controls.ini`
 
-The menus write some choices to `controls.ini` under another name; at start the runtime turns each into the ini key. A key set in `Crest.ini` or the environment wins over its alias.
+The menus write some choices to `controls.ini` under another name; at start the runtime turns each into the ini key. A key set in `EshmelWeave.ini` or the environment wins over its alias.
 
 | `controls.ini` key | Same as |
 |---|---|
@@ -15,7 +15,7 @@ The menus write some choices to `controls.ini` under another name; at start the 
 | `[display] shader_prewarm` | `[nvn] prewarm` |
 | `[display] astc_bc` | `[gfx] astc_bc` |
 | `[display] astc_quality` | `[gfx] astc_quality` |
-| `[dlss] preset` (`Crest.ini`) | `[upscale] dlss_preset` |
+| `[dlss] preset` (`EshmelWeave.ini`) | `[upscale] dlss_preset` |
 
 ## Fortune's Weave keyboard keys (`controls.ini`, `[bindings.*]`)
 

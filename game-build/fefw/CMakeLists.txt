@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Crest.exe: the runtime (../../runtime) + the six lifted game libraries (built by ../../recomp/scripts/build_game.cmd fefw into ../../work/build/fefw).
+# EshmelWeave.exe: the runtime (../../runtime) + the six lifted game libraries (built by ../../recomp/scripts/build_game.cmd fefw into ../../work/build/fefw).
 #   pwsh game-build\scripts\build_fefw.ps1          configure + build into game-build\fefw\build\release
 # Nothing derived from the game lives here: the libraries are imported from the work folder; the NSOs and the RomFS are read at run time
-# where the dump is (the defaults below are baked into fefw_paths.h; [fs] exefs / main / romfs in Crest.ini override them).
+# where the dump is (the defaults below are baked into fefw_paths.h; [fs] exefs / main / romfs in EshmelWeave.ini override them).
 cmake_minimum_required(VERSION 3.25)
 # Static MSVC runtime (/MT), as the runtime and the lifted libraries are built.
 if(NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
@@ -17,7 +17,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(FEFW_LIB_DIR "${FEFW_ROOT}/work/build/fefw" CACHE PATH "folder with libfefw_*.a (recomp/scripts/build_game.sh fefw)")
 endif()
 set(FEFW_LIB_DIR "${FEFW_ROOT}/work/build/fefw" CACHE PATH "folder with fefw_{main,sdk,subsdk0,subsdk1,subsdk2,rtld}.lib (recomp scripts build_game.cmd fefw)")
-# Defaults only: Crest.ini ([fs] exefs / main / romfs, written by the launcher) says where the dump is. game/dump/exefs is the copy
+# Defaults only: EshmelWeave.ini ([fs] exefs / main / romfs, written by the launcher) says where the dump is. game/dump/exefs is the copy
 # tools/nso/prepare_exefs.py makes from the dump (main uncompressed), so [fs] main can stay empty.
 set(FEFW_EXEFS_DEFAULT "game/dump/exefs" CACHE PATH "default [fs] exefs")
 set(FEFW_ROMFS_DEFAULT "game/dump/romfs" CACHE PATH "default [fs] romfs")
@@ -35,7 +35,7 @@ else()
     add_compile_options("-fmacro-prefix-map=${FEFW_ROOT}=.")
     set(CMAKE_LINKER_TYPE LLD)
 endif()
-set(FEFW_RUNTIME_DIR "${FEFW_ROOT}/runtime" CACHE PATH "runtime source tree compiled into Crest.exe")
+set(FEFW_RUNTIME_DIR "${FEFW_ROOT}/runtime" CACHE PATH "runtime source tree compiled into EshmelWeave.exe")
 set(NXRT_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(NXRT_GAMES "Crest" CACHE STRING "" FORCE)  # runtime/games/Crest only
 set(NXRT_RECOMP_INCLUDE "${FEFW_ROOT}/recomp/include" CACHE PATH "")
@@ -106,11 +106,11 @@ if(DEFINED CACHE{NXRT_ASTC2BC7} AND NOT NXRT_ASTC2BC7)
 endif()
 
 # Release package (FEFW_RT_DLL=ON): no game code in anything built here. The runtime and the boot code become fefw_rt.dll (+ its import
-# library fefw_rt.lib); Crest.exe is linked on the player's PC from the libraries lifted out of their own dump and src/fefw_stub.cpp
+# library fefw_rt.lib); EshmelWeave.exe is linked on the player's PC from the libraries lifted out of their own dump and src/fefw_stub.cpp
 # (tools/build/fefw_build.py in the package, with the bundled Zig). Nothing lifted is imported here.
 # Declared here, before the FEFW_RT_DLL return below: build_fefw.ps1 passes both on every configure (used at "ThinLTO" further down).
 option(FEFW_THINLTO "the lifted libraries hold ThinLTO bitcode (-flto=thin): link options for lld-link's ThinLTO" OFF)
-set(FEFW_LTO_JOBS "" CACHE STRING "ThinLTO back-end jobs of the Crest.exe link (empty: lld-link's default, one per physical core)")
+set(FEFW_LTO_JOBS "" CACHE STRING "ThinLTO back-end jobs of the EshmelWeave.exe link (empty: lld-link's default, one per physical core)")
 if(WIN32)
 option(FEFW_RT_DLL "build the runtime as fefw_rt.dll for the release package" OFF)
 endif()
@@ -124,7 +124,7 @@ if(WIN32)
     target_compile_definitions(fefw_rt PRIVATE FEFW_RT_DLL=1)
     add_dependencies(fefw_rt fefw_build_id)
     target_link_libraries(fefw_rt PRIVATE nxrt_game_Crest nxrt_gfx nxrt user32)
-    # no .pdb path in the DLL; low host allocations as for Crest.exe (the guest ranges at 0x71_0000_0000 stay free)
+    # no .pdb path in the DLL; low host allocations as for EshmelWeave.exe (the guest ranges at 0x71_0000_0000 stay free)
     target_link_options(fefw_rt PRIVATE /HIGHENTROPYVA:NO /DEBUG:NONE /Brepro)
     target_compile_options(fefw_rt PRIVATE "-clang:-ffile-prefix-map=${FEFW_ROOT}=.")
     # NX_RT_FLAGS for a release DLL (docs/PGO.md, "A release runtime"): a profile and ThinLTO are fine, an instruction set is not (the release
@@ -246,8 +246,8 @@ endif()
 # fefw_hle.cpp's culling tests follow the lifted code's fused multiply-adds: the lifted libraries of this build are compiled with -mfma
 # (recomp/games/fefw/CMakeLists.txt), so this file is too; without it each of them would be a call into the CRT's fmaf.
 set_source_files_properties(src/fefw_hle.cpp PROPERTIES COMPILE_OPTIONS "-mfma")
-# The target and this folder keep the name fefw (build scripts and build folders point at them); the program is Crest.exe.
-set_target_properties(fefw PROPERTIES OUTPUT_NAME "Crest")
+# The target and this folder keep the name fefw (build scripts and build folders point at them); the program is EshmelWeave.exe.
+set_target_properties(fefw PROPERTIES OUTPUT_NAME "EshmelWeave")
 if(WIN32)
 set_source_files_properties(res/fefw.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/res/fefw.manifest;${CMAKE_CURRENT_SOURCE_DIR}/res/fefw.ico")
 endif()
@@ -259,7 +259,7 @@ target_link_libraries(fefw PRIVATE ${FEFW_LIBS} nxrt_game_Crest nxrt_gfx nxrt nx
 # the guest ranges at 0x71_0000_0000 and up stay free. res/fefw.rc carries the manifest (UTF-8 code page).
 target_link_options(fefw PRIVATE /MAP /STACK:134217728 /HIGHENTROPYVA:NO /DEBUG /MANIFEST:NO)
 # ThinLTO (docs/PGO.md, "ThinLTO"): lifted libraries compiled with -flto=thin (in NX_EXTRA_FLAGS) hold LLVM bitcode, and lld-link optimises
-# and inlines across all of them (and across the shards of each module) when it links Crest.exe. build_fefw.ps1 sets FEFW_THINLTO from
+# and inlines across all of them (and across the shards of each module) when it links EshmelWeave.exe. build_fefw.ps1 sets FEFW_THINLTO from
 # NX_EXTRA_FLAGS on every configure. The cache makes a re-link after a small change fast; FEFW_LTO_JOBS limits the parallel back ends
 # (empty: one per physical core), which bounds the link's memory.
 if(FEFW_THINLTO)
@@ -306,7 +306,7 @@ add_custom_command(TARGET fefw POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_di
 # The site list the libraries were lifted with (recomp/games/fefw/CMakeLists.txt), for the runtime's hook checks.
 if(EXISTS "${FEFW_LIB_DIR}/main.sites")
     add_custom_command(TARGET fefw POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${FEFW_LIB_DIR}/main.sites" "$<TARGET_FILE_DIR:fefw>/Crest.sites")
+        "${FEFW_LIB_DIR}/main.sites" "$<TARGET_FILE_DIR:fefw>/EshmelWeave.sites")
 endif()
 foreach(dll ${NXRT_A2B_DLLS})
     add_custom_command(TARGET fefw POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "${dll}" "$<TARGET_FILE_DIR:fefw>")
@@ -316,7 +316,7 @@ else()
     set(_fefw_sites_copy "")
     if(EXISTS "${FEFW_LIB_DIR}/main.sites")
         list(APPEND _fefw_sites_copy COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${FEFW_LIB_DIR}/main.sites" "$<TARGET_FILE_DIR:fefw>/Crest.sites")
+            "${FEFW_LIB_DIR}/main.sites" "$<TARGET_FILE_DIR:fefw>/EshmelWeave.sites")
     endif()
     add_custom_target(fefw_assets
         COMMAND ${CMAKE_COMMAND} -E copy_if_different

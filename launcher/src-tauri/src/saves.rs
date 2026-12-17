@@ -87,23 +87,29 @@ impl Drop for Replacing {
     }
 }
 
-/// Whether any Crest.exe runs on this PC (started by another launcher window, Steam or by hand: this launcher's own status
+/// Whether any EshmelWeave.exe runs on this PC (started by another launcher window, Steam or by hand: this launcher's own status
 /// does not see those). When it cannot be told, false.
 pub fn game_running_anywhere() -> bool {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         let out = std::process::Command::new("tasklist.exe")
-            .args(["/NH", "/FO", "CSV", "/FI", "IMAGENAME eq Crest.exe"])
+            .args(["/NH", "/FO", "CSV"])
             .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
             .output();
-        return out.map(|o| String::from_utf8_lossy(&o.stdout).to_ascii_lowercase().contains("\"crest.exe\"")).unwrap_or(false);
+        // Crest.exe: the game's name before the fork was renamed Eshmel Weave (an old build started from an old shortcut)
+        return out
+            .map(|o| {
+                let s = String::from_utf8_lossy(&o.stdout).to_ascii_lowercase();
+                s.contains("\"eshmelweave.exe\"") || s.contains("\"crest.exe\"")
+            })
+            .unwrap_or(false);
     }
     #[cfg(not(windows))]
     {
-        // Crest.exe under Proton or Wine, or the native Crest (exact process name, so Crest-launcher is not counted)
+        // EshmelWeave.exe under Proton or Wine, or the native Crest (exact process name, so EshmelWeave-launcher is not counted)
         let found = |args: &[&str]| std::process::Command::new("pgrep").args(args).output().map(|o| o.status.success()).unwrap_or(false);
-        found(&["-f", "Crest.exe"]) || found(&["-x", "Crest"])
+        found(&["-f", "EshmelWeave.exe"]) || found(&["-x", "EshmelWeave"]) || found(&["-f", "Crest.exe"]) || found(&["-x", "Crest"])
     }
 }
 
@@ -391,12 +397,33 @@ fn safety(game_dir: &Path, reason: &str, version: &str) -> Result<Option<Backup>
 fn may_replace() -> Result<Replacing, String> {
     let g = Replacing::take()?;
     if game_running_anywhere() {
-        return Err("Crest.exe is running: close the game first, then change the saves.".into());
+        return Err("EshmelWeave.exe is running: close the game first, then change the saves.".into());
     }
     Ok(g)
 }
 
-pub fn restore(game_dir: &Path, name: &str, version: &str) -> Result<Option<Backup>, String> {
+/// Shared saves (`lock` = this PC, see main.rs saves_lock_me): Err while another PC plays on the save folder, because a replace moves
+/// the whole folder aside, that PC's in-use file and saves with it, and the cloud folder would carry the old saves to it.
+fn not_in_use_elsewhere(root: &Path, lock: Option<&crate::save_lock::Me>) -> Result<(), String> {
+    match lock.and_then(|me| crate::save_lock::holder(root, me, now())) {
+        Some(l) => Err(format!(
+            "The saves are in use on {} right now. Close the game there and let the cloud folder finish syncing, then try again.",
+            l.device
+        )),
+        None => Ok(()),
+    }
+}
+
+/// Removes in-use files (and their conflict copies) that a replace brought in from the source folder: they are not saves.
+fn drop_lock_files(root: &Path) {
+    for e in fs::read_dir(root).into_iter().flatten().flatten() {
+        if e.path().is_file() && crate::save_lock::is_lock_file(&e.file_name().to_string_lossy()) {
+            let _ = fs::remove_file(e.path());
+        }
+    }
+}
+
+pub fn restore(game_dir: &Path, name: &str, version: &str, lock: Option<&crate::save_lock::Me>) -> Result<Option<Backup>, String> {
     if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':']) {
         return Err("No such backup.".into());
     }
@@ -407,8 +434,10 @@ pub fn restore(game_dir: &Path, name: &str, version: &str) -> Result<Option<Back
     }
     let root = save_root(game_dir).ok_or("The save folder is not known: set Save folder in Settings.")?;
     apart(&root, game_dir)?;
+    not_in_use_elsewhere(&root, lock)?;
     let kept = safety(game_dir, "before-restore", version)?;
     replace_root(&root, &src)?;
+    drop_lock_files(&root);
     Ok(kept)
 }
 
@@ -444,13 +473,14 @@ fn users(root: &Path) -> Vec<String> {
 /// Imports the saves of another install as this one's save folder, after a safety copy of the current saves. The import's account
 /// save must be the game's own user (DEFAULT_USER, or the one this save folder already has): saves of another user id would not be
 /// found by the game, so they are refused with the reason rather than copied in.
-pub fn import(game_dir: &Path, picked: &Path, version: &str) -> Result<Option<Backup>, String> {
+pub fn import(game_dir: &Path, picked: &Path, version: &str, lock: Option<&crate::save_lock::Me>) -> Result<Option<Backup>, String> {
     let src = find_import_root(picked).ok_or(
         "No saves found there. Pick the save folder of the other install (the folder that holds account), or that install's folder if its saves are in save inside it.",
     )?;
     let root = save_root(game_dir).ok_or("The save folder is not known: set Save folder in Settings.")?;
     apart(&root, game_dir)?;
     let _g = may_replace()?;
+    not_in_use_elsewhere(&root, lock)?;
     let same = |a: &Path, b: &Path| match (fs::canonicalize(a), fs::canonicalize(b)) {
         (Ok(x), Ok(y)) => x == y,
         _ => false,
@@ -477,6 +507,7 @@ pub fn import(game_dir: &Path, picked: &Path, version: &str) -> Result<Option<Ba
     }
     let kept = safety(game_dir, "before-import", version)?;
     replace_root(&root, &src)?;
+    drop_lock_files(&root);
     Ok(kept)
 }
 
@@ -512,15 +543,15 @@ mod tests {
     #[test]
     fn save_root_follows_the_ini() {
         let g = tmp("root");
-        put(&g.join("Crest.ini"), "[fs]\nsave_dir = save\n");
+        put(&g.join("EshmelWeave.ini"), "[fs]\nsave_dir = save\n");
         assert_eq!(save_root(&g), Some(g.join("save")));
         let abs = g.join("elsewhere");
-        put(&g.join("Crest.ini"), &format!("[fs]\nsave_dir = {}\n", abs.display()));
+        put(&g.join("EshmelWeave.ini"), &format!("[fs]\nsave_dir = {}\n", abs.display()));
         assert_eq!(save_root(&g), Some(abs));
         if !cfg!(windows) {
-            put(&g.join("Crest.ini"), "[fs]\nsave_dir = Z:/home/me/s\n");
+            put(&g.join("EshmelWeave.ini"), "[fs]\nsave_dir = Z:/home/me/s\n");
             assert_eq!(save_root(&g), Some(PathBuf::from("/home/me/s")));
-            put(&g.join("Crest.ini"), "[fs]\nsave_dir =\n");
+            put(&g.join("EshmelWeave.ini"), "[fs]\nsave_dir =\n");
             assert_eq!(save_root(&g), None);
         }
         let _ = fs::remove_dir_all(&g);
@@ -529,8 +560,8 @@ mod tests {
     #[test]
     fn automatic_backups_are_made_when_due_and_pruned() {
         let g = tmp("auto");
-        put(&g.join("Crest.ini"), "[fs]\nsave_dir = save\n");
-        let exe = g.join("Crest.exe");
+        put(&g.join("EshmelWeave.ini"), "[fs]\nsave_dir = save\n");
+        let exe = g.join("EshmelWeave.exe");
         put(&exe, "MZ");
         // no saves yet: nothing
         assert_eq!(auto_backup(&g, &exe, "0.3.6", false).unwrap(), None);
@@ -556,8 +587,8 @@ mod tests {
     #[test]
     fn shared_saves_back_up_at_every_play_without_the_in_use_file() {
         let g = tmp("every");
-        put(&g.join("Crest.ini"), "[fs]\nsave_dir = save\n");
-        let exe = g.join("Crest.exe");
+        put(&g.join("EshmelWeave.ini"), "[fs]\nsave_dir = save\n");
+        let exe = g.join("EshmelWeave.exe");
         put(&exe, "MZ");
         // the in-use file alone is no saves
         put(&g.join("save").join(crate::save_lock::FILE), "{}");
@@ -584,18 +615,18 @@ mod tests {
     fn restore_keeps_a_safety_copy_and_replaces_the_whole_folder() {
         let _one = one_replace_at_a_time();
         let g = tmp("restore");
-        put(&g.join("Crest.ini"), "[fs]\nsave_dir = save\n");
+        put(&g.join("EshmelWeave.ini"), "[fs]\nsave_dir = save\n");
         let user = g.join("save/account").join(DEFAULT_USER);
         put(&user.join("000/Auto"), "old");
         let b = backup(&g, "manual", "v").unwrap();
         put(&user.join("000/Auto"), "new");
         put(&user.join("001/Auto"), "later slot");
-        let kept = restore(&g, &b.name, "v").unwrap().unwrap();
+        let kept = restore(&g, &b.name, "v", None).unwrap().unwrap();
         assert_eq!(kept.reason, "before-restore");
         assert_eq!(fs::read_to_string(user.join("000/Auto")).unwrap(), "old");
         assert!(!user.join("001").exists(), "a restore is not a merge");
         assert_eq!(fs::read_to_string(backups_dir(&g).join(&kept.name).join("save/account").join(DEFAULT_USER).join("001/Auto")).unwrap(), "later slot");
-        assert!(restore(&g, "../x", "v").is_err());
+        assert!(restore(&g, "../x", "v", None).is_err());
         let _ = fs::remove_dir_all(&g);
     }
 
@@ -603,7 +634,7 @@ mod tests {
     fn import_finds_the_save_folder_and_checks_the_user() {
         let _one = one_replace_at_a_time();
         let g = tmp("import");
-        put(&g.join("Crest.ini"), "[fs]\nsave_dir = save\n");
+        put(&g.join("EshmelWeave.ini"), "[fs]\nsave_dir = save\n");
         let other = tmp("import-src");
         put(&other.join("save/account").join(DEFAULT_USER).join("000/Auto"), "theirs");
         put(&other.join(format!("save/account/{DEFAULT_USER}.meta")), "size=1\n");
@@ -611,16 +642,16 @@ mod tests {
         assert_eq!(find_import_root(&other.join("save/account")), Some(other.join("save")));
         assert_eq!(find_import_root(&g), None);
         // no saves here yet: nothing to keep
-        assert_eq!(import(&g, &other, "v").unwrap(), None);
+        assert_eq!(import(&g, &other, "v", None).unwrap(), None);
         assert_eq!(fs::read_to_string(g.join("save/account").join(DEFAULT_USER).join("000/Auto")).unwrap(), "theirs");
         assert!(g.join(format!("save/account/{DEFAULT_USER}.meta")).is_file());
         assert!(other.join("save/account").join(DEFAULT_USER).join("000/Auto").is_file(), "the source is untouched");
         // another user id is refused
         let stranger = tmp("import-stranger");
         put(&stranger.join("account/0123456789abcdef0123456789abcdef/000/Auto"), "x");
-        assert!(import(&g, &stranger, "v").unwrap_err().contains("another user id"));
+        assert!(import(&g, &stranger, "v", None).unwrap_err().contains("another user id"));
         // its own save folder is refused
-        assert!(import(&g, &g.join("save"), "v").is_err());
+        assert!(import(&g, &g.join("save"), "v", None).is_err());
         for d in [&g, &other, &stranger] {
             let _ = fs::remove_dir_all(d);
         }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Experimental features: the off-by-default switches of runtime/docs/experimental.json, imported at build time, so the launcher's
 // Settings > Experimental tab, the Play page's chip and the game's F1 Experimental tab (runtime/src/diag/experimental.cpp) share one list.
-// A feature is on when Crest.ini holds its key with a value other than its default; turning it off removes the key.
+// A feature is on when EshmelWeave.ini holds its key with a value other than its default; turning it off removes the key.
 import manifest from '../../runtime/docs/experimental.json';
 
 export const FEATURES = manifest.entries;
@@ -22,7 +22,7 @@ export function valueOn(f, v) {
   return low(v) !== low(f.default);
 }
 
-/** `game`: read_settings' Crest.ini map ("section.key" in lower case -> value). */
+/** `game`: read_settings' EshmelWeave.ini map ("section.key" in lower case -> value). */
 export const valueOf = (f, game) => game[`${f.section}.${f.key}`.toLowerCase()];
 export const isOn = (f, game) => {
   const v = valueOf(f, game);

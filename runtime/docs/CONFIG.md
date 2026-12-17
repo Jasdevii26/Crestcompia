@@ -36,7 +36,7 @@ Rules:
 | [audio.md](config/audio.md) | Audio and movies | Sound output and the game's movie and video decoders. | 15 KB |
 | [input.md](config/input.md) | Input and play mode | Mouse, Joy-Con 2 mouse emulation and the play-mode window. | 7 KB |
 | [services.md](config/services.md) | Console identity and services | What the game is told about the console, the user and the title. Defaults match the game; there is rarely a reason to change them. | 7 KB |
-| [controls-ini.md](config/controls-ini.md) | Play settings in `controls.ini`: menu keys and aliases, keyboard keys, controller sticks, window modes | These keys are in `controls.ini` (the play settings file), not in Crest.ini. | 6 KB |
+| [controls-ini.md](config/controls-ini.md) | Play settings in `controls.ini`: menu keys and aliases, keyboard keys, controller sticks, window modes | These keys are in `controls.ini` (the play settings file), not in EshmelWeave.ini. | 6 KB |
 | [env-vars.md](config/env-vars.md) | Environment variables read directly (`getenv`) | These variables are read with `getenv`, outside the key lookup. | 5 KB |
 
 ## Finding, adding and changing a key

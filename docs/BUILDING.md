@@ -26,17 +26,17 @@ npm install
 npm run tauri build -- --no-bundle
 ```
 
-Start `launcher\src-tauri\target\release\Crest-launcher.exe`. Built inside a checkout, it works on that checkout: the Setup page lists
+Start `launcher\src-tauri\target\release\EshmelWeave-launcher.exe`. Built inside a checkout, it works on that checkout: the Setup page lists
 which build tools it found and runs, in order, with the log on screen:
 
 1. the Python environment (`tools\.venv`)
 2. the game code from your dump: `game\dump\exefs` (the console's `main` is ZBIC-compressed and is written uncompressed)
 3. the recompile: lift and compile the six modules into `work\build\fefw` (the long step)
 4. the texture transcoder sources (astc-encoder, bc7enc_rdo)
-5. `Crest.exe` in `game-build\fefw\build\release`
+5. `EshmelWeave.exe` in `game-build\fefw\build\release`
 6. the shader translator (our code in `tools\shaders`, derived from Ryujinx's, MIT): builds it
 7. the shaders: found in your romfs and translated to SPIR-V in `work\shaders\spirv`
-8. `Crest.ini` in the run folder (`work\play` unless you choose another)
+8. `EshmelWeave.ini` in the run folder (`work\play` unless you choose another)
 
 ## By hand, from a clean checkout
 
@@ -53,7 +53,7 @@ tools\.venv\Scripts\python -I tools\nso\prepare_exefs.py --exefs D:\dumps\fefw\u
 :: 3. lift and compile the six modules into work\build\fefw (NX_JOBS = compile processes, default 20)
 recomp\scripts\build_game.cmd fefw
 
-:: 4. texture transcoder sources (optional, recommended), then Crest.exe
+:: 4. texture transcoder sources (optional, recommended), then EshmelWeave.exe
 pwsh -File tools\textures\scripts\fetch_third_party.ps1
 pwsh -File game-build\scripts\build_fefw.ps1
 
@@ -66,11 +66,11 @@ tools\.venv\Scripts\python -I tools\shaders\ampere\extract_corpus.py --romfs D:\
 dotnet tools\shaders\build\bin\Release\net10.0\spirv_harness.dll --batch work\shaders\corpus --out work\shaders\spirv --jobs 8
 ```
 
-Then make a run folder with a `Crest.ini` and start `Crest.exe` there:
+Then make a run folder with a `EshmelWeave.ini` and start `EshmelWeave.exe` there:
 
 ```ini
 [log]
-path = Crest.log
+path = EshmelWeave.log
 [fs]
 exefs = C:/src/fefw-recomp/game/dump/exefs
 romfs = D:/dumps/fefw/updates/131072/romfs
@@ -98,11 +98,11 @@ folder containing the six ELF archives and `main.sites` from your own lift.
 env FEFW_LIB_DIR=/path/to/lifted/archives bash game-build/scripts/build_fefw.sh
 ```
 
-Run `game-build/fefw/build/linux/Crest` from a separate run folder with the same `Crest.ini` layout and native paths.
+Run `game-build/fefw/build/linux/EshmelWeave` from a separate run folder with the same `EshmelWeave.ini` layout and native paths.
 For a service boot test with no Vulkan device, set `[boot] gfx = none` and `max_seconds = 60`. The deadline writes a
 service summary and exits with code 124. There are no GPU replay counters in this mode.
 
-FSR 3 in a source build: put AMD's DLLs in `upscalers\fsr` next to `Crest.exe` or in the run folder (or name the folder in
+FSR 3 in a source build: put AMD's DLLs in `upscalers\fsr` next to `EshmelWeave.exe` or in the run folder (or name the folder in
 `[upscale] fsr_dll`): `amd_fidelityfx_upscaler_vk.dll` and `amd_fidelityfx_loader_vk.dll` from `Kits/FidelityFX/signedbin` of the
 [FSR SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) tag v2.4.0 for upscaling, and `amd_fidelityfx_vk.dll` from
 `PrebuiltSignedDLL` of tag v1.1.4 for frame generation. `game-build\scripts\make-release.ps1` downloads the same files (sha256 and AMD
@@ -111,12 +111,12 @@ signature checked) into the release package; they are never committed.
 ## Linux package
 
 The Linux package includes `libfefw_rt.so` and the SDK for a native x86-64 player build. Bundled Zig builds a PIE for
-`x86_64-linux-gnu.2.35`. The resulting `Crest` looks for the runtime next to itself. For a manual build, run these
+`x86_64-linux-gnu.2.35`. The resulting `EshmelWeave` looks for the runtime next to itself. For a manual build, run these
 commands from the extracted package.
 
 ```
 tools/python/bin/python3 -I tools/build/fefw_build.py --target linux --exefs /path/to/exefs --game . --jobs 4
-./Crest --exefs exefs --romfs /path/to/romfs
+./EshmelWeave --exefs exefs --romfs /path/to/romfs
 ```
 
 The build command links the executable only. For rendering, translate your dump's shaders and set `[nvn] shader_cache`
@@ -124,12 +124,12 @@ to the SPIR-V folder as in the developer build above.
 
 In the Linux release AppImage, choose **Settings → Launcher → Runner → Native (no Proton)**, save, then run **Set up**.
 The default is still Proton or Wine. Run Set up for each target whose game build is missing or out of date.
-Once both builds are ready, their Steam shortcuts can use the same run folder and `Crest.ini` without rewriting it. The launcher
-writes shared paths using Wine's root drive, which native Crest also understands. For a custom save folder shared between
+Once both builds are ready, their Steam shortcuts can use the same run folder and `EshmelWeave.ini` without rewriting it. The launcher
+writes shared paths using Wine's root drive, which native Eshmel Weave also understands. For a custom save folder shared between
 runners, use a relative path or a path like `Z:/home/deck/saves`.
-The native shortcut starts `Crest` directly. Windows code mods (`exefs/*.dll`), vendor upscalers and frame generation require the Windows build.
+The native shortcut starts `EshmelWeave` directly. Windows code mods (`exefs/*.dll`), vendor upscalers and frame generation require the Windows build.
 
-To manually build `Crest.exe` for an external Proton or Wine runner, omit `--target linux`. The Windows runtime and SDK
+To manually build `EshmelWeave.exe` for an external Proton or Wine runner, omit `--target linux`. The Windows runtime and SDK
 remain in the Linux package. To update a manual install, extract the new tarball over it and rerun the same build command.
 The launcher follows this repository's releases (`Dittobyte/Crest`). A fork can build one that follows its own: `FEFW_UPDATE_REPO=<owner>/<repo>` at build time, and `FEFW_BUILD_ID=<tag>`
 when its release tags are not version numbers (any other latest tag then counts as an update).
@@ -139,12 +139,12 @@ The Linux package is made from the Windows one, after `make-release.ps1`, on x86
 `fefw_rt`). Build the library against glibc 2.35 or earlier. Release CI uses an Ubuntu 22.04 build container.
 
 ```
-bash game-build/scripts/make-release-linux.sh work/release/Crest-<version>-win64.zip --runtime build/linux-player-rt/libfefw_rt.so
+bash game-build/scripts/make-release-linux.sh work/release/EshmelWeave-<version>-win64.zip --runtime build/linux-player-rt/libfefw_rt.so
 ```
 
 It keeps `fefw_rt.dll` and the Windows SDK, adds `libfefw_rt.so` at the package root and in `tools/build/sdk`, and replaces the launcher (an AppImage
 built there), Python (a relocatable CPython from python-build-standalone with the same packages), Zig (same version) and the shader
-translator (`dotnet publish -r linux-x64`). It writes `work/release/Crest-<version>-linux-x64.tar.gz`.
+translator (`dotnet publish -r linux-x64`). It writes `work/release/EshmelWeave-<version>-linux-x64.tar.gz`.
 
 It needs Node 20+, Rust, the .NET 10 SDK and Tauri's Linux packages. On Debian/Ubuntu (tried on Ubuntu 26.04, in WSL2):
 
@@ -164,7 +164,7 @@ filesystem (`~/fefw-recomp`), not `/mnt/c/...`: it is much faster.
 |---|---|
 | `recomp/` | nxrecomp, the AArch64 to C++ lifter (Python), its CMake glue and the per-game config (`recomp/games/fefw`) |
 | `runtime/` | the host runtime: kernel and services, NVN2 on Vulkan, audio, input, movies (`runtime/games/Crest`: this game's hooks) |
-| `game-build/` | builds `Crest.exe` from the runtime and the lifted libraries |
+| `game-build/` | builds `EshmelWeave.exe` from the runtime and the lifted libraries |
 | `tools/` | `nso/` (dump preparation), `shaders/` (Ampere shader translator), `textures/` (ASTC to BC7), `tiling/` |
 | `launcher/` | the Tauri launcher; `launcher/icon/make_icon.py` draws the app icon |
 

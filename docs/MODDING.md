@@ -21,7 +21,7 @@ The game must be at update 131072 (main build ID `DB93B0125F4850601D61C3EDDE012F
 ## 1. How Crest runs the game
 
 Crest is not an emulator. The game's ARM64 code is translated to C++ ahead of time and compiled into
-`Crest.exe` on the player's PC when they press **Set up** in the launcher. A runtime (`fefw_rt.dll`) provides the
+`EshmelWeave.exe` on the player's PC when they press **Set up** in the launcher. A runtime (`fefw_rt.dll`) provides the
 console's system services and turns the game's graphics into Vulkan.
 
 What that means for mods:
@@ -91,7 +91,7 @@ When a change takes effect:
 
 The launcher's **Mods** page opens on its **Switches** tab: every installed mod with one switch (all its parts on or off, written
 to `mod.ini` as above; a mod off by its name gets its name back when switched on), and the launcher's settings profiles. A
-settings profile is a named set of existing `Crest.ini` keys switched as one, such as *60 FPS for ROG Ally*; switching it off
+settings profile is a named set of existing `EshmelWeave.ini` keys switched as one, such as *60 FPS for ROG Ally*; switching it off
 puts back what those keys held before (kept in `launcher-profiles.json` in the run folder), except keys changed by hand meanwhile.
 Profiles are built into the launcher from `launcher/src-tauri/profiles.json`: add one there (format at the top of the file; a
 profile never writes the keys Set up owns, `[fs]`, `[aoc]` and the cache paths).
@@ -415,7 +415,7 @@ directly rather than through `NxModApi`.
 
 ## 8. Testing and troubleshooting
 
-- **The log:** `Crest.log` next to the launcher. Lines tagged `mods` show your `log` lines and each DLL loading, starting with its
+- **The log:** `EshmelWeave.log` next to the launcher. Lines tagged `mods` show your `log` lines and each DLL loading, starting with its
   hook count, declining, missing sites, file edits (`<mod>: <path> edited (a -> b bytes)`) and data-file clashes
   (`romfs: <path> is in two mods: <folder> is used`). Set up's notes about code patches are in its output and in the log.
 - **The launcher's Mods page** shows, after each run, what happened to each DLL: started (with its hooks), declined (with your
@@ -427,11 +427,11 @@ directly rather than through `NxModApi`.
   | 127 | A DLL it uses lacks a function it needs |
   | 193 | Not a 64-bit Windows DLL |
 
-  The same data is written to `Crest_mods.json` next to the launcher.
+  The same data is written to `EshmelWeave_mods.json` next to the launcher.
 - **Crashes:** when the game stops inside your DLL's code, the launcher names your mod and suggests switching it off.
 - **Version checks:** test `api->version` and `api->size` for every member past version 1, and decline cleanly on a game version
   you don't support.
-- **Ruling mods out:** `[fs] dll_mods = false` in `Crest.ini` loads no DLLs.
+- **Ruling mods out:** `[fs] dll_mods = false` in `EshmelWeave.ini` loads no DLLs.
 
 ## 9. What mods can't do yet
 
@@ -447,7 +447,7 @@ directly rather than through `NxModApi`.
 
 ## 10. Settings that affect mods
 
-These go in `Crest.ini`. The defaults suit almost every mod.
+These go in `EshmelWeave.ini`. The defaults suit almost every mod.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -457,7 +457,7 @@ These go in `Crest.ini`. The defaults suit almost every mod.
 | `[fs] dll_mods` | `true` | Load code mods |
 | `[fs] dlc_mods` | `true` | Lay mods in a DLC's data ID folder over that DLC's files, as Eden does (see [3](#3-data-mods-romfs)). `false`: DLC files as dumped |
 | `[fs] romfs_ext` | `true` | Read mods' `romfslite/` and `romfs_ext/` folders as Eden does (see [3](#3-data-mods-romfs)). `false`: leave them out |
-| `[fs] mod_status` | `true` | Write `Crest_mods.json` for the launcher's Mods page |
+| `[fs] mod_status` | `true` | Write `EshmelWeave_mods.json` for the launcher's Mods page |
 | `[fs] sd_card` | `true` | The game has an SD card: the folder `[fs] sd_card_dir` (default `sdmc` in the game folder), as Eden's `sdmc` folder. A mod that mounts the SD card (nn::fs::MountSdCard) reads and writes files there; to keep files a mod saved on Eden, copy that mod's own folder from Eden's `sdmc` into it (mods themselves still go in `mods/`, not `sdmc/atmosphere`). `false`: no SD card |
 | `[mods] bss_patches` | `true` | Patches that write main's `.bss` give it initial values, as on Eden (see [4](#4-code-patches-ips-and-pchtxt)). Read by Set up |
 | `[mods] module_patches` | `true` | Patches for `sdk`, `subsdk0`..`subsdk2` and `rtld` (by their build IDs) are applied as for `main`, as on Eden (see [4](#4-code-patches-ips-and-pchtxt)). Read by Set up |

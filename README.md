@@ -54,9 +54,8 @@
 ## Status
 
 Playable from start to finish on Windows; Linux and the Steam Deck run it through Proton. Releases are play-tests and get limited
-testing, so report problems as [issues](../../issues). The program, settings and package files still carry their earlier names
-(`Crest.exe`, `Crest.ini`, `Crest-launcher.exe`, the runtime `fefw_rt.dll` and the `[fefw]` settings
-section), so existing installs, mods and settings keep working.
+testing, so report problems as [issues](../../issues). The runtime keeps its earlier name (`fefw_rt.dll`, and the `[fefw]`
+settings section), so mods and settings made for it keep working.
 
 ## What Eshmel Weave adds
 
@@ -70,12 +69,17 @@ Everything Crest has (below), plus:
   a desktop, a laptop and a handheld. Play is refused while another PC is playing, and a backup is made before every Play.
 - **Shortcuts and back buttons** (F1 > Controls): fast forward (hold or toggle, 2x to unlimited), the menu, the frame rate counter
   and a screenshot, each on a key or a spare controller button. Nothing is bound by default.
+- **Automatic battery profile** (Mods > Switches, off by default): on a handheld PC such as the ROG Ally X the game follows the
+  charger while it runs. Unplugged, gameplay drops to 40 fps (every third refresh of a 120 Hz screen) and the render scale drops;
+  plugged in, your normal settings come back. Your other EshmelWeave.ini values stay as they are (`[power]` keys, [docs/SETTINGS_GUIDE.md](docs/SETTINGS_GUIDE.md)).
 - **On-screen info cards for code mods** (`crest.hud`, see [runtime/docs/MOD_INTERFACES.md](runtime/docs/MOD_INTERFACES.md)).
 - **The Eshmel Weave mods**, a separate download ([Mods](#eshmel-weave-mods)): at least 5 stats per level-up, class exams that
-  ignore level, gift info for the character you talk to, and recruitment requirements cut by 80%.
+  ignore level, gift info for the character you talk to, growth rates by class on the class change and exam screens, and
+  recruitment requirements cut by 80%.
 
-The launcher's update check follows this repository's releases. Files keep Crest's names (`Crest-launcher.exe`, `Crest.ini`,
-`fefw_rt.dll`), so a Crest install's `save\`, `mods\` and `Crest.ini` carry over.
+The launcher's update check follows this repository's releases. The files carry the Eshmel Weave name (`EshmelWeave-launcher.exe`,
+`EshmelWeave.exe`, `EshmelWeave.ini`, `EshmelWeave.log`). A Crest install's `save\`, `mods\` and `Crest.ini` carry over: copy them in, and
+the launcher (or the game) moves `Crest.ini` to `EshmelWeave.ini` with your settings, save folder included.
 
 ## Features
 
@@ -131,7 +135,7 @@ Release notes: [docs/releases](docs/releases).
 ## Requirements
 
 - Windows 10 or 11, 64-bit
-- A 64-bit CPU with SSE4.2 and POPCNT: an Intel Core i3 / i5 / i7 (2008) or newer, or an AMD FX (2011) / Ryzen or newer. Setup builds the game for your processor: CPUs with FMA3 (Intel Haswell 2013, AMD Piledriver 2012 and newer) get the faster build, older ones such as Sandy Bridge, Ivy Bridge and Xeon E5 v1 / v2 a compatible build that plays the same, a little slower. Older processors (Core 2, AMD Phenom) are not supported; Setup and `Crest.exe` say so instead of crashing
+- A 64-bit CPU with SSE4.2 and POPCNT: an Intel Core i3 / i5 / i7 (2008) or newer, or an AMD FX (2011) / Ryzen or newer. Setup builds the game for your processor: CPUs with FMA3 (Intel Haswell 2013, AMD Piledriver 2012 and newer) get the faster build, older ones such as Sandy Bridge, Ivy Bridge and Xeon E5 v1 / v2 a compatible build that plays the same, a little slower. Older processors (Core 2, AMD Phenom) are not supported; Setup and `EshmelWeave.exe` say so instead of crashing
 - A GPU with Vulkan 1.3 and an up-to-date driver
 - 16 GB of RAM and about 30 GB of free disk space
 - Your own decrypted dump of the game at update **131072**, in one of these forms:
@@ -141,8 +145,8 @@ Release notes: [docs/releases](docs/releases).
 
 ## Getting started
 
-1. Download `Crest-<version>-win64.zip` from the [Releases](../../releases) page and extract it to its own folder.
-2. Run `Crest-launcher.exe`.
+1. Download `EshmelWeave-<version>-win64.zip` from the [Releases](../../releases) page and extract it to its own folder.
+2. Run `EshmelWeave-launcher.exe`.
 3. On **Setup**, choose your dump folder (or **.nup** file) and press **Set up**. The launcher checks your files, builds the game on
    your PC and prepares the shaders. The first setup takes a while; you can **Pause** it and continue later.
 4. Press **Play**.
@@ -151,7 +155,7 @@ Your saves are in the `save\` folder next to the launcher.
 
 ### Linux and Steam Deck
 
-Download `Crest-<version>-linux-x64.tar.gz` instead, extract it and run `Crest-launcher.AppImage`. By default the game runs through
+Download `EshmelWeave-<version>-linux-x64.tar.gz` instead, extract it and run `EshmelWeave-launcher.AppImage`. By default the game runs through
 Proton or Wine. Play needs Steam with Proton, [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) (`umu-run`) or Wine.
 You can also choose **Native (no Proton)** in Set up. To play from Steam (including the Steam Deck's Game Mode), press **Add to Steam**
 on the Play page. After an update, run Set up in the launcher (Desktop Mode on a Deck) before playing from Steam.
@@ -173,14 +177,14 @@ language and uses English when the game has no translation for it. The change ap
 
 NVIDIA's files cannot be shipped here, so DLSS stays off until you add them. Take them from NVIDIA's
 [Streamline SDK](https://github.com/NVIDIAGameWorks/Streamline) (v2.x, the `bin/x64` folder of the release, not the development one) and
-put these four files in a folder named `upscalers\streamline` next to `Crest-launcher.exe`:
+put these four files in a folder named `upscalers\streamline` next to `EshmelWeave-launcher.exe`:
 
 ```
 sl.interposer.dll   sl.common.dll   sl.dlss.dll   nvngx_dlss.dll
 ```
 
 Then choose **DLSS** (or **Automatic**, which picks DLSS when the files and an RTX GPU are there) as the Upscaler in **Settings**, and
-restart the game. `Crest.log` says `Streamline ... started` and `DLSS (Streamline)` when it works. The folder can be somewhere else:
+restart the game. `EshmelWeave.log` says `Streamline ... started` and `DLSS (Streamline)` when it works. The folder can be somewhere else:
 set it under **Settings > Picture > DLSS (Streamline) folder**.
 
 For DLSS frame generation (RTX 40 or newer, with Windows' hardware-accelerated GPU scheduling on) add five more files from the same
@@ -188,15 +192,15 @@ folder: `sl.dlss_g.dll`, `sl.reflex.dll`, `sl.pcl.dll`, `nvngx_dlssg.dll` and `N
 
 On an RTX 30 or older GPU, NVIDIA's own files refuse frame generation. Some community mods replace some of these files to run it on
 older GPUs. We don't ship or support them. If you use one, put its files in the same `upscalers\streamline` folder, replacing the
-originals as the mod says, and set `frame_gen_any_gpu = 1` under `[dlss]` in `Crest.ini` in the run folder (or the environment
+originals as the mod says, and set `frame_gen_any_gpu = 1` under `[dlss]` in `EshmelWeave.ini` in the run folder (or the environment
 variable `NXRT_DLSS_FRAME_GEN_ANY_GPU=1`). The game then no longer turns frame generation off just because Streamline says the GPU
-is too old, and the mod's own answer decides. `Crest.log` shows the outcome on its `framegen` and `dlss` lines.
+is too old, and the mod's own answer decides. `EshmelWeave.log` shows the outcome on its `framegen` and `dlss` lines.
 
 ### FSR 3 (any GPU)
 
 FSR 3 needs AMD's signed FidelityFX files, which you download from AMD's
 [FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) repository. Put them in `upscalers\fsr` next to
-`Crest-launcher.exe` (create the folder):
+`EshmelWeave-launcher.exe` (create the folder):
 
 ```
 amd_fidelityfx_upscaler_vk.dll   amd_fidelityfx_loader_vk.dll   FSR 3 upscaling (Kits/FidelityFX/signedbin of tag v2.4.0)
@@ -207,14 +211,14 @@ Choose **AMD FSR 3 upscaling** as the Upscaler and/or **AMD FSR 3 frame generati
 the game. Frame generation adds one generated frame between two real ones; the HUD and text are taken from the real frames, so they
 stay sharp. It works best with VSync off on a 120 Hz or faster display: with VSync on the game renders at most half the refresh
 rate, and on a display slower than twice the game's frame rate generation pauses. **Settings > Picture > FSR 3 (AMD) folder** shows
-whether the files are found, and can point to another folder. If a file is missing, `Crest.log` names it and the game carries on with TAAU (or without frame generation).
+whether the files are found, and can point to another folder. If a file is missing, `EshmelWeave.log` names it and the game carries on with TAAU (or without frame generation).
 
 ### XeSS (any GPU, best on Intel Arc)
 
 XeSS needs Intel's `libxess.dll`, which you download from `bin/` of the [XeSS SDK 3.0.2](https://github.com/intel/xess/releases/tag/v3.0.2)
-release. Put it in `upscalers\xess` next to `Crest-launcher.exe` (create the folder). It also needs the
+release. Put it in `upscalers\xess` next to `EshmelWeave-launcher.exe` (create the folder). It also needs the
 [Microsoft Visual C++ 2015-2022 Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe). Then choose **Intel XeSS** as the
-Upscaler in **Settings** and restart the game. If the file or the runtime is missing, `Crest.log` says so and the game uses TAAU.
+Upscaler in **Settings** and restart the game. If the file or the runtime is missing, `EshmelWeave.log` says so and the game uses TAAU.
 
 ### Keyboard and controller
 
@@ -288,16 +292,17 @@ page lists the DLC it found.
 ### Eshmel Weave mods
 
 Download `EshmelWeave-mods-<version>.zip` from the [mods release](../../releases/tag/mods-v0.2.0) and extract it into the folder
-with `Crest-launcher.exe`. It holds no game files; the recruitment patch is built on your PC from your own file.
+with `EshmelWeave-launcher.exe`. It holds no game files; the recruitment patch is built on your PC from your own file.
 
 | Mod | What it does | After installing |
 |---|---|---|
 | `levelup_min_stats` | At least 5 stats rise on every level-up | Set up |
 | `exam_no_level_penalty` | Class exams ignore the unit's level | Set up |
 | `gift-info` | Favourite gifts and support gain for the character you talk to, on an on-screen card | Restart the game |
+| `growth-info` | Growth rates in the unit's class and in the class under the cursor on the class change and class exam screens, and stats coloured by the class (green raises, red lowers the growth) in the character window | Set up (for the colours) |
 | `scout_requirements_80` | Recruitment requirements (support, fame, gold, items) cut by 80% | Run `make_ips.cmd` in its folder once |
 
-Sources: [patches/](patches/README.md) and [mods/gift-info](mods/gift-info/README.md). The package is made by
+Sources: [patches/](patches/README.md), [mods/gift-info](mods/gift-info/README.md) and [mods/growth-info](mods/growth-info/README.md). The package is made by
 `tools/release/make_mods_package.sh` (the **Mods release** workflow).
 
 ### Mods
@@ -325,7 +330,7 @@ built with. A DLL mod that needs hook sites of its own lists them in a `.sites` 
 installing, updating or removing such a mod (switching it on or off in the Mods menu needs only a restart; a mod whose sites
 the current build lacks is named on screen at start and marked "needs Set up" in the menu). From interface version 2 a mod can also give the game functions of its own to call, which is what adding an entry to one
 of the game's menus needs, and from version 3 a mod can change the game's data files as they are loaded (add rows to a table,
-for example), so two mods that add to the same file no longer overwrite each other. From version 4 a mod can show a list screen in the game's own style, with a value per row that left and right change. A DLL runs with the same rights as the game: only install mods you trust. `[fs] dll_mods = false` in `Crest.ini` turns them
+for example), so two mods that add to the same file no longer overwrite each other. From version 4 a mod can show a list screen in the game's own style, with a value per row that left and right change. A DLL runs with the same rights as the game: only install mods you trust. `[fs] dll_mods = false` in `EshmelWeave.ini` turns them
 off. Writing one: [runtime/include/nxrt/mod_api.h](runtime/include/nxrt/mod_api.h).
 
 Mods can be switched on and off in the game: the title screen's DLC entry reads **DLC / Mods** and lists every mod folder on a RomFS
@@ -342,22 +347,22 @@ Extract the new zip to a new folder, copy your `save\` folder (and `mods\`, if y
   base game.
 - **Setup stopped or failed**: press **Set up** again to continue where it stopped. **Open full log** on the Setup page shows what
   went wrong.
-- **The game closes or freezes**: look at `Crest.log` in the launcher's folder, and update your GPU driver.
+- **The game closes or freezes**: look at `EshmelWeave.log` in the launcher's folder, and update your GPU driver.
 - **Intel GPU, crash at or after the title screen**: the log should have a `GPU quirks: [gfx] intel_compat on` line. If you copied
-  `Crest.ini` from a test build, remove the lines you added to its `[nvn]` and `[gfx]` sections: a key set by hand wins
+  `EshmelWeave.ini` from a test build, remove the lines you added to its `[nvn]` and `[gfx]` sections: a key set by hand wins
   over the Intel defaults.
 - **A short black flash, blocky clouds or slow texture pop-in after loading** in an older build: update; 0.3.0 fixes these.
 
 ## Reporting problems
 
-Open an [issue](../../issues) with `Crest.log`, your GPU, driver and Windows version, and the release you used. Please do not attach
+Open an [issue](../../issues) with `EshmelWeave.log`, your GPU, driver and Windows version, and the release you used. Please do not attach
 game files or anything made from them.
 
 ## Building from source
 
 See [docs/BUILDING.md](docs/BUILDING.md). Profile-guided builds: [docs/PGO.md](docs/PGO.md). Repeatable performance runs (scripted
 routes, an A/B runner and a report): [docs/PERF_ROUTES.md](docs/PERF_ROUTES.md). Setting up and starting Crest from another
-launcher, without Crest-launcher's window: [docs/HOSTING.md](docs/HOSTING.md).
+launcher, without EshmelWeave-launcher's window: [docs/HOSTING.md](docs/HOSTING.md).
 
 ## Contributing
 

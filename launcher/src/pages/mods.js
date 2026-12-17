@@ -10,7 +10,7 @@ import { nativeGame } from '../host.js';
  * The Browse tab (off unless Settings > Launcher > Browse mods is on) after metrist38/fefw-recomp #275, #289 and #291 (mod browser,
  * GPL-3): GameBanana, plus a mod list of the player's choosing; a download goes through the same install panel as an archive.
  * The Switches tab (the first one): every installed mod with one switch (all its parts on or off), and the settings profiles of
- * profiles.rs (a named set of Crest.ini keys, such as 60 FPS for ROG Ally) switched the same way. A mod with code patches still needs
+ * profiles.rs (a named set of EshmelWeave.ini keys, such as 60 FPS for ROG Ally) switched the same way. A mod with code patches still needs
  * Setup to build the game again after a switch; the tab says so and offers the build.
  */
 
@@ -89,7 +89,7 @@ export async function render(el, ctx) {
     return chips.join('');
   }
 
-  // Why Windows would not load a DLL (its error code, from the runtime's Crest_mods.json)
+  // Why Windows would not load a DLL (its error code, from the runtime's EshmelWeave_mods.json)
   function loadReason(code) {
     if (code === 126) return t('mods.err126');
     if (code === 127) return t('mods.err127');
@@ -214,7 +214,7 @@ export async function render(el, ctx) {
       </div>`;
   }
 
-  // Code patches and hooks are compiled into Crest.exe by Setup: the banner says so and runs that build here.
+  // Code patches and hooks are compiled into EshmelWeave.exe by Setup: the banner says so and runs that build here.
   function buildBanner() {
     if (building) {
       const pct = building.total ? Math.floor((100 * building.done) / building.total) : null;

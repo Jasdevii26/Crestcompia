@@ -59,7 +59,7 @@ pub fn game_path(p: &Path, native: bool) -> String {
     }
 }
 
-/// A path Crest.ini holds, as a path on this machine: the inverse of game_path (outside Windows, Wine's `Z:/x` is `/x`), and a
+/// A path EshmelWeave.ini holds, as a path on this machine: the inverse of game_path (outside Windows, Wine's `Z:/x` is `/x`), and a
 /// relative value is relative to the game folder `dir`, as the game reads it.
 pub fn host_path(value: &str, dir: &Path) -> PathBuf {
     let v = value.trim().replace('\\', "/");

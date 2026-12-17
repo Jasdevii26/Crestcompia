@@ -158,7 +158,7 @@ BOOL GetExitCodeThread(HANDLE h, PDWORD code) {
 // ==================================================================================================================
 namespace {
 
-// Give Crest the 128 MiB main stack that Crest.exe gets from /STACK:134217728 in game-build/fefw/CMakeLists.txt.
+// Give Crest the 128 MiB main stack that EshmelWeave.exe gets from /STACK:134217728 in game-build/fefw/CMakeLists.txt.
 // The host main thread runs the guest main thread, where lifted code can nest deeply. Raise the soft RLIMIT_STACK
 // before main(), capped by the hard limit. glibc already chose the default for new pthreads, so they keep their size.
 [[gnu::constructor]] void raise_main_stack() {

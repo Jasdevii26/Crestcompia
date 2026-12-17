@@ -9,10 +9,10 @@
 //!   lift     work/build/fefw/fefw_*.lib: lift and compile the six modules (recomp/scripts/build_game.cmd fefw), main with main.sites
 //!            plus the installed mods' exefs/*.sites (lift_sites_file); not done while a mod has a site the build lacks
 //!   textures tools/textures/third_party: astc-encoder and bc7enc sources for the ASTC to BC7 transcoder (fetch_third_party.ps1)
-//!   exe      game-build/fefw/build/release/Crest.exe (game-build/scripts/build_fefw.ps1)
+//!   exe      game-build/fefw/build/release/EshmelWeave.exe (game-build/scripts/build_fefw.ps1)
 //!   harness  the shader translator (tools/shaders: our translator, derived from Ryujinx's; dotnet build)
 //!   shaders  work/shaders/spirv: shaders found in the romfs and main, translated to SPIR-V
-//!   ini      Crest.ini in the run folder (settings.rs)
+//!   ini      EshmelWeave.ini in the run folder (settings.rs)
 //! Pause kills the running step's process tree; the build tools keep finished work (ninja, the harness's results.tsv).
 
 use serde::Serialize;
@@ -30,17 +30,17 @@ pub const STEPS: [(&str, &str); 8] = [
     ("exefs", "Game code from your dump"),
     ("lift", "Recompile the game code"),
     ("textures", "Texture transcoder sources"),
-    ("exe", "Build Crest.exe"),
+    ("exe", "Build EshmelWeave.exe"),
     ("harness", "Shader translator"),
     ("shaders", "Translate the shaders"),
-    ("ini", "Write Crest.ini"),
+    ("ini", "Write EshmelWeave.ini"),
 ];
 
 /// The steps of the release package (the bundled Python and Zig build the selected executable).
 pub const PACKAGE_STEPS: [(&str, &str); 3] = [
     ("build", "Recompile the game code from your dump"),
     ("shaders", "Translate the shaders"),
-    ("ini", "Write Crest.ini"),
+    ("ini", "Write EshmelWeave.ini"),
 ];
 
 /// The game's program ID (as Set up's fefw_build.py PROGRAM_ID): a mods/ folder named after another title's ID is skipped.
@@ -304,7 +304,7 @@ pub fn mods_missing_lift_sites(p: &Paths) -> Vec<String> {
     names
 }
 
-/// Mods with a hook site that the built Crest.exe was not lifted with (its Crest.sites next to it). Empty when the
+/// Mods with a hook site that the built EshmelWeave.exe was not lifted with (its EshmelWeave.sites next to it). Empty when the
 /// exe or its list is not there yet (the lift / exe steps are not done then anyway), or when a .sites file has an error (reported
 /// by mod_sites_problem instead).
 pub fn mods_missing_sites(p: &Paths) -> Vec<String> {
@@ -400,7 +400,7 @@ struct CheckKey {
 static BUILD_CHECK: Mutex<Option<(CheckKey, bool, String)>> = Mutex::new(None);
 
 /// Drops the remembered build check. An update installed from inside the launcher (update.rs) changes the tools while it runs, and
-/// the key above does not see that: without this, Play would start the old Crest.exe against the new fefw_rt.dll.
+/// the key above does not see that: without this, Play would start the old EshmelWeave.exe against the new fefw_rt.dll.
 pub fn forget_build_check() {
     *BUILD_CHECK.lock().unwrap() = None;
 }
@@ -409,7 +409,7 @@ fn package_build_ok(p: &Paths) -> bool {
     package_build_check(p).0
 }
 
-/// Why the release package's build is or is not current, in fefw_build.py's words ("Crest.exe matches this release", "this release
+/// Why the release package's build is or is not current, in fefw_build.py's words ("EshmelWeave.exe matches this release", "this release
 /// changes ..."); empty outside the package or when the check said nothing. For `--status` (status.rs).
 pub fn package_build_reason(p: &Paths) -> String {
     package_build_check(p).1
@@ -430,7 +430,7 @@ fn package_build_check(p: &Paths) -> (bool, String) {
         done_len: dm.len(),
         native_runtime_time: if p.native { mtime(&p.game_dir.join(crate::host::NATIVE_RUNTIME)) } else { None },
         mods_stamp: mods_exefs_stamp(p),
-        ini_time: mtime(&p.in_game(&["Crest.ini"])), // Set up reads [mods] exefs_order
+        ini_time: mtime(&p.in_game(&["EshmelWeave.ini"])), // Set up reads [mods] exefs_order
     };
     if let Some((k, b, why)) = BUILD_CHECK.lock().unwrap().as_ref() {
         if *k == key {
@@ -440,7 +440,7 @@ fn package_build_check(p: &Paths) -> (bool, String) {
     let mut cmd = Command::new(p.python());
     cmd.arg("-I").arg(tools.join("build").join("fefw_build.py")).arg("--check").arg("--game").arg(&p.game_dir);
     crate::host::player_target(&mut cmd, p.native);
-    // the build for this processor (cpu.rs): a Crest.exe built for the other one is not current, so Set up rebuilds it
+    // the build for this processor (cpu.rs): a EshmelWeave.exe built for the other one is not current, so Set up rebuilds it
     if let Some(v) = crate::cpu::build_variant() {
         cmd.args(["--cpu", v]);
     }
@@ -456,7 +456,7 @@ fn package_build_check(p: &Paths) -> (bool, String) {
     (ok, why)
 }
 
-/// The finished build record of the player's target: build/done.json for Crest.exe, build/done-linux.json for the native game.
+/// The finished build record of the player's target: build/done.json for EshmelWeave.exe, build/done-linux.json for the native game.
 fn done_record(p: &Paths) -> PathBuf {
     p.in_game(&["build", if p.native { "done-linux.json" } else { "done.json" }])
 }
@@ -474,7 +474,7 @@ fn build_reason(p: &Paths) -> String {
 }
 
 /// After a Set up that a Rebuild started (forget_build) ends without a new build record, or when the launcher starts after one was
-/// closed: the old record goes back, so a working Crest.exe is playable again (fefw_build.py links to a temporary file
+/// closed: the old record goes back, so a working EshmelWeave.exe is playable again (fefw_build.py links to a temporary file
 /// first, so a build that stopped leaves the old exe as it was). A new record makes the old one go.
 pub fn settle_rebuild(p: &Paths) {
     let done = done_record(p);
@@ -489,7 +489,7 @@ pub fn settle_rebuild(p: &Paths) {
     }
 }
 
-/// The Setup page's "Rebuild the game code": moves build/done.json aside, so the next Set up lifts and links Crest.exe again
+/// The Setup page's "Rebuild the game code": moves build/done.json aside, so the next Set up lifts and links EshmelWeave.exe again
 /// (objects in build/objcache whose inputs did not change are reused, a damaged one is compiled again: fefw_build.py). For a
 /// game file removed by an antivirus or damaged, and for a player who wants a fresh build. Release package only.
 pub fn forget_build(p: &Paths) -> Result<(), String> {
@@ -523,7 +523,7 @@ pub fn exe_path(repo: &Path, native: bool) -> PathBuf {
     if native {
         return repo.join("game-build").join("fefw").join("build").join("linux").join(crate::host::game_exe_name(native));
     }
-    repo.join("game-build").join("fefw").join("build").join("release").join("Crest.exe")
+    repo.join("game-build").join("fefw").join("build").join("release").join("EshmelWeave.exe")
 }
 
 pub const MODULES: [&str; 6] = ["main", "sdk", "subsdk0", "subsdk1", "subsdk2", "rtld"];
@@ -608,7 +608,7 @@ fn textures_ok(p: &Paths) -> bool {
 
 const SHADER_TRANSLATOR_VERSION: u32 = 5; // 5: our own translator replaces the vendored Ryujinx one (output byte-identical to 4; translated again so every cache is ours); 4: integer abs without SAbs, which hangs NVIDIA GPUs (#121); 3: real derivatives for the NVN2 shuffle pattern (#29 eyes); 2: portable 32-lane warps (game-build/release/fefw_build.py has the same number)
 
-/// U1 (opt-in, for Intel testers): `[setup] intel_shaders = true` in Crest.ini translates the shaders as Ryujinx does for
+/// U1 (opt-in, for Intel testers): `[setup] intel_shaders = true` in EshmelWeave.ini translates the shaders as Ryujinx does for
 /// Intel GPUs: 64-bit float math lowered to 32-bit and no barriers in divergent branches (upstream #45, for issue #81). Changing it
 /// makes the next Set up translate every shader again (the stamp records it).
 fn intel_shaders(p: &Paths) -> bool {
@@ -703,7 +703,7 @@ pub fn steps(p: &Paths, running: Option<&str>) -> Vec<StepState> {
         .iter()
         .map(|(id, title)| StepState {
             id: if *id == "exe" && p.native { "native_exe".into() } else { id.to_string() },
-            title: if *id == "exe" && p.native { "Build Crest".into() } else { title.to_string() },
+            title: if *id == "exe" && p.native { "Build EshmelWeave".into() } else { title.to_string() },
             state: if running == Some(*id) { "running".into() } else if done(id) { "done".into() } else { "todo".into() },
             detail: if *id == "lift" && p.package.is_none() {
                 missing_sites_detail(p)
@@ -1063,7 +1063,7 @@ fn run_package_steps(r: &Runner, p: &Paths, tools: &Path, jobs: usize) -> Result
     if r.shared.cancel.load(Ordering::SeqCst) {
         return Ok(false);
     }
-    r.progress("ini", 0, 0, "Writing Crest.ini");
+    r.progress("ini", 0, 0, "Writing EshmelWeave.ini");
     crate::settings::ensure_play_paths(&p.game_dir, p)?;
     Ok(true)
 }
@@ -1223,7 +1223,7 @@ fn run_steps(r: &Runner, p: &Paths, jobs: usize) -> Result<bool, String> {
         let mut c = Command::new(powershell());
         c.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "game-build\\scripts\\build_fefw.ps1", "-Jobs", &jobs.to_string(), "-LibDir"])
             .arg(p.libs());   // an OsStr argument: any folder name works
-        if !r.run("exe", "Building Crest.exe", c, repo)? {
+        if !r.run("exe", "Building EshmelWeave.exe", c, repo)? {
             return Ok(false);
         }
     }
@@ -1238,9 +1238,9 @@ fn run_steps(r: &Runner, p: &Paths, jobs: usize) -> Result<bool, String> {
     if !shader_steps(r, p, jobs, repo)? {
         return Ok(false);
     }
-    r.progress("ini", 0, 0, "Writing Crest.ini");
+    r.progress("ini", 0, 0, "Writing EshmelWeave.ini");
     crate::settings::ensure_play_paths(&p.game_dir, p)?;
-    r.log(vec![format!("Crest.ini is in {}", crate::dump::fwd(&p.game_dir))]);
+    r.log(vec![format!("EshmelWeave.ini is in {}", crate::dump::fwd(&p.game_dir))]);
     Ok(true)
 }
 
@@ -1302,7 +1302,7 @@ fn check_romfs(r: &Runner, p: &Paths) -> Result<bool, String> {
     r.log(vec![format!("RomFS {}: {files} files, {bytes} bytes (complete: {want} files)", crate::dump::fwd(&p.romfs))]);
     if files < want * 95 / 100 {
         return Err(format!(
-            "The game's files are incomplete: the RomFS folder {} has {files} files, the complete RomFS of this version has {want}. Use the romfs of the update (updates/<version>/romfs, with the base game's files merged in), not the base game's, and make sure the dump or copy finished; then run Set up again. (To skip this check, set [fs] romfs_files = 0 in Crest.ini.)",
+            "The game's files are incomplete: the RomFS folder {} has {files} files, the complete RomFS of this version has {want}. Use the romfs of the update (updates/<version>/romfs, with the base game's files merged in), not the base game's, and make sure the dump or copy finished; then run Set up again. (To skip this check, set [fs] romfs_files = 0 in EshmelWeave.ini.)",
             crate::dump::fwd(&p.romfs)
         ));
     }
@@ -1367,8 +1367,8 @@ mod tests {
         let run = &p.game_dir;
         fs::write(run.join("build/done.json"), "{}").unwrap();
         fs::hard_link(run.join("build/done.json"), run.join("build/done-linux.json")).unwrap();
-        fs::write(run.join("Crest.exe"), "fixture").unwrap();
-        fs::hard_link(run.join("Crest.exe"), run.join("Crest")).unwrap(); // same timestamps
+        fs::write(run.join("EshmelWeave.exe"), "fixture").unwrap();
+        fs::hard_link(run.join("EshmelWeave.exe"), run.join("EshmelWeave")).unwrap(); // same timestamps
         assert!(package_build_ok(&p));
         p.native = crate::host::native_game("native");
         assert!(!package_build_ok(&p));
@@ -1380,7 +1380,7 @@ mod tests {
     fn setup_check_requires_the_native_build_record() {
         let mut p = setup_check_fixture("native-record", "linux");
         p.native = crate::host::native_game("native");
-        fs::write(p.game_dir.join("Crest"), "fixture").unwrap();
+        fs::write(p.game_dir.join("EshmelWeave"), "fixture").unwrap();
         let windows = p.game_dir.join("build/done.json");
         fs::write(&windows, "{}").unwrap();
         assert!(!package_build_ok(&p));

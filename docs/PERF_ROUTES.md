@@ -23,7 +23,7 @@ run the route by hand and watch it:
 ```
 set NXRT_TEST_SCRIPT=C:\Crest-src\tools\perf\routes\fefw_map.tt
 set NXRT_TEST_SHOT_DIR=C:\Crest-src\work\perf\shots
-game-build\fefw\build\release\Crest.exe --ini C:\Crest-run\Crest.ini
+game-build\fefw\build\release\EshmelWeave.exe --ini C:\Crest-run\EshmelWeave.ini
 set NXRT_TEST_SCRIPT=
 ```
 
@@ -41,7 +41,7 @@ controller (mouse movement is not carried over), and start from the launch so th
 ```
 set NXRT_TEST_RECORD=C:\Crest-src\work\perf\rec\input.nxin
 set NXRT_TEST_OUT=C:\Crest-src\work\perf\rec
-game-build\fefw\build\release\Crest.exe --ini C:\Crest-run\Crest.ini
+game-build\fefw\build\release\EshmelWeave.exe --ini C:\Crest-run\EshmelWeave.ini
 set NXRT_TEST_RECORD=
 set NXRT_TEST_OUT=
 ```
@@ -125,7 +125,7 @@ pwsh -File tools\perf\ab_run.ps1 -B "NXRT_NVN_REAPER=false" -Names on,off
   --shots`) checks both the picture and that every run went the same way.
 - `-ExeB` runs side B with another build, to compare two builds with the same settings (for example master against a pull
   request). Copy the whole `game-build\fefw\build\release` folder of the first build somewhere else before building the second:
-  `-Exe C:\ab\master\Crest.exe -ExeB game-build\fefw\build\release\Crest.exe -Names master,pr`.
+  `-Exe C:\ab\master\EshmelWeave.exe -ExeB game-build\fefw\build\release\EshmelWeave.exe -Names master,pr`.
 
 ## 3b. Potato mode and the CPU limit
 
@@ -156,7 +156,7 @@ a build without the newest log lines, a route that failed.
 The report also works on any logs, scripted or not:
 
 ```
-python -I tools\perf\perf_report.py Crest.log
+python -I tools\perf\perf_report.py EshmelWeave.log
 python -I tools\perf\perf_report.py --a a1.log a2.log --b b1.log b2.log --names off on
 ```
 

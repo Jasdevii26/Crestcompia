@@ -470,12 +470,12 @@ class Combine(unittest.TestCase):
         d = tempfile.mkdtemp()
         run = os.path.join(d, 'run')
         os.makedirs(run)
-        with open(os.path.join(run, 'Crest.ini'), 'w') as f:
+        with open(os.path.join(run, 'EshmelWeave.ini'), 'w') as f:
             f.write('[fs]\nmods = x\n')
         with open(os.path.join(run, 'controls.ini'), 'w') as f:
             f.write('[mouse]\nmenu_cursor = 1\n[display]\nvsync = 0\n')
         os.makedirs(os.path.join(d, 'saves'))
-        cfg = {'base_ini': os.path.join(run, 'Crest.ini'), 'saves': os.path.join(d, 'saves'), 'run_dir': run}
+        cfg = {'base_ini': os.path.join(run, 'EshmelWeave.ini'), 'saves': os.path.join(d, 'saves'), 'run_dir': run}
         ini, _ = sandbox.make(cfg, os.path.join(d, 'case'))
         with open(ini) as f:
             itext = f.read()

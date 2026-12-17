@@ -29,7 +29,7 @@ romfs/
 *.map
 *.log
 *.log.prev
-Crest.ini
+EshmelWeave.ini
 controls.ini
 # Player-supplied achievement rules contain game-specific data.
 achievements.json

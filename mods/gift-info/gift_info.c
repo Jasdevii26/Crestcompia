@@ -18,8 +18,8 @@
  * style of the game's achievement messages: their favourite gifts, each with the support it gives with the player's Flame Lord (as
  * a share of the first support level), any other gift, and what they dislike. The Flame Lord is picked in the panel.
  *
- * Settings, in gift_info.ini in the mod's folder (beside exefs/), also written by the panel: `lang = USes` (the folder under Msg/
- * the names come from, e.g. USen), `lord = 0..3` (Cai, Dietrich, Theodora, Leda in the game's order; -1 none), `bubble = 1|0`.
+ * Settings, in gift_info.ini in the mod's folder (beside exefs/), also written by the panel: `language = USes` (optional: the folder
+ * under Msg/ the names come from; without it the game's language, crest.system), `lord = 0..3` (Cai, Dietrich, Theodora, Leda in the game's order; -1 none), `bubble = 1|0`.
  *
  * Build: build.sh (MinGW-w64 on Linux) or build.cmd (clang on Windows). The DLL needs only the system's msvcrt.dll.
  */
@@ -35,7 +35,6 @@
 
 static const NxModApi* g_api;
 static char g_dir[512];
-static char g_lang[16] = "USes";
 
 static void logf_(int level, const char* fmt, ...) __attribute__((format(printf, 2, 3)));
 #include <stdarg.h>
@@ -46,6 +45,37 @@ static void logf_(int level, const char* fmt, ...) {
     vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
     if (g_api) g_api->log(g_api, level, buf);
+}
+
+/* The game's language: names come from Msg/<g_lang> and the mod's own text is Spanish for a Spanish game, else English. g_lang
+ * follows the game (crest.system, docs/MOD_INTERFACES.md) unless the ini names one (`language = USes`); on a Crest without crest.system
+ * it is English. */
+static char g_lang[16] = "USen";
+static int g_lang_from_ini;
+static int g_es;
+#define TR(es, en) (g_es ? (es) : (en))
+
+/* The console language code ("en-US", "es-419", ...) as the game's Msg folder (Msg/USen, Msg/USes, ...) */
+static const char* msg_folder(const char* code) {
+    static const struct { const char* code; const char* folder; } map[] = {
+        {"en-US", "USen"}, {"es-419", "USes"}, {"fr-CA", "USfr"}, {"en-GB", "EUen"}, {"es", "EUes"}, {"fr", "EUfr"},
+        {"de", "EUde"},    {"it", "EUit"},     {"nl", "EUnl"},    {"ru", "EUru"},    {"ja", "JPja"}, {"ko", "KRko"},
+        {"zh-CN", "CNzh"}, {"zh-Hans", "CNzh"}, {"zh-TW", "TWzh"}, {"zh-Hant", "TWzh"},
+    };
+    for (size_t i = 0; code && i < sizeof map / sizeof map[0]; ++i)
+        if (!strcmp(code, map[i].code)) return map[i].folder;
+    return "USen";
+}
+
+static void pick_language(const NxModApi* api) {
+    const char* code = NULL;
+    if (!g_lang_from_ini && api->version >= 6 && api->size >= offsetof(NxModApi, get_interface) + sizeof(api->get_interface)) {
+        const NxModSystemApi* sys = (const NxModSystemApi*)api->get_interface(api, NXMOD_SYSTEM_INTERFACE, 1);
+        if (sys && sys->size >= sizeof(NxModSystemApi) && sys->language) code = sys->language();
+        snprintf(g_lang, sizeof g_lang, "%s", msg_folder(code));
+    }
+    g_es = (g_lang[2] == 'e' || g_lang[2] == 'E') && (g_lang[3] == 's' || g_lang[3] == 'S');
+    logf_(2, "game text from Msg/%s (%s)", g_lang, g_lang_from_ini ? "language in the ini" : code ? code : "no crest.system: English");
 }
 
 /* ---------------------------------------------------------------- files handed over by edit_file */
@@ -486,9 +516,9 @@ static void pct_text(const Tables* t, int pts, char* out, size_t cap) {
     for (int s = 0; s < t->nsteps && w < cap; ++s) {
         if (s > 0 && t->step[s] == t->step[s - 1]) continue;
         const int pct = (pts * 100 + t->step[s] / 2) / t->step[s];
-        w += (size_t)snprintf(out + w, cap - w, "%s%d%% Nv%d->%d", s ? ", " : " (", pct, s + 1, s + 2);
+        w += (size_t)snprintf(out + w, cap - w, TR("%s%d%% Nv%d->%d", "%s%d%% Lv%d->%d"), s ? ", " : " (", pct, s + 1, s + 2);
         for (int e = s + 1; e < t->nsteps && t->step[e] == t->step[s] && w < cap; ++e)
-            w += (size_t)snprintf(out + w, cap - w, " y Nv%d->%d", e + 1, e + 2);
+            w += (size_t)snprintf(out + w, cap - w, TR(" y Nv%d->%d", " and Lv%d->%d"), e + 1, e + 2);
     }
     if (t->nsteps && w < cap) snprintf(out + w, cap - w, ")");
 }
@@ -500,10 +530,10 @@ static void build_char(Tables* t, Char* c, uint32_t person_i, const char* prf, i
     int base = -1;
     for (uint32_t i = 0; i < t->profile.count; ++i)
         if (!strcmp(rec_id(&t->profile, i), prf)) base = (int)i;
-    if (recruit_lv > 0) add_line(c, 0xE6C27AFFu, "%s: reclutable con support nivel %d", c->name, recruit_lv);
+    if (recruit_lv > 0) add_line(c, 0xE6C27AFFu, TR("%s: reclutable con support nivel %d", "%s: recruitable at support level %d"), c->name, recruit_lv);
     else add_line(c, 0xE6C27AFFu, "%s", c->name);
     if (base < 0) {
-        add_line(c, 0, "Sin perfil de regalos en los datos del juego.");
+        add_line(c, 0, TR("Sin perfil de regalos en los datos del juego.", "No gift profile in the game data."));
         return;
     }
     const Blob* f = t->profile.f;
@@ -512,23 +542,23 @@ static void build_char(Tables* t, Char* c, uint32_t person_i, const char* prf, i
     const char* names[64];
     int n;
     if (t->f_month >= 0 && t->f_day >= 0 && get8(f, r + (uint64_t)t->f_month))
-        add_line(c, 0, "Cumpleaños: día %d del mes %d (ese día un regalo da %d puntos base)", get8(f, r + (uint64_t)t->f_day),
+        add_line(c, 0, TR("Cumpleaños: día %d del mes %d (ese día un regalo da %d puntos base)", "Birthday: day %d of month %d (a gift that day gives %d base points)"), get8(f, r + (uint64_t)t->f_day),
                  get8(f, r + (uint64_t)t->f_month), t->pts_birthday);
     char head[256];
-    snprintf(head, sizeof head, "Favoritos (%d base):", t->pts_best);
+    snprintf(head, sizeof head, TR("Favoritos (%d base):", "Favourites (%d base):"), t->pts_best);
     n = data_names(t, f, r + (uint64_t)t->f_glike, buf, sizeof buf, names, 64);
     add_list(c, 0x8FE08FFFu, head, names, n, 4);
     for (int k = 0; k < n && c->nfav < 12; ++k) snprintf(c->fav[c->nfav++], sizeof c->fav[0], "%s", names[k]);
-    snprintf(head, sizeof head, "Odiados (%d base):", t->pts_worst);
+    snprintf(head, sizeof head, TR("Odiados (%d base):", "Disliked (%d base):"), t->pts_worst);
     n = data_names(t, f, r + (uint64_t)t->f_gdis, buf, sizeof buf, names, 64);
     add_list(c, 0xE08F8FFFu, head, names, n, 4);
     for (int k = 0; k < n && c->ndis < 6; ++k) snprintf(c->dis[c->ndis++], sizeof c->dis[0], "%s", names[k]);
     /* gifts of the categories the profile likes or dislikes: how they count is not confirmed, so no number */
     n = category_gifts(t, f, r + (uint64_t)t->f_clike, r, buf, sizeof buf, names, 64);
-    if (n) add_list(c, 0xB8D8B8FFu, "De categorías que le gustan (sin confirmar si cuentan como favorito):", names, n, 4);
+    if (n) add_list(c, 0xB8D8B8FFu, TR("De categorías que le gustan (sin confirmar si cuentan como favorito):", "From categories they like (not confirmed to count as favourites):"), names, n, 4);
     n = category_gifts(t, f, r + (uint64_t)t->f_cdis, r, buf, sizeof buf, names, 64);
-    if (n) add_list(c, 0xD8B8B8FFu, "De categorías que no le gustan (efecto sin confirmar):", names, n, 4);
-    add_line(c, 0x9A9A9AFFu, "Cualquier otro regalo cuenta como normal (%d base).", t->pts_normal);
+    if (n) add_list(c, 0xD8B8B8FFu, TR("De categorías que no le gustan (efecto sin confirmar):", "From categories they dislike (effect not confirmed):"), names, n, 4);
+    add_line(c, 0x9A9A9AFFu, TR("Cualquier otro regalo cuenta como normal (%d base).", "Any other gift counts as normal (%d base)."), t->pts_normal);
 
     /* support per gift with each Flame Lord: base points times the affinity multiplier, as a share of each level's points */
     int header = 0;
@@ -536,14 +566,14 @@ static void build_char(Tables* t, Char* c, uint32_t person_i, const char* prf, i
         if (t->lord_rid[l] < 0) continue;
         const int a = rid == t->lord_rid[l] ? 0 : affinity(t, t->lord_rid[l], rid);
         if (a < 1 || a > 4) continue;
-        if (!header++) add_line(c, 0xE6C27AFFu, "Support por regalo con cada Flame Lord:");
+        if (!header++) add_line(c, 0xE6C27AFFu, TR("Support por regalo con cada Flame Lord:", "Support per gift with each Flame Lord:"));
         const int m = t->mult[a];
         c->lord_mult[l] = m;
         char fav[160], nor[160];
         pct_text(t, t->pts_best * m / 100, fav, sizeof fav);
         pct_text(t, t->pts_normal * m / 100, nor, sizeof nor);
-        add_line(c, 0, "  %s (afinidad x%d.%d):", t->lord_name[l], m / 100, (m % 100) / 10);
-        add_line(c, 0, "     favorito %s", fav);
+        add_line(c, 0, TR("  %s (afinidad x%d.%d):", "  %s (affinity x%d.%d):"), t->lord_name[l], m / 100, (m % 100) / 10);
+        add_line(c, 0, TR("     favorito %s", "     favourite %s"), fav);
         add_line(c, 0, "     normal %s", nor);
     }
 
@@ -576,7 +606,7 @@ static void build_char(Tables* t, Char* c, uint32_t person_i, const char* prf, i
             if (!strcmp(seen_lists[k], joined)) seen = 1;
         if (seen) continue;
         if (nseen < 8) snprintf(seen_lists[nseen++], sizeof seen_lists[0], "%s", joined);
-        add_list(c, 0x9A9A9AFFu, "Más adelante en la historia, favoritos:", names, n, 4);
+        add_list(c, 0x9A9A9AFFu, TR("Más adelante en la historia, favoritos:", "Later in the story, favourites:"), names, n, 4);
     }
 }
 
@@ -592,13 +622,13 @@ static int load_tables(void) {
     Tables* t = &T;
     for (int i = 0; i < F_MSG_ITEM; ++i)
         if (!g_files[i].data) {
-            snprintf(g_error, sizeof g_error, "No se pudo leer %s del juego.", g_files[i].path);
+            snprintf(g_error, sizeof g_error, TR("No se pudo leer %s del juego.", "Could not read %s from the game."), g_files[i].path);
             return 0;
         }
     if (!find_sheet(&g_files[F_PERSON], "個人", &t->person) || !find_sheet(&g_files[F_PROFILE], "プロフィール", &t->profile) ||
         !find_sheet(&g_files[F_ITEM], "アイテム", &t->item) || !find_sheet(&g_files[F_RELIANCE], "支援一覧", &t->rel) ||
         !find_sheet(&g_files[F_RELIANCE], "スカウト", &t->scout) || !find_sheet(&g_files[F_VARIABLE], "変数", &t->var)) {
-        snprintf(g_error, sizeof g_error, "Las tablas del juego no tienen el formato esperado.");
+        snprintf(g_error, sizeof g_error, TR("Las tablas del juego no tienen el formato esperado.", "The game tables are not in the expected format."));
         return 0;
     }
     t->p_name = field(&t->person, "名前");
@@ -621,7 +651,7 @@ static int load_tables(void) {
     t->v_init = field(&t->var, "初期値");
     if (t->p_name < 0 || t->p_ident < 0 || t->p_rel < 0 || t->p_prof < 0 || t->f_glike < 0 || t->f_gdis < 0 || t->f_clike < 0 ||
         t->f_cdis < 0 || t->i_name < 0 || t->i_kind < 0 || t->i_use < 0 || t->i_cls < 0 || t->r_row < 0 || t->s_lv < 0 || t->v_name < 0 || t->v_init < 0) {
-        snprintf(g_error, sizeof g_error, "A las tablas del juego les falta un campo esperado.");
+        snprintf(g_error, sizeof g_error, TR("A las tablas del juego les falta un campo esperado.", "The game tables lack an expected field."));
         return 0;
     }
     if (!msbt_open(&g_files[F_MSG_ITEM], &t->mitem) || !msbt_open(&g_files[F_MSG_PERSON], &t->mperson))
@@ -688,7 +718,7 @@ static int load_tables(void) {
     /* the identifiers of the recruitable characters, with the support level their scout needs */
     const char** scout_ident = (const char**)calloc(t->scout.count + 1, sizeof(char*));
     if (!scout_ident) {
-        snprintf(g_error, sizeof g_error, "Sin memoria para leer las tablas.");
+        snprintf(g_error, sizeof g_error, TR("Sin memoria para leer las tablas.", "Out of memory reading the tables."));
         return 0;
     }
     for (uint32_t s = 0; s < t->scout.count; ++s) {
@@ -700,7 +730,7 @@ static int load_tables(void) {
     g_chars = (Char*)calloc(t->person.count, sizeof(Char));
     if (!g_chars) {
         free(scout_ident);
-        snprintf(g_error, sizeof g_error, "Sin memoria para leer las tablas.");
+        snprintf(g_error, sizeof g_error, TR("Sin memoria para leer las tablas.", "Out of memory reading the tables."));
         return 0;
     }
     for (uint32_t i = 0; i < t->person.count; ++i) {
@@ -776,15 +806,15 @@ static void update_card(int now) {
         labels[n] = lbuf[n];
         values[n] = vbuf[n];
     }
-    snprintf(lbuf[n], sizeof lbuf[n], "Otro regalo");
+    snprintf(lbuf[n], sizeof lbuf[n], TR("Otro regalo", "Other gift"));
     if (mult) card_value(g_pts_normal, mult, vbuf[n], sizeof vbuf[n]);
     else snprintf(vbuf[n], sizeof vbuf[n], "+%d base", g_pts_normal);
     labels[n] = lbuf[n];
     values[n] = vbuf[n];
     ++n;
     if (c->ndis > 0 && n < 16) {
-        size_t w = (size_t)snprintf(lbuf[n], sizeof lbuf[n], "Odia: %s", c->dis[0]);
-        if (c->ndis > 1 && w < sizeof lbuf[n]) snprintf(lbuf[n] + w, sizeof lbuf[n] - w, " y %d más", c->ndis - 1);
+        size_t w = (size_t)snprintf(lbuf[n], sizeof lbuf[n], TR("Odia: %s", "Dislikes: %s"), c->dis[0]);
+        if (c->ndis > 1 && w < sizeof lbuf[n]) snprintf(lbuf[n] + w, sizeof lbuf[n] - w, TR(" y %d más", " and %d more"), c->ndis - 1);
         if (mult) card_value(g_pts_worst, mult, vbuf[n], sizeof vbuf[n]);
         else snprintf(vbuf[n], sizeof vbuf[n], "+%d base", g_pts_worst);
         labels[n] = lbuf[n];
@@ -792,13 +822,13 @@ static void update_card(int now) {
         ++n;
     }
     char title[128], footer[160];
-    snprintf(title, sizeof title, "%s - regalos favoritos", c->name);
+    snprintf(title, sizeof title, TR("%s - regalos favoritos", "%s - favourite gifts"), c->name);
     if (mult && g_first_step > 0)
-        snprintf(footer, sizeof footer, "Con %s (x%d.%d), %% del support Nv1->2 (%d pts)", g_lord_names[lord], mult / 100, (mult % 100) / 10, g_first_step);
+        snprintf(footer, sizeof footer, TR("Con %s (x%d.%d), %% del support Nv1->2 (%d pts)", "With %s (x%d.%d), %% of support Lv1->2 (%d pts)"), g_lord_names[lord], mult / 100, (mult % 100) / 10, g_first_step);
     else if (lord >= 0)
-        snprintf(footer, sizeof footer, "Sin afinidad con %s en los datos", g_lord_names[lord]);
+        snprintf(footer, sizeof footer, TR("Sin afinidad con %s en los datos", "No affinity with %s in the data"), g_lord_names[lord]);
     else
-        snprintf(footer, sizeof footer, "Elige tu Flame Lord en el panel del mod para ver el %%");
+        snprintf(footer, sizeof footer, TR("Elige tu Flame Lord en el panel del mod para ver el %%", "Pick your Flame Lord in the mod's panel to see the %%"));
     NxModHudCard card = {sizeof(NxModHudCard), title, n, labels, values, footer};
     g_hud->show(g_api, &card);
 }
@@ -843,7 +873,7 @@ static void panel(const NxModUi* ui, void* user) {
     (void)user;
     const int ready = __atomic_load_n(&g_ready, __ATOMIC_ACQUIRE);
     if (ready == 0) {
-        ui->text_disabled("Cargando los datos del juego...");
+        ui->text_disabled(TR("Cargando los datos del juego...", "Loading the game data..."));
         return;
     }
     if (ready < 0) {
@@ -852,7 +882,7 @@ static void panel(const NxModUi* ui, void* user) {
     }
     char lord_line[96];
     const int lord = __atomic_load_n(&g_lord, __ATOMIC_RELAXED);
-    snprintf(lord_line, sizeof lord_line, "Tu Flame Lord: %s", lord >= 0 ? g_lord_names[lord] : "sin elegir");
+    snprintf(lord_line, sizeof lord_line, TR("Tu Flame Lord: %s", "Your Flame Lord: %s"), lord >= 0 ? g_lord_names[lord] : TR("sin elegir", "not chosen"));
     ui->text(lord_line);
     for (int l = 0; l < 4; ++l) {
         char label[96];
@@ -864,34 +894,34 @@ static void panel(const NxModUi* ui, void* user) {
         }
     }
     ui->same_line();
-    if (ui->button("Ninguno##lord")) {
+    if (ui->button(TR("Ninguno##lord", "None##lord"))) {
         __atomic_store_n(&g_lord, -1, __ATOMIC_RELAXED);
         save_settings();
     }
     if (g_hud) {
         int bubble = __atomic_load_n(&g_bubble, __ATOMIC_RELAXED);
-        if (ui->checkbox("Mostrar la burbuja al hablar con un reclutable", &bubble)) {
+        if (ui->checkbox(TR("Mostrar la burbuja al hablar con un reclutable", "Show the card when talking to a recruitable character"), &bubble)) {
             __atomic_store_n(&g_bubble, bubble, __ATOMIC_RELAXED);
             save_settings();
         }
     } else {
-        ui->text_disabled("La burbuja en pantalla necesita un Crest con crest.hud; aquí solo está este panel.");
+        ui->text_disabled(TR("La burbuja en pantalla necesita un Crest con crest.hud; aquí solo está este panel.", "The on-screen card needs a Crest with crest.hud; here there is only this panel."));
     }
     const int talk = g_talk, last = g_last;
     if (talk >= 0) {
-        ui->separator("Hablando con");
+        ui->separator(TR("Hablando con", "Talking to"));
         draw_char(ui, &g_chars[talk]);
     } else if (g_talk_unknown) {
-        ui->text_disabled("Este personaje no tiene perfil de regalos.");
+        ui->text_disabled(TR("Este personaje no tiene perfil de regalos.", "This character has no gift profile."));
     } else if (last >= 0) {
-        ui->separator("Último personaje con el que hablaste");
+        ui->separator(TR("Último personaje con el que hablaste", "Last character you talked to"));
         draw_char(ui, &g_chars[last]);
     } else {
-        ui->text_disabled("Habla con un personaje y abre este panel para ver sus regalos.");
+        ui->text_disabled(TR("Habla con un personaje y abre este panel para ver sus regalos.", "Talk to a character and open this panel to see their gifts."));
     }
-    ui->text_disabled("Puntos base x afinidad con el Flame Lord; % sobre los puntos que pide cada nivel de support.");
+    ui->text_disabled(TR("Puntos base x afinidad con el Flame Lord; % sobre los puntos que pide cada nivel de support.", "Base points x affinity with the Flame Lord; % of the points each support level needs."));
     ui->separator(NULL);
-    if (ui->tree_node("Todos los reclutables", 0)) {
+    if (ui->tree_node(TR("Todos los reclutables", "All recruitable characters"), 0)) {
         for (int k = 0; k < g_nchars; ++k) {
             const Char* c = &g_chars[k];
             if (c->recruit_lv <= 0) continue;
@@ -912,7 +942,9 @@ static void panel(const NxModUi* ui, void* user) {
 static void save_settings(void) {
     char path[600], text[128];
     snprintf(path, sizeof path, "%s/gift_info.ini", g_dir);
-    const int n = snprintf(text, sizeof text, "lang = %s\nlord = %d\nbubble = %d\n", g_lang, g_lord, g_bubble);
+    /* lang only when the player set it: otherwise the mod keeps following the game */
+    const int n = snprintf(text, sizeof text, "%s%s%slord = %d\nbubble = %d\n", g_lang_from_ini ? "language = " : "", g_lang_from_ini ? g_lang : "",
+                           g_lang_from_ini ? "\n" : "", g_lord, g_bubble);
     if (!g_api->write_file(path, text, (uint64_t)n)) logf_(1, "could not write %s", path);
     __atomic_store_n(&g_settings_changed, 1, __ATOMIC_RELAXED);
 }
@@ -927,7 +959,8 @@ static void read_settings(const char* mod_dir) {
     for (char* line = strtok(buf, "\r\n"); line; line = strtok(NULL, "\r\n")) {
         char key[32], val[16];
         if (sscanf(line, " %31[a-z_] = %15[A-Za-z0-9-]", key, val) != 2) continue;
-        if (!strcmp(key, "lang")) snprintf(g_lang, sizeof g_lang, "%s", val);
+        /* `language`: the player's choice. The old `lang` key is ignored: earlier versions wrote lang = USes on every save */
+        if (!strcmp(key, "language")) snprintf(g_lang, sizeof g_lang, "%s", val), g_lang_from_ini = 1;
         if (!strcmp(key, "lord")) g_lord = atoi(val) >= 0 && atoi(val) <= 3 && val[0] != '-' ? atoi(val) : -1;
         if (!strcmp(key, "bubble")) g_bubble = atoi(val) != 0;
     }
@@ -937,6 +970,7 @@ EXPORT int nxmod_early(const NxModApi* api, const char* mod_dir) {
     g_api = api;
     if (api->version < 5) return 1;   /* panels */
     read_settings(mod_dir);
+    pick_language(api);
     static const char* const paths[F_MSG_ITEM] = {"GameData/Person.bin", "GameData/Profile.bin", "GameData/Item.bin",
                                                   "GameData/Reliance.bin", "GameData/Variable.bin", "GameData/Growth.bin"};
     for (int i = 0; i < F_MSG_ITEM; ++i) g_files[i].path = paths[i];
@@ -973,6 +1007,6 @@ EXPORT int nxmod_init(const NxModApi* api, const char* mod_dir) {
         g_hud = (const NxModHudApi*)api->get_interface(api, NXMOD_HUD_INTERFACE, 1);
     logf_(2, g_hud ? "on-screen card available (crest.hud)" : "no crest.hud in this Crest: panel only");
     api->on_frame(on_frame, NULL);
-    api->add_panel("Regalos (gift info)", panel, NULL);
+    api->add_panel(TR("Regalos (gift info)", "Gift info"), panel, NULL);
     return 0;
 }

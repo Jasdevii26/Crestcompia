@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Fire Emblem: Fortune's Weave: the graphics presets (Low, Medium, High, Ultra) and the output sizes the menus offer.
 //
-// A preset is not a key of its own: picking one writes seven Crest.ini keys, and the preset shown is the one whose seven values
+// A preset is not a key of its own: picking one writes seven EshmelWeave.ini keys, and the preset shown is the one whose seven values
 // the file holds now ("Custom" when none matches). So a file edited by hand, the launcher, the F1 menu and Recomp Options always agree.
 // Output size, the upscaler and frame generation are left alone: they depend on the display and the GPU, not on how much detail is wanted.
 //
@@ -67,7 +67,7 @@ inline bool same_bool(std::string a, const char* b) {
 }
 }  // namespace preset_detail
 
-// The preset Crest.ini holds now, -1 for none (Custom).
+// The preset EshmelWeave.ini holds now, -1 for none (Custom).
 inline int graphics_preset_current() {
     const std::string ratio = config_get_str("fefw", "render_ratio", "0");
     const std::string shadow = config_get_str("fefw", "shadow_size", "0");

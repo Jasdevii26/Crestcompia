@@ -101,6 +101,22 @@ without an overlay. The overlay draws it in the style of the achievement message
 of its height, a second mod's card below the first, fading in when shown or changed, and hidden while the overlay's menu is open (`gfx/overlay.cpp` `draw_hud_card`; the cards
 are kept in `services/mod_hud.cpp`). It is not drawn on top of the game's own text boxes on purpose: a mod chooses when to show it.
 
+### `crest.system` (version 1, Crest)
+
+```c
+#define NXMOD_SYSTEM_INTERFACE "crest.system"
+typedef struct NxModSystemApi {
+    uint32_t size, version;
+    const char* (*language)(void);
+} NxModSystemApi;
+```
+
+Facts about the running game. `language` returns the language the game runs in as the console's language code (`"en-US"`,
+`"es-419"`, `"ja"`, ...): `[system] language`, else the launcher's pick (controls.ini `[tweaks] language`), else the Windows display
+language, moved to the nearest language the game has (`services/common.cpp`). Never NULL, any thread, from `nxmod_early` on, so a mod
+can register its file edits for the game's own `Msg/<language>` folder. The gift-info and growth-info mods use it to read names and
+show their own text in the game's language.
+
 `nxp.nxmod` is the bridge to the legacy table and is registered by the runtime itself. It answers the `api` pointer
 the caller was given: the table itself, not a copy. That table keeps its existing `version`-then-`size` order and
 its own version field; it is the one bridged table, not a new interface structure. A plugin built on a shared layer
@@ -129,7 +145,7 @@ Rules enforced by the registry:
   result must stay valid for the run.
 
 A host adds its interfaces before it loads mods. `nxp.nxmod` version 1 is registered on first use; here
-`crest.list` and `crest.hud` are added by `register_interfaces()` (services/mods_dll.cpp) at the start of `load_dll_mods`.
+`crest.list`, `crest.hud` and `crest.system` are added by `register_interfaces()` (services/mods_dll.cpp) at the start of `load_dll_mods`.
 
 ## Version 5 here and EmblemWeave's version 4
 

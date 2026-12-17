@@ -24,8 +24,8 @@ class PlayerTargetTests(unittest.TestCase):
         self.sdk.mkdir()
         (self.game / 'build').mkdir()
         (self.game / 'dump_hashes.json').write_text(json.dumps({'main_build_id': 'ab' * 20}), encoding='utf-8')
-        (self.game / 'Crest').touch()
-        (self.game / 'Crest.exe').touch()
+        (self.game / 'EshmelWeave').touch()
+        (self.game / 'EshmelWeave.exe').touch()
         (self.sdk / 'fefw_rt.lib').write_bytes(b'PE import library')
         (self.sdk / 'libfefw_rt.so').write_bytes(b'ELF library')
         patcher = patch.multiple(fb, HERE=str(self.game), SDK=str(self.sdk), RECOMP=str(self.game / 'recomp'))
@@ -54,7 +54,7 @@ class PlayerTargetTests(unittest.TestCase):
         with patch.object(fb, 'TARGET', fb.WINDOWS_TRIPLE):
             self.save_stamp('done.json')
         args = ['fefw_build.py', '--check', '--game', str(self.game), '--cpu', 'fma']
-        for extra, code, exe in [([], 0, 'Crest.exe'), (['--target', 'linux'], 3, 'Crest')]:
+        for extra, code, exe in [([], 0, 'EshmelWeave.exe'), (['--target', 'linux'], 3, 'EshmelWeave')]:
             with self.subTest(target=extra), patch.object(sys, 'argv', args + extra), \
                     patch.multiple(fb, LINUX=True, TARGET=fb.WINDOWS_TRIPLE, PGO=dict(fb.PGO)), \
                     contextlib.redirect_stdout(io.StringIO()) as out:

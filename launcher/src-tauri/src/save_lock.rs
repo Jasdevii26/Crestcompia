@@ -1,6 +1,6 @@
 //! Shared saves: a save folder ([fs] save_dir) that a cloud folder (Google Drive, OneDrive, Dropbox, Syncthing ...) keeps the same on
 //! several PCs. Two PCs playing at once would each write their own saves and the sync would keep only one of them, so while the game
-//! runs from this launcher a small file, `crest-in-use.json`, sits in the save folder with this PC's name and a time it renews every
+//! runs from this launcher a small file, `eshmelweave-in-use.json`, sits in the save folder with this PC's name and a time it renews every
 //! minute. Play on another PC whose cloud folder shows that file, renewed less than STALE ago, is refused with the PC's name.
 //! A file that is not renewed (the PC crashed, lost power or went offline) stops counting after STALE by itself. The file is removed
 //! when the game ends. On only with the launcher's "Saves shared between PCs" setting (launcher.json shared_saves); off by default.
@@ -14,7 +14,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-pub const FILE: &str = "crest-in-use.json";
+pub const FILE: &str = "eshmelweave-in-use.json";
+/// The file's name before the fork was renamed Eshmel Weave: read too, never written.
+const LEGACY_FILE: &str = "crest-in-use.json";
 /// How often the file is renewed while the game runs.
 const BEAT: u64 = 60;
 /// A file not renewed for this long no longer counts (also covers a few minutes of clock difference between the PCs and the time a
@@ -43,7 +45,8 @@ fn now() -> u64 {
 /// ("crest-in-use (1).json", "crest-in-use-PC.json"): none of them are saves, and none go into a backup.
 pub fn is_lock_file(name: &str) -> bool {
     let n = name.trim_start_matches('.').to_ascii_lowercase();
-    n.starts_with("crest-in-use") && (n.ends_with(".json") || n.ends_with(".json.tmp"))
+    // crest-in-use: the name before the fork was renamed Eshmel Weave (a test build's file left in a save folder is not saves either)
+    (n.starts_with("eshmelweave-in-use") || n.starts_with("crest-in-use")) && (n.ends_with(".json") || n.ends_with(".json.tmp"))
 }
 
 /// This PC as other PCs will see it in the file.
@@ -95,13 +98,17 @@ fn same_device(l: &Lock, me: &Me) -> bool {
 
 /// The lock another PC holds on the save folder at `at`, or None (no file, this PC's own, unreadable, or not renewed for STALE).
 pub fn holder(root: &Path, me: &Me, at: u64) -> Option<Lock> {
-    let l: Lock = serde_json::from_slice(&fs::read(root.join(FILE)).ok()?).ok()?;
-    if same_device(&l, me) {
-        return None;
-    }
-    // a time ahead of ours (the other PC's clock is fast) counts as fresh up to STALE ahead; further ahead it is a wrong clock
-    let fresh = if l.beat_at > at { l.beat_at - at < STALE } else { at - l.beat_at < STALE };
-    fresh.then_some(l)
+    // a PC still on a launcher from before the rename marks the folder with crest-in-use.json: that counts too
+    // (each file on its own: this PC's own or a stale one in the first never hides a fresh one in the other)
+    [FILE, LEGACY_FILE].iter().find_map(|f| {
+        let l: Lock = serde_json::from_slice(&fs::read(root.join(f)).ok()?).ok()?;
+        if same_device(&l, me) {
+            return None;
+        }
+        // a time ahead of ours (the other PC's clock is fast) counts as fresh up to STALE ahead; further ahead it is a wrong clock
+        let fresh = if l.beat_at > at { l.beat_at - at < STALE } else { at - l.beat_at < STALE };
+        fresh.then_some(l)
+    })
 }
 
 /// Err with the reason when another PC is playing on these saves.
@@ -245,7 +252,7 @@ mod tests {
 
     #[test]
     fn lock_files_and_conflict_copies_are_known() {
-        for n in [FILE, ".crest-in-use.json.tmp", "crest-in-use (1).json", "crest-in-use-DESKTOP.json", "Crest-In-Use.json"] {
+        for n in [FILE, ".eshmelweave-in-use.json.tmp", "eshmelweave-in-use (1).json", ".crest-in-use.json.tmp", "crest-in-use (1).json", "crest-in-use-DESKTOP.json", "Crest-In-Use.json"] {
             assert!(is_lock_file(n), "{n}");
         }
         for n in ["account", "account.meta", "crest-in-use.txt", "my-crest-in-use.json"] {

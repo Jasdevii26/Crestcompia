@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Crest.exe: Fire Emblem: Fortune's Weave (Switch 2, 04007EF01F8AE000, update 131072) as a native Windows process. A minimal pkp_main.cpp:
+// EshmelWeave.exe: Fire Emblem: Fortune's Weave (Switch 2, 04007EF01F8AE000, update 131072) as a native Windows process. A minimal pkp_main.cpp:
 //   1. map the six NSOs (rtld, main, subsdk0 dlss, subsdk1 cuda, subsdk2 movie, sdk) at the bases the lifter baked into the generated code
 //      (recomp/games/fefw/config.py; each library's NxModule carries its base),
 //   2. register the lifted module tables with the runtime (each library carries the ABI version it was built with),
@@ -14,7 +14,7 @@
 // an error, 5 when stopped). Progress on stdout and in a status file (fefw_build_pipelines.h); the launcher runs it before play.
 // The dump is read where it is, nothing is copied: [fs] exefs (the update's ExeFS folder), [fs] main (main as an uncompressed NSO: the
 // console's main is ZBIC-compressed, which the runtime's NSO loader cannot read), [fs] romfs (the extracted RomFS folder). Their defaults
-// are set by the build (fefw_paths.h). The ini is --ini, else NXRT_INI, else Crest.ini in the working directory when it exists, else nxrt.ini.
+// are set by the build (fefw_paths.h). The ini is --ini, else NXRT_INI, else EshmelWeave.ini in the working directory when it exists, else nxrt.ini.
 // The command line and the NXRT_FS_* variables win over the ini. [boot] keys as in pkp_main.cpp (docs/CONFIG.md).
 #ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS      // fopen and getenv are used as standard C intends
@@ -75,8 +75,8 @@
 #include "fefw_build_pipelines.h"   // --build-pipelines: its progress lines and status file
 
 // Two builds of this file (game-build/fefw/CMakeLists.txt):
-//   Crest.exe     (default): the lifted libraries are linked in, main() below names their module tables.
-//   fefw_rt.dll  (FEFW_RT_DLL, the release package): the runtime alone, no game code. Crest.exe is then linked on the player's PC from the
+//   EshmelWeave.exe     (default): the lifted libraries are linked in, main() below names their module tables.
+//   fefw_rt.dll  (FEFW_RT_DLL, the release package): the runtime alone, no game code. EshmelWeave.exe is then linked on the player's PC from the
 //                libraries lifted out of their own dump and src/fefw_stub.cpp, which hands the module tables to fefw_rt_main()
 //                (src/fefw_rt_api.h). Errors also show in a message box there (the exe is a GUI program).
 #ifdef FEFW_RT_DLL
@@ -250,7 +250,7 @@ void gpu_boot_wait() {
     b.cv.notify_all();
 }
 
-// The game's own files cannot be read: says so (message box, stderr, the log and Crest_fatal.txt, which the launcher shows) and ends with
+// The game's own files cannot be read: says so (message box, stderr, the log and EshmelWeave_fatal.txt, which the launcher shows) and ends with
 // code 1, before the game's first fs call turns it into a guest abort and a bare "code 4" crash report (issue 142). Under Wine / Proton
 // the usual cause is Steam's container (the Steam Linux Runtime), which sees only the home folder, /mnt, /media, /run/media and the
 // Steam libraries: a dump elsewhere does not exist inside it.
@@ -264,7 +264,7 @@ void gpu_boot_wait() {
         top = shown.substr(0, shown.find('/', 1));
     }
     std::string msg = "The game's files (the RomFS folder of your dump) cannot be read:\n  " + shown +
-                      "\n\nCrest.ini ([fs] romfs) points there. If the dump was moved or deleted, run Set up again in the launcher with "
+                      "\n\nEshmelWeave.ini ([fs] romfs) points there. If the dump was moved or deleted, run Set up again in the launcher with "
                       "its new place, or set [fs] romfs to the dump's romfs folder.";
     if (wine)
         msg += "\n\nOn Linux, Steam runs the game in a container (the Steam Linux Runtime) that sees only your home folder, /mnt, "
@@ -274,12 +274,12 @@ void gpu_boot_wait() {
     NXLOG_E("boot", "RomFS folder '%s' cannot be read (wine: %s)", romfs.c_str(), wine ? "yes" : "no");
 #else
     const std::string msg = "The game's files (the RomFS folder of your dump) cannot be read:\n  " + romfs +
-                            "\n\nSet [fs] romfs in Crest.ini to the dump's romfs folder.";
+                            "\n\nSet [fs] romfs in EshmelWeave.ini to the dump's romfs folder.";
     NXLOG_E("boot", "RomFS folder '%s' cannot be read", romfs.c_str());
 #endif
     nxrt::log_flush();
     std::fprintf(stderr, "fefw: %s\n", msg.c_str());
-    if (FILE* f = std::fopen("Crest_fatal.txt", "w")) {
+    if (FILE* f = std::fopen("EshmelWeave_fatal.txt", "w")) {
         std::fprintf(f, "fefw cannot find the game's files.\n\n%s\n", msg.c_str());
         std::fclose(f);
     }
@@ -406,7 +406,7 @@ uint32_t g_cpu_needs = FEFW_CPU_NEEDS_FMA_BUILD;
 
 // Before the first lifted instruction: a CPU without what this build of the game code needs (`needs`: FMA3 / AVX for the default build,
 // SSE4.2 / POPCNT for the compatible one, CX16 for both) would die on an illegal instruction in a blank window (issues 33, 5). Says which
-// feature is missing in a message box, on stderr and in Crest_fatal.txt (the launcher offers it), then ends with code 4.
+// feature is missing in a message box, on stderr and in EshmelWeave_fatal.txt (the launcher offers it), then ends with code 4.
 void check_cpu_or_exit(uint32_t needs) {
     g_cpu_needs = needs;
     const fefw_cpu::Report r = fefw_cpu::probe();
@@ -417,9 +417,9 @@ void check_cpu_or_exit(uint32_t needs) {
     nxrt::log_flush();
 #endif
     std::fprintf(stderr, "fefw: %s\n", msg.c_str());
-    if (FILE* f = std::fopen("Crest_fatal.txt", "w")) {
+    if (FILE* f = std::fopen("EshmelWeave_fatal.txt", "w")) {
         auto yes = [&](uint32_t bit) { return (r.have & bit) ? "yes" : "NO"; };
-        std::fprintf(f, "fefw cannot start on this processor.\n\n%s\n\nCrest.exe build: %s\nCPU features: FMA3 %s, AVX %s, SSE4.2 %s, POPCNT %s, CMPXCHG16B %s\n",
+        std::fprintf(f, "fefw cannot start on this processor.\n\n%s\n\nEshmelWeave.exe build: %s\nCPU features: FMA3 %s, AVX %s, SSE4.2 %s, POPCNT %s, CMPXCHG16B %s\n",
                      msg.c_str(), fefw_cpu::build_name(needs), yes(FEFW_CPU_FMA), yes(FEFW_CPU_AVX), yes(FEFW_CPU_SSE42), yes(FEFW_CPU_POPCNT),
                      yes(FEFW_CPU_CX16));
         std::fclose(f);
@@ -441,7 +441,7 @@ extern "C" int fefw_rt_main(int argc, char** argv, const FefwRtModules* m) {
     const bool has_needs = m && m->size >= offsetof(FefwRtModules, cpu_needs) + sizeof(uint32_t);
     check_cpu_or_exit(has_needs ? m->cpu_needs : FEFW_CPU_NEEDS_FMA_BUILD);
     if (!m || m->size < offsetof(FefwRtModules, cpu_needs) || m->api != FEFW_RT_API) {
-        MessageBoxA(nullptr, "Crest.exe and fefw_rt.dll are from different releases: run Set up again in the launcher.", "fefw", MB_OK | MB_ICONERROR);
+        MessageBoxA(nullptr, "EshmelWeave.exe and fefw_rt.dll are from different releases: run Set up again in the launcher.", "fefw", MB_OK | MB_ICONERROR);
         return 3;
     }
     const NxModule* nx[6] = {m->rtld, m->main, m->subsdk0, m->subsdk1, m->subsdk2, m->sdk};
@@ -466,21 +466,42 @@ int main(int argc, char** argv) {
 #endif
 
 namespace {
-// The settings file was fefw.ini before the project was renamed. A run folder that has only the old file gets a copy under the new name
-// (its log path renamed with it), so the player's settings carry over; the old file is left where it is.
+// The settings file was Crest.ini before the fork was renamed Eshmel Weave, and fefw.ini before that. A run folder that has only an old
+// file gets it under the new name (its log path renamed with it), so the player's settings (the save folder among them) carry over:
+// Crest.ini is moved (one settings file, and nothing named Crest left), fefw.ini is copied and left where it is, as before. The launcher
+// does the same (launcher/src-tauri/src/settings.rs game_ini).
+void replace_all(std::string& text, const std::string& from, const std::string& to) {
+    for (size_t at = 0; (at = text.find(from, at)) != std::string::npos; at += to.size()) text.replace(at, from.size(), to);
+}
 void adopt_old_ini(const char* new_name) {
-    if (!new_name || !*new_name || file_exists(new_name) || !file_exists("fefw.ini")) return;
-    FILE* in = std::fopen("fefw.ini", "rb");
+    if (!new_name || !*new_name || file_exists(new_name)) return;
+    const char* old = file_exists("Crest.ini") ? "Crest.ini" : file_exists("fefw.ini") ? "fefw.ini" : nullptr;
+    if (!old) return;
+    FILE* in = std::fopen(old, "rb");
     if (!in) return;
     std::string text;
     char buf[4096];
     for (size_t n; (n = std::fread(buf, 1, sizeof buf, in)) > 0;) text.append(buf, n);
     std::fclose(in);
-    for (size_t at = 0; (at = text.find("fefw.log", at)) != std::string::npos; at += sizeof("Crest.log") - 1) text.replace(at, 8, "Crest.log");
-    if (FILE* out = std::fopen(new_name, "wb")) {
-        std::fwrite(text.data(), 1, text.size(), out);
-        std::fclose(out);
+    replace_all(text, "fefw.log", "EshmelWeave.log");
+    replace_all(text, "Crest.log", "EshmelWeave.log");
+    // written whole under another name, then given the new name only if nothing made it meanwhile (the launcher may migrate at the same
+    // time): a half-written settings file never takes the new name, and Crest.ini goes only once the new one is in place
+    const std::string tmp = std::string(".") + new_name + ".migrate-" + std::to_string(static_cast<unsigned long long>(
+                                std::chrono::steady_clock::now().time_since_epoch().count()));   // per instance: two starts never share it
+    FILE* out = std::fopen(tmp.c_str(), "wb");
+    if (!out) return;
+    const bool ok = std::fwrite(text.data(), 1, text.size(), out) == text.size();
+    if (std::fclose(out) != 0 || !ok) {
+        std::remove(tmp.c_str());
+        return;
     }
+    // a hard link fails if the new name exists; a drive without hard links (FAT) gets a rename when the name is still free
+    std::error_code ec;
+    bool placed = (std::filesystem::create_hard_link(tmp, new_name, ec), !ec);
+    if (!placed && !file_exists(new_name)) placed = std::rename(tmp.c_str(), new_name) == 0;
+    std::remove(tmp.c_str());
+    if (placed && std::strcmp(old, "Crest.ini") == 0) std::remove(old);
 }
 
 // ---- --build-pipelines (S1) -----------------------------------------------------------------------------------------------------
@@ -677,7 +698,7 @@ int fefw_run(int argc, char** argv) {
         else if (arg("--status")) boot_opts.emplace_back("build_pipelines_status", argv[++i]);
         else { std::fprintf(stderr, "fefw: unknown argument %s\n", argv[i]); return 2; }
     }
-    // --build-pipelines logs to its own file (--log, else pipeline_build.log), so Crest.log keeps the last play session: the
+    // --build-pipelines logs to its own file (--log, else pipeline_build.log), so EshmelWeave.log keeps the last play session: the
     // ini's [log] path would win over --log, the environment wins over both
     for (const auto& kv : boot_opts)
 #if defined(_WIN32)
@@ -690,9 +711,9 @@ int fefw_run(int argc, char** argv) {
 
     nxrt::InitOptions opt;
     opt.ini_path = ini;
-    // No --log and no [log] path in the ini: Crest.log, the name the launcher's reports and the F1 page look for. Before, only an
+    // No --log and no [log] path in the ini: EshmelWeave.log, the name the launcher's reports and the F1 page look for. Before, only an
     // ini the launcher created had [log] path set, so a run folder with an older or hand-made ini wrote the runtime's nxrt.log.
-    opt.log_path = logp ? logp : "Crest.log";
+    opt.log_path = logp ? logp : "EshmelWeave.log";
     opt.app_build = FEFW_BUILD_ID;   // the log's first line and the crash reports name the build
     opt.app_version = FEFW_VERSION;
     if (!nxrt::init(opt)) die("runtime start-up failed (address-space layout)");
@@ -713,7 +734,7 @@ int fefw_run(int argc, char** argv) {
     // the complete RomFS of update 131072 (base and update merged): 252,686 files. Dumps well short of it crash at boot (#64: 157,847 is the
     // base game's RomFS, 221,339 a partial copy); services/fs.cpp names the cause in the crash report. 0 turns the check off.
     if (!nxrt::config_has("fs", "romfs_files")) nxrt::config_set("fs", "romfs_files", "252686");
-    NXLOG_I("boot", "Crest.exe build: %s", fefw_cpu::build_name(g_cpu_needs));
+    NXLOG_I("boot", "EshmelWeave.exe build: %s", fefw_cpu::build_name(g_cpu_needs));
     nxrt::cpu::set_game_build(fefw_cpu::build_name(g_cpu_needs));   // the F1 menu's Debug page shows it
     NXLOG_I("boot", "CPU: %s", nxrt::cpu::summary_line().c_str());
     {   // the native replacements' environment switches (fefw_hle.cpp reads them itself and announces only on stderr), so a run's log

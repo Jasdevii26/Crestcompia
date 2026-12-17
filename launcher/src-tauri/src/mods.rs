@@ -92,13 +92,13 @@ pub struct Snapshot {
     pub exefs_order: String,
     /// Folders left over from a reorder that did not finish, given their names back when the page was read.
     pub recovered: u32,
-    /// What became of the code mods the last time the game ran (Crest_mods.json), if it ran with any.
+    /// What became of the code mods the last time the game ran (EshmelWeave_mods.json), if it ran with any.
     pub last_run: Option<LastRun>,
 }
 
-/// The runtime's Crest_mods.json (runtime/src/services/mods_dll.cpp write_status, `[fs] mod_status`): what became of each
-/// code mod DLL the last time the game started, written next to Crest.exe.
-pub const STATUS_FILE: &str = "Crest_mods.json";
+/// The runtime's EshmelWeave_mods.json (runtime/src/services/mods_dll.cpp write_status, `[fs] mod_status`): what became of each
+/// code mod DLL the last time the game started, written next to EshmelWeave.exe.
+pub const STATUS_FILE: &str = "EshmelWeave_mods.json";
 
 #[derive(Serialize, serde::Deserialize, Clone, Default, Debug, PartialEq)]
 #[serde(default)]
@@ -141,7 +141,7 @@ pub struct LastRun {
     pub missing_sites: Vec<MissingSites>,
     /// When the file was written (seconds since 1970), from its modification time.
     pub at: u64,
-    /// Crest.exe was built again (Set up) after that run: its notes about hook sites may no longer hold.
+    /// EshmelWeave.exe was built again (Set up) after that run: its notes about hook sites may no longer hold.
     pub rebuilt: bool,
 }
 
@@ -176,8 +176,8 @@ pub fn last_run(game_dir: &Path) -> Option<LastRun> {
                 Some(md) => md.modified().map_or(true, |m| m > written),
             };
     }
-    // Crest.exe, or the native Crest on Linux
-    run.rebuilt = ["Crest.exe", "Crest"].iter().filter_map(|n| mtime(&game_dir.join(n))).any(|m| m > written);
+    // EshmelWeave.exe, or the native Crest on Linux
+    run.rebuilt = ["EshmelWeave.exe", "EshmelWeave"].iter().filter_map(|n| mtime(&game_dir.join(n))).any(|m| m > written);
     Some(run)
 }
 
@@ -238,7 +238,7 @@ pub fn strip_order_prefix(name: &str) -> &str {
     }
 }
 
-/// A value from the game's Crest.ini, read as the runtime reads it (src/diag/config.cpp: sections and keys ignore case, a
+/// A value from the game's EshmelWeave.ini, read as the runtime reads it (src/diag/config.cpp: sections and keys ignore case, a
 /// quoted value verbatim, `;`/`#` comments after whitespace). The environment (NXRT_<SECTION>_<KEY>) wins, as in the game.
 pub fn game_setting(game_dir: &Path, section: &str, key: &str) -> Option<String> {
     // an empty variable counts as not set, as in the game
@@ -247,7 +247,7 @@ pub fn game_setting(game_dir: &Path, section: &str, key: &str) -> Option<String>
             return Some(v.trim().to_string());
         }
     }
-    let text = fs::read(game_dir.join("Crest.ini")).ok()?;
+    let text = fs::read(crate::settings::game_ini(game_dir)).ok()?;
     let text = String::from_utf8_lossy(&text);
     let mut cur = String::new();
     let mut found = None;
@@ -890,7 +890,7 @@ mod tests {
     #[test]
     fn last_priority_ignores_case() {
         let g = tmp();
-        fs::write(g.join("Crest.ini"), "[FS]\nmod_priority = last ; as before 0.3.3\n").unwrap();
+        fs::write(g.join("EshmelWeave.ini"), "[FS]\nmod_priority = last ; as before 0.3.3\n").unwrap();
         mk(&g, "B", &["romfs/x.bin"]);
         mk(&g, "a", &["romfs/X.bin"]);
         let s = list(&g);
@@ -902,7 +902,7 @@ mod tests {
     #[test]
     fn exact_case_has_no_clash_between_cases() {
         let g = tmp();
-        fs::write(g.join("Crest.ini"), "[fs]\nmod_name_case = exact\n").unwrap();
+        fs::write(g.join("EshmelWeave.ini"), "[fs]\nmod_name_case = exact\n").unwrap();
         mk(&g, "A", &["romfs/x.bin"]);
         mk(&g, "B", &["romfs/X.bin"]);
         assert!(list(&g).clashes.is_empty());
@@ -1029,7 +1029,7 @@ mod tests {
         // Set up built the game again after that run
         fs::write(g.join(STATUS_FILE), status(1)).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(1100));
-        fs::write(g.join("Crest.exe"), b"MZ").unwrap();
+        fs::write(g.join("EshmelWeave.exe"), b"MZ").unwrap();
         assert!(last_run(&g).unwrap().rebuilt);
         let _ = fs::remove_dir_all(&g);
     }

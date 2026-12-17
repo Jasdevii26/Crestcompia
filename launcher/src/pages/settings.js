@@ -6,7 +6,7 @@ import { SECTIONS as SCHEMA, PRESETS, DETAIL_KEYS, WINDOWS_PICTURE, NATIVE_UPSCA
 import { FEATURES, valueOf, valueOn, isOn, textOf } from '../experimental.js';
 
 // The schema's sections as this platform shows them (settings-schema.js). An `exp` field is an experimental feature
-// (src/experimental.js): ticked, it writes the entry's `on` value; unticked, it takes the key out of Crest.ini, so the key's default
+// (src/experimental.js): ticked, it writes the entry's `on` value; unticked, it takes the key out of EshmelWeave.ini, so the key's default
 // applies again.
 const SECTIONS = [
   ...SCHEMA.map((s) => ({ ...s, fields: s.fields.filter((f) => !f.linuxOnly || IS_LINUX) })),
@@ -352,11 +352,11 @@ export async function render(el, ctx) {
       return;
     }
     cfg.lang = code;
-    // Keep the in-game F1 menu in step: it reads [gfx] ui_language from Crest.ini.
+    // Keep the in-game F1 menu in step: it reads [gfx] ui_language from EshmelWeave.ini.
     // zh maps to the zh pack; any other launcher language falls back to English there.
     try {
       await api('write_settings', { edits: [{ file: 'game', section: 'gfx', key: 'ui_language', value: code === 'zh' ? 'zh' : 'auto' }] });
-    } catch (e) { /* Crest.ini may not exist yet; the menu keeps its current language */ }
+    } catch (e) { /* EshmelWeave.ini may not exist yet; the menu keeps its current language */ }
     await setLang(code, () => {
       for (const id of Object.keys(keep)) model[id] = keep[id];
       // The switch was saved above, so it is not a pending edit: the picker shows the new language and the
