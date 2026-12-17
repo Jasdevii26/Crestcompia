@@ -202,8 +202,11 @@ static int msbt_get(const Msbt* m, const char* label, char* out, size_t cap) {
                 continue;
             }
             if (c == 0x0f) { i += 5; continue; }
-            if (w + 1 < cap) out[w++] = (char)c;
-            ++i;
+            /* a whole character or nothing, so a cut never leaves half of one */
+            const int k = c < 0x80 ? 1 : c >= 0xf0 ? 4 : c >= 0xe0 ? 3 : 2;
+            if (i + (uint32_t)k > e) break;
+            if (w + (size_t)k < cap) memcpy(out + w, T + i, (size_t)k), w += (size_t)k;
+            i += (uint32_t)k;
         }
     } else {
         for (uint32_t i = a; i + 1 < e;) {
@@ -233,7 +236,7 @@ static int msbt_get(const Msbt* m, const char* label, char* out, size_t cap) {
 /* ---------------------------------------------------------------- what is shown */
 
 #define NSTATS 9
-/* the stats in the game's order (Person.bin / Job.bin columns HP, 力, 魔力, 技, 速さ, 幸運, 守備, 魔防, 魅力) and their short names */
+/* the nine stats in the game's order (the order of the growth columns) and their short names */
 static const char* const STAT_LABEL[NSTATS] = {"MID_Sys_Hp", "MID_Sys_Str", "MID_Sys_Mag", "MID_Sys_Tec", "MID_Sys_Spd",
                                                "MID_Sys_Lck", "MID_Sys_Def", "MID_Sys_Res", "MID_Sys_Cha"};
 static const char* const STAT_FALLBACK[NSTATS] = {"HP", "Str", "Mag", "Skl", "Spd", "Lck", "Def", "Res", "Cha"};
@@ -368,29 +371,32 @@ static void on_frame(Ctx* c, void* user) {
         load_names();
         g_ready = 1;
     }
-    static uint64_t last_unit, last_job, last_cur;
+    static uint64_t last_unit, last_job, last_cur, last_prev;
     static int shown;
     uint64_t unit, job;
     const uint64_t menu = open_menu(&unit, &job);
     const int now = menu && unit && job;
     g_on_screen = menu != 0;
     if (!now) {
-        last_unit = last_job = last_cur = 0;
+        last_unit = last_job = last_cur = last_prev = 0;
         if (shown && g_hud) g_hud->hide(g_api);
         shown = 0;
         return;
     }
     const uint64_t cur = peek64(unit + UNIT_JOB);
+    const uint64_t prev = peek64(menu + MENU_PREVIEW + UNIT_JOB);   /* the preview catching up is a change too */
     const int changed = __atomic_exchange_n(&g_settings_changed, 0, __ATOMIC_RELAXED);
-    if (unit == last_unit && job == last_job && cur == last_cur && !changed) return;
+    if (unit == last_unit && job == last_job && cur == last_cur && prev == last_prev && !changed) return;
     last_unit = unit;
     last_job = job;
     last_cur = cur;
+    last_prev = prev;
     const int slot = g_pub == 0 ? 1 : 0;
     build(c, &g_tables[slot], unit, job, menu + MENU_PREVIEW);
-    __atomic_store_n(&g_pub, slot, __ATOMIC_RELEASE);
-    if (g_tables[slot].valid && !changed)
-        logf_(3, "%s: %s -> %s", g_tables[slot].unit, g_tables[slot].from, g_tables[slot].to);
+    if (g_tables[slot].valid) {   /* an empty table is not published: the panel keeps the last one */
+        __atomic_store_n(&g_pub, slot, __ATOMIC_RELEASE);
+        if (!changed) logf_(3, "%s: %s -> %s", g_tables[slot].unit, g_tables[slot].from, g_tables[slot].to);
+    }
     if (!g_hud) return;
     if (g_card && g_tables[slot].valid) {
         show_card(&g_tables[slot]);
