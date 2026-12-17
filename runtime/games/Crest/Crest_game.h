@@ -46,6 +46,7 @@ struct ClockInfo {
     float step = 0;           // the last step, frames of 1/59.94 s
     int period_s = 0;         // [fefw] clock_log in force (0 = no log lines)
     bool fps60 = false, fps120 = false, fps240 = false, smooth = false;
+    int rate_fps = 30;        // the gameplay rate in force (40: the battery profile)
 };
 ClockInfo clock_info();
 void set_clock_log(int period_s);   // live
@@ -83,8 +84,21 @@ void res_install(uint64_t base);
 void res_live_apply(bool force);     // [fefw] render_ratio, shadow_size, quality were written; force: rebuild though the size is the same
 void res_frame();                    // once per frame: the second half of a forced rebuild
 bool res_dynres_live(bool on);       // [nvn] dynres; false: it cannot run (no [fefw] output)
-void play_set_rate(int fps);         // 30, 60, 120 or 240 (testing)
+void play_set_rate(int fps, bool write_now = true);   // 30, 40 (the battery profile), 60, 120 or 240 (testing); write_now false: from the next gameplay target store
 void play_set_smooth(int mode);      // -1 auto, 0 off, 1 on
+
+// Crest_power.cpp: [power] battery_profile (off by default): unplugged, gameplay at [power] battery_fps and dynamic resolution aiming at it;
+// plugged in, the Crest.ini values again. Applied live, Crest.ini is not written.
+struct PowerInfo {
+    bool on = false;        // [power] battery_profile
+    bool battery = false;   // the battery values are in force now
+    int battery_fps = 40;
+};
+void power_install();
+void power_remove();
+void power_frame();                  // main thread, once per presented frame: applies a change of the power source
+int power_rate(int ini_rate);        // the gameplay rate to run for the one Crest.ini asks for (lower on battery)
+PowerInfo power_info();
 // The render-target pool's allocator was given room past the pool ([fefw] rt_pool_overflow_mb): renders above half of a 2160p output fit.
 bool res_rt_pool_extended();
 // Crest_crowd.cpp: [fefw] npc_distance scales the hub crowd's NPC model limit, display distance and draw budget (1 = the game's own:
