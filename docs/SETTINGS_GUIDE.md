@@ -345,7 +345,7 @@ when `EshmelWeave.ini` doesn't set the same key.
 
 | Key | Default | What it does | Change it if... |
 |---|---|---|---|
-| `[fefw] system_menu_entry` | `true` | **Recomp Options** under **+ > System** | `false` to hide it |
+| `[fefw] system_menu_entry` | `false` | **Recomp Options** under **+ > System** (off in Eshmel Weave: the launcher's Game settings set these) | `true` to show it (the launcher's Game settings > Profile has the switch) |
 | `[fefw] native_options` | `true` | Recomp Options is a screen in the game's own style. `false` opens the F1 menu instead | You prefer the F1 menu |
 | `[fefw] system_menu_quit` | `true` | **Quit Game** under **+ > System**, after the game's own yes / no prompt (cursor on No) | `false` to hide it |
 | `[fefw] save_slots` / `save_slot` | `true` / `000` | Several save slots, picked on the title screen | `false` for the game's single save |

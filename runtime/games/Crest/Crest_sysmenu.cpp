@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Fire Emblem: Fortune's Weave: a "Recomp Options" entry in the game's own + menu, under System ([fefw] system_menu_entry, default on).
+// Fire Emblem: Fortune's Weave: a "Recomp Options" entry in the game's own + menu, under System ([fefw] system_menu_entry, default off in Eshmel Weave).
 // It opens the native settings screen (Crest_optmenu.cpp, [fefw] native_options) or, without it, the F1 settings menu. No lifted-code site is needed: everything goes through the game's vtables.
 //
 // The game's menus (main of update 131072; names after the community decompilation's, addresses are this build's):
@@ -168,7 +168,8 @@ void entry_acall(::Ctx* c) {
 
 void sysmenu_install(uint64_t base) {
     g_base = base;
-    g_on = config_get_bool("fefw", "system_menu_entry", true);
+    // off by default in Eshmel Weave: the launcher's Game settings (Profile) set these keys, and the screen writes EshmelWeave.ini at once
+    g_on = config_get_bool("fefw", "system_menu_entry", false);
     g_quit_on = config_get_bool("fefw", "system_menu_quit", true);
 }
 

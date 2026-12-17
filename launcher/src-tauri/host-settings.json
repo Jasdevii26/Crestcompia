@@ -500,6 +500,36 @@
               }
             }
           ]
+        },
+        {
+          "id": "system_menu_entry",
+          "label": {
+            "key": "settings.systemMenuEntry.label",
+            "en": "Recomp Options in the game's menu",
+            "zh": "Recomp Options in the game's menu"
+          },
+          "help": {
+            "key": "settings.systemMenuEntry.hint",
+            "en": "Shows Recomp Options under + > System in the game. Off by default: that screen saves every change to EshmelWeave.ini at once and has Restore Defaults, so the settings made here can be lost from the game. Applies at the next start.",
+            "zh": "Shows Recomp Options under + > System in the game. Off by default: that screen saves every change to EshmelWeave.ini at once and has Restore Defaults, so the settings made here can be lost from the game. Applies at the next start."
+          },
+          "type": "toggle",
+          "key": "fefw.system_menu_entry",
+          "defaults": {
+            "fefw.system_menu_entry": "false"
+          },
+          "on": "true",
+          "off": "false",
+          "on_label": {
+            "key": "common.on",
+            "en": "On",
+            "zh": "开"
+          },
+          "off_label": {
+            "key": "common.off",
+            "en": "Off",
+            "zh": "关"
+          }
         }
       ]
     },

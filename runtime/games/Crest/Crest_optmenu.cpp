@@ -1360,6 +1360,9 @@ void reset_all() {
 // way that A handler calls it, and not within a moment of the prompt opening; anything else is logged and changes nothing.
 constexpr uint64_t kVtPromptChoice = 0x20b0530;
 std::chrono::steady_clock::time_point g_reset_asked_at;
+// A Yes sooner than this after the prompt opened is taken as a press meant for something else (an Ally player's reset 0.6 s after the
+// prompt wiped their tuned settings, Dec 17 2026): the prompt stays open and a later Yes resets.
+constexpr long long kResetMinMs = 1500;
 void reset_yes(::Ctx* c) {
     const uint64_t self = c->x[0];
     uint64_t item = 0, item_vt = 0, item_fn = 0;
@@ -1367,7 +1370,7 @@ void reset_yes(::Ctx* c) {
     if (item) rd(item, &item_vt), rd(item + 0x80, &item_fn);
     const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - g_reset_asked_at).count();
     const bool from_choice = item_vt == g_base + kVtPromptChoice && item_fn == self;
-    if (!from_choice || ms < 300) {
+    if (!from_choice || ms < kResetMinMs) {
         NXLOG_W(kTag, "reset: \"yes\" was called %lld ms after the prompt opened, %s (x1 0x%llx, item 0x%llx, its vtable 0x%llx, its function 0x%llx, this 0x%llx, lr 0x%llx): nothing reset",
                 ms, from_choice ? "by the prompt's Yes" : "not by the prompt's Yes", static_cast<unsigned long long>(c->x[1]), static_cast<unsigned long long>(item),
                 static_cast<unsigned long long>(item_vt), static_cast<unsigned long long>(item_fn), static_cast<unsigned long long>(self),

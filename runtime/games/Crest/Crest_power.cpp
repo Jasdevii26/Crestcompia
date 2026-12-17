@@ -43,6 +43,7 @@ enum Source { kUnknown = -1, kMains = 0, kBattery = 1 };
 
 struct State {
     bool on = false;               // [power] battery_profile
+    bool always = false;           // battery_profile = always
     int battery_fps = 40;          // [power] battery_fps: 30, 40 or 60
     double battery_ratio = 0.0;    // [power] battery_render_ratio: 0 keeps the render scale
     std::atomic<int> want{kMains};       // the power source the thread settled on
@@ -166,6 +167,7 @@ void power_install() {
     std::string mode = config_get_str("power", "battery_profile", "");
     for (char& c : mode) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     const bool always = mode == "always";
+    s.always = always;
     s.on = always || config_get_bool("power", "battery_profile", false);
     const int64_t fps = config_get_int("power", "battery_fps", 40);
     s.battery_fps = fps < 40 ? 30 : fps < 60 ? 40 : 60;   // rounded down to a rate the game paces evenly
@@ -208,6 +210,7 @@ PowerInfo power_info() {
     i.on = s.on;
     i.battery = s.on && s.battery.load(std::memory_order_relaxed);
     i.battery_fps = s.battery_fps;
+    i.always = s.on && s.always;
     return i;
 }
 

@@ -91,6 +91,7 @@ void play_set_smooth(int mode);      // -1 auto, 0 off, 1 on
 // plugged in, the EshmelWeave.ini values again. Applied live, EshmelWeave.ini is not written.
 struct PowerInfo {
     bool on = false;        // [power] battery_profile
+    bool always = false;    // battery_profile = always: the battery values plugged in too
     bool battery = false;   // the battery values are in force now
     int battery_fps = 40;
 };

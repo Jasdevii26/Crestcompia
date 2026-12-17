@@ -23,7 +23,7 @@ export const SECTIONS = [
     title: 'settings.sec.profile', tab: 'settings.tab.profile', icon: 'sliders-horizontal', file: 'game',
     refs: ['fps_target', 'upscaler', 'render_ratio', 'quality', 'shadow_size', 'reflections', 'ambient_occlusion', 'crowd_detail', 'scenery_detail'],
     fields: [
-      { id: 'profile', type: 'profile', label: 'settings.profile.label', hint: 'settings.profile.hint' },
+      { id: 'profile', type: 'profile', label: 'settings.profile.label', hint: 'settings.profile.hint', note: 'profile' },
       { id: 'dynres', type: 'toggle', label: 'settings.dynres.label', sec: 'nvn', key: 'dynres', def: 'false', on: 'true', off: 'false', hint: 'settings.dynres.hint' },
       { id: 'dynres_target', type: 'select', label: 'settings.dynresTarget.label', sec: 'nvn', key: 'dynres_target', def: '0',
         options: [['0', 'settings.dynresTarget.paused'], ['30', '30 fps'], ['40', '40 fps'], ['60', '60 fps'], ['120', '120 fps']], hint: 'settings.dynresTarget.hint' },
@@ -37,6 +37,10 @@ export const SECTIONS = [
         options: [['30', '30 fps'], ['40', '40 fps'], ['60', '60 fps']], hint: 'settings.batteryFps.hint' },
       { id: 'battery_render_ratio', type: 'select', label: 'settings.batteryRatio.label', sec: 'power', key: 'battery_render_ratio', def: '0',
         options: [['0', 'settings.batteryRatio.keep'], ['0.5', '50%'], ['0.6', '60%'], ['0.67', '67%'], ['0.75', '75%']], hint: 'settings.batteryRatio.hint' },
+      // [fefw] system_menu_entry (runtime games/Crest/Crest_sysmenu.cpp): the game's own Recomp Options screen writes EshmelWeave.ini at once
+      // and has Restore Defaults, so it is off unless the player wants it (Dec 2026: a reset there wiped an Ally player's settings)
+      { id: 'system_menu_entry', type: 'toggle', label: 'settings.systemMenuEntry.label', sec: 'fefw', key: 'system_menu_entry', def: 'false', on: 'true', off: 'false',
+        hint: 'settings.systemMenuEntry.hint' },
     ],
   },
   {

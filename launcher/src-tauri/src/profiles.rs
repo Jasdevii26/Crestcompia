@@ -150,7 +150,7 @@ fn load_state(dir: &Path) -> Result<State, String> {
     let before = st.on.len();
     st.on.retain(|id, _| !RETIRED.contains(&id.as_str()));
     if st.on.len() != before {
-        save_state(dir, &st)?;
+        let _ = save_state(dir, &st);   // best effort: a file that can't be written now is cleaned up the next time
     }
     Ok(st)
 }
