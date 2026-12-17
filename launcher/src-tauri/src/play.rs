@@ -319,7 +319,8 @@ pub fn start(app: &AppHandle, exe: &Path, game_dir: &Path, launcher_dir: &Path, 
     let runner = runner(runner_setting)?;
     let shared = SHARED_SAVES.load(std::sync::atomic::Ordering::Relaxed);
     let save_root = if shared { crate::saves::save_root(game_dir) } else { None };
-    let me = crate::save_lock::me(app.path().app_config_dir().ok().as_deref());
+    // device-id.txt is made only with the setting on
+    let me = if shared { crate::save_lock::me(app.path().app_config_dir().ok().as_deref()) } else { crate::save_lock::Me { device: String::new(), id: String::new() } };
     if let Some(root) = &save_root {
         crate::save_lock::check(root, &me)?;
     }

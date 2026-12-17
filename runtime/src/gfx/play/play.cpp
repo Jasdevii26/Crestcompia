@@ -650,6 +650,7 @@ void hotkey_changed(Hot h) {
 void hotkey_pressed(Hot h) {
     G& st = g();
     if (h != Hot::Menu && st.overlay && st.overlay->blocks_game()) return;
+    if (h == Hot::Menu && st.overlay && st.overlay->keyboard_open()) return;   // the menu never opens over the on-screen keyboard
     switch (h) {
         case Hot::FastForwardToggle:
             st.ff.toggle();
@@ -675,10 +676,13 @@ bool hotkey_event(const input::Event& e) {
     if (e.type != EventType::KeyDown && e.type != EventType::KeyUp) return false;
     G& st = g();
     const bool down = e.type == EventType::KeyDown, repeat = (e.flags & input::kFlagRepeat) != 0;
+    // the on-screen keyboard types with every key: a press goes to it, not to a shortcut (a release still ends a shortcut's hold)
+    const bool typing = st.overlay && st.overlay->keyboard_open();
     bool mine = false;
     for (int i = 0; i < kHotCount; ++i) {
         const InputId& k = st.settings.hotkeys.key[i];
         if (k.kind != InKind::Key || k.code != e.u.key.scancode) continue;
+        if (typing && (down || !st.hot_key_held[i])) continue;
         mine = true;
         if (repeat || st.hot_key_held[i] == down) continue;
         st.hot_key_held[i] = down;
@@ -985,6 +989,17 @@ int update_hook(::Ctx*, uint64_t, void*) {
         NXLOG_W(kTag, "the frame-boundary hook runs on another thread than the one that started play mode: SDL events are not pumped");
     }
     if (st.window && on_pump_thread) platform::pump_events();
+
+    // the game may move the frame cap floor while it runs (Crest_play.cpp play_set_rate: the F1 menu's live rate, the battery profile on
+    // a charger change): the cap follows at once, so a floor that was raised into the cap is never left there after the floor drops
+    {
+        static double seen_floor = -1.0;
+        const double f = frame_cap_floor();
+        if (f != seen_floor) {
+            if (seen_floor >= 0.0) apply_frame_cap(st.settings);   // the first frame: start() applied it already
+            seen_floor = f;
+        }
+    }
 
     // settings queued by the page
     {

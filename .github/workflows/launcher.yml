@@ -58,6 +58,8 @@ jobs:
       # artifact for 14 days. Put it in place of Crest-launcher.exe in an installed package to try the change.
       - name: Launcher for testing (Windows, pull requests)
         if: runner.os == 'Windows' && github.event_name != 'push'
+        env:
+          FEFW_UPDATE_REPO: ${{ github.repository }}   # as release.yml: the test launcher's update check follows this repository
         run: npm run tauri build -- --no-bundle
 
       - uses: actions/upload-artifact@v4

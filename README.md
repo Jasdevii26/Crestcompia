@@ -72,7 +72,7 @@ Everything Crest has (below), plus:
   and a screenshot, each on a key or a spare controller button. Nothing is bound by default.
 - **Automatic battery profile** (Mods > Switches, off by default): on a handheld PC such as the ROG Ally X the game follows the
   charger while it runs. Unplugged, gameplay drops to 40 fps (every third refresh of a 120 Hz screen) and the render scale drops;
-  plugged in, your normal settings come back. Crest.ini keeps your values (`[power]` keys, [docs/SETTINGS_GUIDE.md](docs/SETTINGS_GUIDE.md)).
+  plugged in, your normal settings come back. Your other Crest.ini values stay as they are (`[power]` keys, [docs/SETTINGS_GUIDE.md](docs/SETTINGS_GUIDE.md)).
 - **On-screen info cards for code mods** (`crest.hud`, see [runtime/docs/MOD_INTERFACES.md](runtime/docs/MOD_INTERFACES.md)).
 - **The Eshmel Weave mods**, a separate download ([Mods](#eshmel-weave-mods)): at least 5 stats per level-up, class exams that
   ignore level, gift info for the character you talk to, growth rates by class on the class change and exam screens, and

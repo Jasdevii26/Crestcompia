@@ -54,7 +54,7 @@ Todo lo que tiene Crest, más:
   en Armoury Crate SE primero.
 - **Perfil de batería automático** (Mods > Switches, apagado por defecto): en un PC portátil como la ROG Ally X el juego sigue al
   cargador mientras corre. Desconectado, el juego baja a 40 fps (una de cada tres actualizaciones de una pantalla de 120 Hz) y baja la
-  escala de render; conectado, vuelven tus ajustes normales. Crest.ini conserva tus valores.
+  escala de render; conectado, vuelven tus ajustes normales. El resto de tus valores en Crest.ini no cambia.
 - **Tarjetas informativas en pantalla para mods de código** (`crest.hud`).
 - **Los mods de Eshmel Weave**, como descarga aparte (ver abajo).
 

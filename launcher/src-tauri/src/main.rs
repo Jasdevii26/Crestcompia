@@ -895,6 +895,12 @@ fn saves_game_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(game_dir_of(&cfg, &need_repo(&cfg)?))
 }
 
+/// With "Saves shared between PCs" on, this PC as the in-use file names it, so Restore and Import can refuse while another PC plays
+/// on the shared save folder (they replace the whole folder, the in-use file with it). None with the setting off.
+fn saves_lock_me(app: &AppHandle) -> Option<save_lock::Me> {
+    load_config(app).shared_saves.then(|| save_lock::me(app.path().app_config_dir().ok().as_deref()))
+}
+
 fn saves_may_change(app: &AppHandle) -> Result<(), String> {
     if play::busy(app) {
         return Err("The game is running: close it first, then change the saves.".into());
@@ -922,7 +928,8 @@ async fn saves_backup_now(app: AppHandle) -> Result<saves::Backup, String> {
 async fn saves_restore(app: AppHandle, name: String) -> Result<Option<saves::Backup>, String> {
     saves_may_change(&app)?;
     let dir = saves_game_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || saves::restore(&dir, &name, LAUNCHER_VERSION)).await.map_err(|e| e.to_string())?
+    let lock = saves_lock_me(&app);
+    tauri::async_runtime::spawn_blocking(move || saves::restore(&dir, &name, LAUNCHER_VERSION, lock.as_ref())).await.map_err(|e| e.to_string())?
 }
 
 /// Chooses the save folder (or the game folder) of another install for Import.
@@ -935,7 +942,8 @@ async fn saves_pick_import(app: AppHandle) -> Option<String> {
 async fn saves_import(app: AppHandle, path: String) -> Result<Option<saves::Backup>, String> {
     saves_may_change(&app)?;
     let dir = saves_game_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || saves::import(&dir, Path::new(&path), LAUNCHER_VERSION)).await.map_err(|e| e.to_string())?
+    let lock = saves_lock_me(&app);
+    tauri::async_runtime::spawn_blocking(move || saves::import(&dir, Path::new(&path), LAUNCHER_VERSION, lock.as_ref())).await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

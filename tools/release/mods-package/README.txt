@@ -32,7 +32,7 @@ What is included
                           Built from your own file with make_ips.cmd. No Set up needed.
 
 Source code: https://github.com/Jasdevii26/Crestcompia (mods/ and patches/). GPL-3.0, see
-LICENSE.txt. A DLL mod runs with the same rights as the game: get it only from the link above.
+EshmelWeave-mods-LICENSE.txt. A DLL mod runs with the same rights as the game: get it only from the link above.
 
 
 Mods de Eshmel Weave
@@ -67,4 +67,4 @@ Que incluye
                           genera desde tu propio archivo con make_ips.cmd. Sin Set up.
 
 Codigo fuente: https://github.com/Jasdevii26/Crestcompia (mods/ y patches/). GPL-3.0, ver
-LICENSE.txt. Un mod DLL corre con los mismos permisos que el juego: descargalo solo de ese enlace.
+EshmelWeave-mods-LICENSE.txt. Un mod DLL corre con los mismos permisos que el juego: descargalo solo de ese enlace.

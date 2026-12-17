@@ -396,7 +396,25 @@ fn may_replace() -> Result<Replacing, String> {
     Ok(g)
 }
 
-pub fn restore(game_dir: &Path, name: &str, version: &str) -> Result<Option<Backup>, String> {
+/// Shared saves (`lock` = this PC, see main.rs saves_lock_me): Err while another PC plays on the save folder, because a replace moves
+/// the whole folder aside, that PC's in-use file and saves with it, and the cloud folder would carry the old saves to it.
+fn not_in_use_elsewhere(root: &Path, lock: Option<&crate::save_lock::Me>) -> Result<(), String> {
+    match lock {
+        Some(me) => crate::save_lock::check(root, me),
+        None => Ok(()),
+    }
+}
+
+/// Removes in-use files (and their conflict copies) that a replace brought in from the source folder: they are not saves.
+fn drop_lock_files(root: &Path) {
+    for e in fs::read_dir(root).into_iter().flatten().flatten() {
+        if e.path().is_file() && crate::save_lock::is_lock_file(&e.file_name().to_string_lossy()) {
+            let _ = fs::remove_file(e.path());
+        }
+    }
+}
+
+pub fn restore(game_dir: &Path, name: &str, version: &str, lock: Option<&crate::save_lock::Me>) -> Result<Option<Backup>, String> {
     if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':']) {
         return Err("No such backup.".into());
     }
@@ -407,8 +425,10 @@ pub fn restore(game_dir: &Path, name: &str, version: &str) -> Result<Option<Back
     }
     let root = save_root(game_dir).ok_or("The save folder is not known: set Save folder in Settings.")?;
     apart(&root, game_dir)?;
+    not_in_use_elsewhere(&root, lock)?;
     let kept = safety(game_dir, "before-restore", version)?;
     replace_root(&root, &src)?;
+    drop_lock_files(&root);
     Ok(kept)
 }
 
@@ -444,13 +464,14 @@ fn users(root: &Path) -> Vec<String> {
 /// Imports the saves of another install as this one's save folder, after a safety copy of the current saves. The import's account
 /// save must be the game's own user (DEFAULT_USER, or the one this save folder already has): saves of another user id would not be
 /// found by the game, so they are refused with the reason rather than copied in.
-pub fn import(game_dir: &Path, picked: &Path, version: &str) -> Result<Option<Backup>, String> {
+pub fn import(game_dir: &Path, picked: &Path, version: &str, lock: Option<&crate::save_lock::Me>) -> Result<Option<Backup>, String> {
     let src = find_import_root(picked).ok_or(
         "No saves found there. Pick the save folder of the other install (the folder that holds account), or that install's folder if its saves are in save inside it.",
     )?;
     let root = save_root(game_dir).ok_or("The save folder is not known: set Save folder in Settings.")?;
     apart(&root, game_dir)?;
     let _g = may_replace()?;
+    not_in_use_elsewhere(&root, lock)?;
     let same = |a: &Path, b: &Path| match (fs::canonicalize(a), fs::canonicalize(b)) {
         (Ok(x), Ok(y)) => x == y,
         _ => false,
@@ -477,6 +498,7 @@ pub fn import(game_dir: &Path, picked: &Path, version: &str) -> Result<Option<Ba
     }
     let kept = safety(game_dir, "before-import", version)?;
     replace_root(&root, &src)?;
+    drop_lock_files(&root);
     Ok(kept)
 }
 
@@ -590,12 +612,12 @@ mod tests {
         let b = backup(&g, "manual", "v").unwrap();
         put(&user.join("000/Auto"), "new");
         put(&user.join("001/Auto"), "later slot");
-        let kept = restore(&g, &b.name, "v").unwrap().unwrap();
+        let kept = restore(&g, &b.name, "v", None).unwrap().unwrap();
         assert_eq!(kept.reason, "before-restore");
         assert_eq!(fs::read_to_string(user.join("000/Auto")).unwrap(), "old");
         assert!(!user.join("001").exists(), "a restore is not a merge");
         assert_eq!(fs::read_to_string(backups_dir(&g).join(&kept.name).join("save/account").join(DEFAULT_USER).join("001/Auto")).unwrap(), "later slot");
-        assert!(restore(&g, "../x", "v").is_err());
+        assert!(restore(&g, "../x", "v", None).is_err());
         let _ = fs::remove_dir_all(&g);
     }
 
@@ -611,16 +633,16 @@ mod tests {
         assert_eq!(find_import_root(&other.join("save/account")), Some(other.join("save")));
         assert_eq!(find_import_root(&g), None);
         // no saves here yet: nothing to keep
-        assert_eq!(import(&g, &other, "v").unwrap(), None);
+        assert_eq!(import(&g, &other, "v", None).unwrap(), None);
         assert_eq!(fs::read_to_string(g.join("save/account").join(DEFAULT_USER).join("000/Auto")).unwrap(), "theirs");
         assert!(g.join(format!("save/account/{DEFAULT_USER}.meta")).is_file());
         assert!(other.join("save/account").join(DEFAULT_USER).join("000/Auto").is_file(), "the source is untouched");
         // another user id is refused
         let stranger = tmp("import-stranger");
         put(&stranger.join("account/0123456789abcdef0123456789abcdef/000/Auto"), "x");
-        assert!(import(&g, &stranger, "v").unwrap_err().contains("another user id"));
+        assert!(import(&g, &stranger, "v", None).unwrap_err().contains("another user id"));
         // its own save folder is refused
-        assert!(import(&g, &g.join("save"), "v").is_err());
+        assert!(import(&g, &g.join("save"), "v", None).is_err());
         for d in [&g, &other, &stranger] {
             let _ = fs::remove_dir_all(d);
         }
