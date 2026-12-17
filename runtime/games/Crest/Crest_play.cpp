@@ -424,7 +424,7 @@ ClockInfo clock_info() {
     c.fps60 = s.rate.load() == 60;
     c.fps120 = s.rate.load() == 120;
     c.fps240 = s.rate.load() == 240;
-    c.rate = s.rate.load();
+    c.rate_fps = s.rate.load();
     c.smooth = s.smooth.load();
     return c;
 }

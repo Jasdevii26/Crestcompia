@@ -46,7 +46,7 @@ struct ClockInfo {
     float step = 0;           // the last step, frames of 1/59.94 s
     int period_s = 0;         // [fefw] clock_log in force (0 = no log lines)
     bool fps60 = false, fps120 = false, fps240 = false, smooth = false;
-    int rate = 30;            // the gameplay rate in force (40: the battery profile)
+    int rate_fps = 30;        // the gameplay rate in force (40: the battery profile)
 };
 ClockInfo clock_info();
 void set_clock_log(int period_s);   // live
