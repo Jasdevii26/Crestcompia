@@ -251,6 +251,9 @@ NXTEST(crest_hud) {
     CHECK(cards[0].rows[0].second == "+16%");
     CHECK(cards[0].rows[1].second.empty());
     const uint64_t first = cards[0].serial;
+    label = "Rose";   // the same content again: nothing changes, the serial stays (no new fade-in)
+    CHECK_EQ(hud->show(&a, &card), 1);
+    CHECK_EQ(nxrt::services::modapi::hud_cards()[0].serial, first);
 
     card.title = "Again";   // the same mod: replaced, with a new serial
     CHECK_EQ(hud->show(&a, &card), 1);

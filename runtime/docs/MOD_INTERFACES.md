@@ -94,10 +94,11 @@ typedef struct NxModHudApi {
 An info card on the game's screen, outside any menu, for things a player wants to see while playing (the gift info mod shows a
 character's favourite gifts while the player talks to them). Each mod has one card, named by the `NxModApi` table the mod was
 given: `show` copies the card and replaces the mod's earlier one (1 on success, 0 for a missing argument, a `size` smaller than
-version 1's or rows without labels), `hide` takes it away. Both may be called from any thread. Texts are UTF-8 and cut at 200
+version 1's or rows without labels; showing the same content again changes nothing, so calling it every frame is fine), `hide`
+takes it away. Both may be called from any thread. Texts are UTF-8 and cut at 200
 bytes; rows past 16 are left out. A card stays until hidden or until its mod declines, is left out of screenshots and is not drawn
 without an overlay. The overlay draws it in the style of the achievement messages, down the left side of the screen from a quarter
-of its height, a second mod's card below the first, fading in when shown or changed (`gfx/overlay.cpp` `draw_hud_card`; the cards
+of its height, a second mod's card below the first, fading in when shown or changed, and hidden while the overlay's menu is open (`gfx/overlay.cpp` `draw_hud_card`; the cards
 are kept in `services/mod_hud.cpp`). It is not drawn on top of the game's own text boxes on purpose: a mod chooses when to show it.
 
 `nxp.nxmod` is the bridge to the legacy table and is registered by the runtime itself. It answers the `api` pointer

@@ -310,7 +310,7 @@ static int g_pts_best, g_pts_normal, g_pts_worst, g_first_step;
 static char g_lord_names[4][64];
 static int g_lord = -1;            /* the player's Flame Lord (0..3, gift_info.ini lord =), -1: not chosen */
 static int g_bubble = 1;           /* show the card while talking (gift_info.ini bubble =) */
-static volatile int g_settings_changed;
+static int g_settings_changed;     /* the panel changed a setting: show the card again */
 static const NxModHudApi* g_hud;   /* "crest.hud", NULL on a Crest without it */
 static void save_settings(void);
 static int g_nchars;
@@ -754,17 +754,17 @@ static void card_value(int base, int mult, char* out, size_t cap) {
 static void update_card(int now) {
     static int shown = -1, shown_lord = -2;
     if (!g_hud) return;
-    const int want = g_bubble && now >= 0 && g_chars[now].recruit_lv > 0 ? now : -1;
-    if (want == shown && g_lord == shown_lord && !g_settings_changed) return;
-    g_settings_changed = 0;
+    const int lord = __atomic_load_n(&g_lord, __ATOMIC_RELAXED), bubble = __atomic_load_n(&g_bubble, __ATOMIC_RELAXED);
+    const int want = bubble && now >= 0 && g_chars[now].recruit_lv > 0 ? now : -1;
+    if (want == shown && lord == shown_lord && !__atomic_exchange_n(&g_settings_changed, 0, __ATOMIC_RELAXED)) return;
     shown = want;
-    shown_lord = g_lord;
+    shown_lord = lord;
     if (want < 0) {
         g_hud->hide(g_api);
         return;
     }
     const Char* c = &g_chars[want];
-    const int mult = g_lord >= 0 ? c->lord_mult[g_lord] : 0;
+    const int mult = lord >= 0 ? c->lord_mult[lord] : 0;
     const char* labels[16];
     const char* values[16];
     static char vbuf[16][48], lbuf[16][96];
@@ -785,7 +785,8 @@ static void update_card(int now) {
     if (c->ndis > 0 && n < 16) {
         size_t w = (size_t)snprintf(lbuf[n], sizeof lbuf[n], "Odia: %s", c->dis[0]);
         if (c->ndis > 1 && w < sizeof lbuf[n]) snprintf(lbuf[n] + w, sizeof lbuf[n] - w, " y %d más", c->ndis - 1);
-        snprintf(vbuf[n], sizeof vbuf[n], "%d%%", g_pts_worst);
+        if (mult) card_value(g_pts_worst, mult, vbuf[n], sizeof vbuf[n]);
+        else snprintf(vbuf[n], sizeof vbuf[n], "+%d base", g_pts_worst);
         labels[n] = lbuf[n];
         values[n] = vbuf[n];
         ++n;
@@ -793,9 +794,9 @@ static void update_card(int now) {
     char title[128], footer[160];
     snprintf(title, sizeof title, "%s - regalos favoritos", c->name);
     if (mult && g_first_step > 0)
-        snprintf(footer, sizeof footer, "Con %s (x%d.%d), %% del support Nv1->2 (%d pts)", g_lord_names[g_lord], mult / 100, (mult % 100) / 10, g_first_step);
-    else if (g_lord >= 0)
-        snprintf(footer, sizeof footer, "Sin afinidad con %s en los datos", g_lord_names[g_lord]);
+        snprintf(footer, sizeof footer, "Con %s (x%d.%d), %% del support Nv1->2 (%d pts)", g_lord_names[lord], mult / 100, (mult % 100) / 10, g_first_step);
+    else if (lord >= 0)
+        snprintf(footer, sizeof footer, "Sin afinidad con %s en los datos", g_lord_names[lord]);
     else
         snprintf(footer, sizeof footer, "Elige tu Flame Lord en el panel del mod para ver el %%");
     NxModHudCard card = {sizeof(NxModHudCard), title, n, labels, values, footer};
@@ -850,19 +851,29 @@ static void panel(const NxModUi* ui, void* user) {
         return;
     }
     char lord_line[96];
-    snprintf(lord_line, sizeof lord_line, "Tu Flame Lord: %s", g_lord >= 0 ? g_lord_names[g_lord] : "sin elegir");
+    const int lord = __atomic_load_n(&g_lord, __ATOMIC_RELAXED);
+    snprintf(lord_line, sizeof lord_line, "Tu Flame Lord: %s", lord >= 0 ? g_lord_names[lord] : "sin elegir");
     ui->text(lord_line);
     for (int l = 0; l < 4; ++l) {
         char label[96];
         snprintf(label, sizeof label, "%s##lord%d", g_lord_names[l], l);
         ui->same_line();
         if (ui->button(label)) {
-            g_lord = l;
+            __atomic_store_n(&g_lord, l, __ATOMIC_RELAXED);
             save_settings();
         }
     }
+    ui->same_line();
+    if (ui->button("Ninguno##lord")) {
+        __atomic_store_n(&g_lord, -1, __ATOMIC_RELAXED);
+        save_settings();
+    }
     if (g_hud) {
-        if (ui->checkbox("Mostrar la burbuja al hablar con un reclutable", &g_bubble)) save_settings();
+        int bubble = __atomic_load_n(&g_bubble, __ATOMIC_RELAXED);
+        if (ui->checkbox("Mostrar la burbuja al hablar con un reclutable", &bubble)) {
+            __atomic_store_n(&g_bubble, bubble, __ATOMIC_RELAXED);
+            save_settings();
+        }
     } else {
         ui->text_disabled("La burbuja en pantalla necesita un Crest con crest.hud; aquí solo está este panel.");
     }
@@ -903,7 +914,7 @@ static void save_settings(void) {
     snprintf(path, sizeof path, "%s/gift_info.ini", g_dir);
     const int n = snprintf(text, sizeof text, "lang = %s\nlord = %d\nbubble = %d\n", g_lang, g_lord, g_bubble);
     if (!g_api->write_file(path, text, (uint64_t)n)) logf_(1, "could not write %s", path);
-    g_settings_changed = 1;
+    __atomic_store_n(&g_settings_changed, 1, __ATOMIC_RELAXED);
 }
 
 static void read_settings(const char* mod_dir) {

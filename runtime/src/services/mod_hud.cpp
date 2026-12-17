@@ -4,6 +4,7 @@
 // any thread; the overlay reads a copy each frame it draws.
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <cstring>
 #include <mutex>
 #include <string>
@@ -17,6 +18,8 @@ namespace nxrt::services::modapi {
 namespace {
 
 constexpr int kMaxRows = 16;
+// version 1's NxModHudCard: the size a mod built for it passes (the struct may grow; older cards stay valid)
+constexpr uint32_t kCardV1 = static_cast<uint32_t>(offsetof(NxModHudCard, footer) + sizeof(const char*));
 constexpr size_t kMaxText = 200;   // bytes per text: a card is a few short lines
 
 struct Entry {
@@ -40,17 +43,23 @@ std::string clip(const char* s) {
 }
 
 int show(const NxModApi* api, const NxModHudCard* c) {
-    if (!api || !c || c->size < sizeof(NxModHudCard) || c->rows < 0 || (c->rows > 0 && !c->labels)) return 0;
+    if (!api || !c || c->size < kCardV1 || c->rows < 0 || (c->rows > 0 && !c->labels)) return 0;
     HudCard card;
     card.title = clip(c->title);
     card.footer = clip(c->footer);
     for (int i = 0; i < c->rows && i < kMaxRows; ++i)
         card.rows.emplace_back(clip(c->labels[i]), clip(c->values ? c->values[i] : nullptr));
     std::lock_guard<std::mutex> lk(g_mu);
-    card.serial = ++g_serial;
     auto it = std::find_if(g_cards.begin(), g_cards.end(), [api](const Entry& e) { return e.api == api; });
-    if (it != g_cards.end()) it->card = std::move(card);
-    else g_cards.push_back({api, std::move(card)});
+    if (it != g_cards.end()) {
+        // the same content again keeps its serial, so a mod that shows its card every frame doesn't restart the fade-in
+        if (it->card.title == card.title && it->card.footer == card.footer && it->card.rows == card.rows) return 1;
+        card.serial = ++g_serial;
+        it->card = std::move(card);
+    } else {
+        card.serial = ++g_serial;
+        g_cards.push_back({api, std::move(card)});
+    }
     g_count.store(g_cards.size(), std::memory_order_relaxed);
     return 1;
 }

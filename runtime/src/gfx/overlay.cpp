@@ -368,8 +368,7 @@ struct Overlay::Impl {
     void draw_note(const FrameInfo& f);
     // code mods' info cards ("crest.hud", services/mod_hud.cpp): when each one (by serial) appeared, for its fade-in
     void draw_hud_card(const FrameInfo& f, const services::modapi::HudCard& card, float y, double now_s, float* height);
-    uint64_t hud_serial = 0;
-    double hud_since = 0.0;
+    std::vector<std::pair<uint64_t, double>> hud_since;   // (serial, when first drawn) of the cards on screen
 
     // The on-screen keyboard (services_api.h swkbdui). kb_mu guards the question and its text: key events edit it on the game's main thread,
     // the pad and the mouse in draw() on the presenting thread. Lock order: mu (ImGui), then kb_mu, then the swkbdui question's own lock.
@@ -1502,11 +1501,9 @@ void Overlay::Impl::draw_achievement(const FrameInfo& f, const ach::Notice& n, f
 // screen, a gold heading, rows of a label and a right-aligned gold value, and a muted last line. It fades in over 0.2 s when shown
 // or changed and stays until the mod hides it. *height answers the space it took, so a second card goes below.
 void Overlay::Impl::draw_hud_card(const FrameInfo& f, const services::modapi::HudCard& card, float y, double now_s, float* height) {
-    if (card.serial != hud_serial) {
-        hud_serial = card.serial;
-        hud_since = now_s;
-    }
-    const float a = std::clamp(static_cast<float>(now_s - hud_since) / 0.2f, 0.f, 1.f);
+    auto seen = std::find_if(hud_since.begin(), hud_since.end(), [&](const auto& e) { return e.first == card.serial; });
+    if (seen == hud_since.end()) seen = hud_since.insert(hud_since.end(), {card.serial, now_s});
+    const float a = std::clamp(static_cast<float>(now_s - seen->second) / 0.2f, 0.f, 1.f);
     const float u = std::max(0.6f, static_cast<float>(f.extent.height) / 1080.f);
     const auto col = [a](int r, int g, int b, float alpha = 1.f) { return IM_COL32(r, g, b, static_cast<int>(std::lround(255.f * alpha * a))); };
     const auto face = [this](const std::string& text) {
@@ -1648,12 +1645,18 @@ void Overlay::draw(const FrameInfo& f) {
     if (note_on) s.draw_note(f);
     const float notice_offset = mods_on ? s.draw_top_notice(f, s.mods_text, 0.f, IM_COL32(255, 200, 80, 255)) : 0.f;
     if (!achievement.empty()) s.draw_achievement(f, achievement, notice_offset, now_s);
-    if (hud_on) {   // the mods' info cards, stacked down the left side from a quarter of the height
-        float y = static_cast<float>(f.extent.height) * 0.25f;
-        for (const auto& card : services::modapi::hud_cards()) {
+    if (hud_on && !s.visible) {   // the mods' info cards, down the left side from a quarter of the height; not over the menu
+        const std::vector<services::modapi::HudCard> cards = services::modapi::hud_cards();
+        std::erase_if(s.hud_since, [&](const auto& e) {   // forget the fade of cards no longer shown
+            return std::none_of(cards.begin(), cards.end(), [&](const auto& c) { return c.serial == e.first; });
+        });
+        const float H = static_cast<float>(f.extent.height);
+        float y = H * 0.25f;
+        for (const auto& card : cards) {
+            if (y > H * 0.9f) break;   // no room for more
             float h = 0.f;
             s.draw_hud_card(f, card, y, now_s, &h);
-            y += h + 16.f * std::max(0.6f, static_cast<float>(f.extent.height) / 1080.f);
+            y += h + 16.f * std::max(0.6f, H / 1080.f);
         }
     }
     if (ptr_on) {   // a plain arrow, white with a dark outline, sized with the frame height
