@@ -324,9 +324,12 @@ static void add_list(Char* c, uint32_t color, const char* head, const char* cons
         add_line(c, color, "%s -", head);
         return;
     }
+    /* a long heading gets a line of its own, so the first names don't run off the panel */
+    const int own_line = strlen(head) > 40;
+    if (own_line) add_line(c, color, "%s", head);
     for (int i = 0; i < n; i += per) {
         char buf[256];
-        size_t w = (size_t)snprintf(buf, sizeof buf, "%s", i == 0 ? head : "   ");
+        size_t w = (size_t)snprintf(buf, sizeof buf, "%s", i == 0 && !own_line ? head : "   ");
         for (int k = i; k < n && k < i + per && w < sizeof buf; ++k)
             w += (size_t)snprintf(buf + w, sizeof buf - w, "%s%s", k == i ? " " : ", ", names[k]);
         add_line(c, color, "%s", buf);
