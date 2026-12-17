@@ -30,8 +30,9 @@ Copy the `gift-info` folder from `out/` into the game's `mods` folder, so that t
 `mods/gift-info/exefs/gift_info.dll`. No Set up is needed: the mod uses no hook sites. Code mods must be allowed
 (`[fs] dll_mods`, on by default).
 
-Names come from `Msg/USes` (Latin American Spanish). For another language, put a `gift_info.ini` in `mods/gift-info/` with, for
-example, `lang = USen`. The panel writes the same file when you pick a Flame Lord (`lord = 0` to `3`) or switch the card off
+Names and the mod's own text follow the game's language (English for an English game, Spanish for a Spanish one; other languages
+get the game's names with English text). That needs a Crest with the `crest.system` interface (Eshmel Weave 0.2.0); on an older one
+the mod uses English. To choose another, put a `gift_info.ini` in `mods/gift-info/` with, for example, `lang = USes`. The panel writes the same file when you pick a Flame Lord (`lord = 0` to `3`) or switch the card off
 (`bubble = 0`).
 
 ## What the numbers mean

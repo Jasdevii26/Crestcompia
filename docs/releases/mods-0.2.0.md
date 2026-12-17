@@ -22,6 +22,8 @@ recruitment patch is built on your PC from your own game file.
 
 ## Notes
 - The recruitment patch writes at fixed offsets: don't combine it with another mod that replaces `Reliance.bin`.
+- gift-info and growth-info follow the game's language: English text and names in an English game, Spanish in a Spanish one
+  (`lang = USes` in their ini picks one by hand).
 - A DLL mod runs with the same rights as the game. Get it only from this repository's releases.
 - Source: `patches/` and `mods/` at the tag `mods-v0.2.0`. GPL-3.0.
 

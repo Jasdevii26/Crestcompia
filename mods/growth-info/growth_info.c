@@ -28,8 +28,8 @@
  * the stat value's text, as the game does for a raised or lowered value. Besides those slots and colours the mod never writes
  * game memory.
  *
- * Settings, in growth_info.ini in the mod's folder (beside exefs/), also written by the panel: `lang = USes` (the folder under Msg/
- * the names come from, e.g. USen), `card = 1|0`, `colors = 1|0`.
+ * Settings, in growth_info.ini in the mod's folder (beside exefs/), also written by the panel: `lang = USes` (optional: the folder
+ * under Msg/ the names come from; without it the game's language, crest.system), `card = 1|0`, `colors = 1|0`.
  *
  * Build: build.sh (MinGW-w64 on Linux) or build.cmd (clang on Windows). The DLL needs only the system's msvcrt.dll.
  */
@@ -46,7 +46,6 @@
 
 static const NxModApi* g_api;
 static char g_dir[512];
-static char g_lang[16] = "USes";
 static int g_card = 1;   /* show the card on the class screens (growth_info.ini card =) */
 static int g_colors = 1; /* colour the character window's stat values by the class (growth_info.ini colors =) */
 static const NxModHudApi* g_hud;
@@ -59,6 +58,37 @@ static void logf_(int level, const char* fmt, ...) {
     vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
     if (g_api) g_api->log(g_api, level, buf);
+}
+
+/* The game's language: names come from Msg/<g_lang> and the mod's own text is Spanish for a Spanish game, else English. g_lang
+ * follows the game (crest.system, docs/MOD_INTERFACES.md) unless the ini names one (`lang = USes`); on a Crest without crest.system
+ * it is English. */
+static char g_lang[16] = "USen";
+static int g_lang_from_ini;
+static int g_es;
+#define TR(es, en) (g_es ? (es) : (en))
+
+/* The console language code ("en-US", "es-419", ...) as the game's Msg folder (Msg/USen, Msg/USes, ...) */
+static const char* msg_folder(const char* code) {
+    static const struct { const char* code; const char* folder; } map[] = {
+        {"en-US", "USen"}, {"es-419", "USes"}, {"fr-CA", "USfr"}, {"en-GB", "EUen"}, {"es", "EUes"}, {"fr", "EUfr"},
+        {"de", "EUde"},    {"it", "EUit"},     {"nl", "EUnl"},    {"ru", "EUru"},    {"ja", "JPja"}, {"ko", "KRko"},
+        {"zh-CN", "CNzh"}, {"zh-Hans", "CNzh"}, {"zh-TW", "TWzh"}, {"zh-Hant", "TWzh"},
+    };
+    for (size_t i = 0; code && i < sizeof map / sizeof map[0]; ++i)
+        if (!strcmp(code, map[i].code)) return map[i].folder;
+    return "USen";
+}
+
+static void pick_language(const NxModApi* api) {
+    const char* code = NULL;
+    if (!g_lang_from_ini && api->version >= 6 && api->size >= offsetof(NxModApi, get_interface) + sizeof(api->get_interface)) {
+        const NxModSystemApi* sys = (const NxModSystemApi*)api->get_interface(api, NXMOD_SYSTEM_INTERFACE, 1);
+        if (sys && sys->size >= sizeof(NxModSystemApi) && sys->language) code = sys->language();
+        snprintf(g_lang, sizeof g_lang, "%s", msg_folder(code));
+    }
+    g_es = (g_lang[2] == 'e' || g_lang[2] == 'E') && (g_lang[3] == 's' || g_lang[3] == 'S');
+    logf_(2, "game text from Msg/%s (%s)", g_lang, g_lang_from_ini ? "lang in the ini" : code ? code : "no crest.system: English");
 }
 
 /* ---------------------------------------------------------------- the build's places (offsets from main's base) */
@@ -275,7 +305,8 @@ static const char* const STAT_LABEL[NSTATS] = {"MID_Sys_Hp", "MID_Sys_Str", "MID
                                                "MID_Sys_Lck", "MID_Sys_Def", "MID_Sys_Res", "MID_Sys_Cha"};
 static const char* const STAT_FALLBACK[NSTATS] = {"HP", "Str", "Mag", "Skl", "Spd", "Lck", "Def", "Res", "Cha"};
 static char g_stat_name[NSTATS][32];
-static char g_title_word[64] = "Crecimientos";   /* replaced by the game's own word (MID_Sys_GrowthRate) */
+static char g_title_word[64];   /* the game's own word (MID_Sys_GrowthRate); until it is read, the mod's */
+#define TITLE_WORD (g_title_word[0] ? g_title_word : TR("Crecimientos", "Growth rates"))
 
 typedef struct {
     int valid;
@@ -360,8 +391,8 @@ static void show_card(const Table* t) {
         values[s] = vbuf[s];
     }
     char title[160], footer[200];
-    snprintf(title, sizeof title, "%s - %s", g_title_word, t->unit);
-    if (t->same) snprintf(footer, sizeof footer, "%s (clase actual)", t->from);
+    snprintf(title, sizeof title, "%s - %s", TITLE_WORD, t->unit);
+    if (t->same) snprintf(footer, sizeof footer, TR("%s (clase actual)", "%s (current class)"), t->from);
     else snprintf(footer, sizeof footer, "%s -> %s", t->from, t->to);
     NxModHudCard card = {sizeof(NxModHudCard), title, NSTATS, labels, values, footer};
     g_hud->show(g_api, &card);
@@ -517,29 +548,29 @@ static void panel(const NxModUi* ui, void* user) {
     (void)user;
     if (g_hud) {
         int card = __atomic_load_n(&g_card, __ATOMIC_RELAXED);
-        if (ui->checkbox("Mostrar la tarjeta en Cambiar de clase y Examen de aptitud", &card)) {
+        if (ui->checkbox(TR("Mostrar la tarjeta en Cambiar de clase y Examen de aptitud", "Show the card on the class change and class exam screens"), &card)) {
             __atomic_store_n(&g_card, card, __ATOMIC_RELAXED);
             save_settings();
         }
     } else {
-        ui->text_disabled("La tarjeta en pantalla necesita un Crest con crest.hud; aquí solo está este panel.");
+        ui->text_disabled(TR("La tarjeta en pantalla necesita un Crest con crest.hud; aquí solo está este panel.", "The on-screen card needs a Crest with crest.hud; here there is only this panel."));
     }
     int colors = __atomic_load_n(&g_colors, __ATOMIC_RELAXED);
-    if (ui->checkbox("Colorear los atributos en la ventana del personaje (verde: la clase los sube más, rojo: menos)", &colors)) {
+    if (ui->checkbox(TR("Colorear los atributos en la ventana del personaje (verde: la clase los sube más, rojo: menos)", "Colour the stats in the character window (green: the class raises their growth, red: lowers it)"), &colors)) {
         __atomic_store_n(&g_colors, colors, __ATOMIC_RELAXED);
         save_settings();
     }
     const int pub = __atomic_load_n(&g_pub, __ATOMIC_ACQUIRE);
     if (pub < 0 || !g_tables[pub].valid) {
-        ui->text_disabled("Abre Cambiar de clase o Examen de aptitud en el templo y pon el cursor en una clase.");
+        ui->text_disabled(TR("Abre Cambiar de clase o Examen de aptitud en el templo y pon el cursor en una clase.", "Open class change or the class exam at the temple and put the cursor on a class."));
         return;
     }
     const Table* t = &g_tables[pub];
     char line[200];
-    snprintf(line, sizeof line, "%s - %s", g_title_word, t->unit);
-    ui->separator(g_on_screen ? "En pantalla" : "Última clase vista");
+    snprintf(line, sizeof line, "%s - %s", TITLE_WORD, t->unit);
+    ui->separator(g_on_screen ? TR("En pantalla", "On screen") : TR("Última clase vista", "Last class looked at"));
     ui->text(line);
-    if (t->same) snprintf(line, sizeof line, "%s (clase actual)", t->from);
+    if (t->same) snprintf(line, sizeof line, TR("%s (clase actual)", "%s (current class)"), t->from);
     else snprintf(line, sizeof line, "%s -> %s", t->from, t->to);
     ui->text_disabled(line);
     for (int s = 0; s < NSTATS; ++s) {
@@ -550,14 +581,16 @@ static void panel(const NxModUi* ui, void* user) {
         if (t->same || d == 0) ui->text(line);
         else ui->text_colored(d > 0 ? 0x8FE08FFFu : 0xE08F8FFFu, line);
     }
-    ui->text_disabled("La probabilidad de que suba cada atributo al subir de nivel, como la calcula el juego (personaje + clase,");
-    ui->text_disabled("con habilidades y montura).");
+    ui->text_disabled(TR("La probabilidad de que suba cada atributo al subir de nivel, como la calcula el juego (personaje + clase,", "The chance that each stat rises on a level-up, as the game works it out (character + class,"));
+    ui->text_disabled(TR("con habilidades y montura).", "with skills and mount)."));
 }
 
 static void save_settings(void) {
     char path[600], text[96];
     snprintf(path, sizeof path, "%s/growth_info.ini", g_dir);
-    const int n = snprintf(text, sizeof text, "lang = %s\ncard = %d\ncolors = %d\n", g_lang, g_card, g_colors);
+    /* lang only when the player set it: otherwise the mod keeps following the game */
+    const int n = snprintf(text, sizeof text, "%s%s%scard = %d\ncolors = %d\n", g_lang_from_ini ? "lang = " : "", g_lang_from_ini ? g_lang : "",
+                           g_lang_from_ini ? "\n" : "", g_card, g_colors);
     if (!g_api->write_file(path, text, (uint64_t)n)) logf_(1, "could not write %s", path);
     __atomic_store_n(&g_settings_changed, 1, __ATOMIC_RELAXED);
 }
@@ -572,7 +605,7 @@ static void read_settings(const char* mod_dir) {
     for (char* line = strtok(buf, "\r\n"); line; line = strtok(NULL, "\r\n")) {
         char key[32], val[16];
         if (sscanf(line, " %31[a-z_] = %15[A-Za-z0-9-]", key, val) != 2) continue;
-        if (!strcmp(key, "lang")) snprintf(g_lang, sizeof g_lang, "%s", val);
+        if (!strcmp(key, "lang")) snprintf(g_lang, sizeof g_lang, "%s", val), g_lang_from_ini = 1;
         if (!strcmp(key, "card")) g_card = atoi(val) != 0;
         if (!strcmp(key, "colors")) g_colors = atoi(val) != 0;
     }
@@ -591,6 +624,7 @@ EXPORT int nxmod_early(const NxModApi* api, const char* mod_dir) {
     g_api = api;
     if (api->version < 5) return 1;   /* panels */
     read_settings(mod_dir);
+    pick_language(api);
     static const char* const names[F_COUNT] = {"Job", "Person", "System"};
     for (int i = 0; i < F_COUNT; ++i) {
         snprintf(g_files[i].path, sizeof g_files[i].path, "Msg/%s/%s.msbt.zst", g_lang, names[i]);
@@ -652,6 +686,6 @@ EXPORT int nxmod_init(const NxModApi* api, const char* mod_dir) {
         !api->hook_inline(api->main_base + SITE_ROW_DONE, on_row_done, NULL))
         logf_(1, "could not attach to the character window: no colours there");   /* (sites missing only warn, in the runtime) */
     api->on_frame(on_frame, NULL);
-    api->add_panel("Crecimientos por clase (growth info)", panel, NULL);
+    api->add_panel(TR("Crecimientos por clase (growth info)", "Growth by class (growth info)"), panel, NULL);
     return 0;
 }

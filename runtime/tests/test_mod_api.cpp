@@ -223,6 +223,23 @@ NXTEST(crest_list) {
     CHECK_EQ(list->open_list(nullptr, 0, nullptr), 0);
 }
 
+// crest.system (version 1): the game's language as the console's code
+NXTEST(crest_system) {
+    nxrt::services::modapi::register_interfaces();
+    NxModApi a{};
+    a.version = NXMOD_API_VERSION;
+    a.size = sizeof(NxModApi);
+    const auto* sys = static_cast<const NxModSystemApi*>(nxrt::nxmod::get_interface(&a, NXMOD_SYSTEM_INTERFACE, 1));
+    REQUIRE(sys != nullptr);
+    CHECK_EQ(sys->size, static_cast<uint32_t>(sizeof(NxModSystemApi)));
+    CHECK_EQ(sys->version, 1u);
+    REQUIRE(sys->language != nullptr);
+    const char* lang = sys->language();
+    REQUIRE(lang != nullptr);
+    CHECK(std::strlen(lang) >= 2);
+    CHECK(nxrt::nxmod::get_interface(&a, NXMOD_SYSTEM_INTERFACE, 2) == nullptr);
+}
+
 // crest.hud (version 1): one info card per mod, copied on show, replaced by the next show, gone after hide.
 NXTEST(crest_hud) {
     nxrt::services::modapi::register_interfaces();

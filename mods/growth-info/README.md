@@ -55,8 +55,9 @@ Copy the `growth-info` folder from `out/` into the game's `mods` folder, so that
 character window (the card works without it). Code mods must be allowed
 (`[fs] dll_mods`, on by default).
 
-Names come from `Msg/USes` (Latin American Spanish). For another language, put a `growth_info.ini` in `mods/growth-info/` with, for
-example, `lang = USen`. The panel writes the same file when you switch the card or the colours off (`card = 0`, `colors = 0`).
+Names and the mod's own text follow the game's language (English for an English game, Spanish for a Spanish one; other languages
+get the game's names with English text). That needs a Crest with the `crest.system` interface (Eshmel Weave 0.2.0); on an older one
+the mod uses English. To choose another, put a `growth_info.ini` in `mods/growth-info/` with, for example, `lang = USes`. The panel writes the same file when you switch the card or the colours off (`card = 0`, `colors = 0`).
 
 ## How it follows the class screens
 

@@ -33,6 +33,8 @@ What is included
 - scout_requirements_80   Recruitment requirements (support, fame, gold, items) cut by 80%.
                           Built from your own file with make_ips.cmd. No Set up needed.
 
+gift-info and growth-info follow the game's language (English or Spanish text).
+
 Source code: https://github.com/Jasdevii26/Crestcompia (mods/ and patches/). GPL-3.0, see
 EshmelWeave-mods-LICENSE.txt. A DLL mod runs with the same rights as the game: get it only from the link above.
 
@@ -70,6 +72,8 @@ Que incluye
                           rojo baja). Requiere Set up.
 - scout_requirements_80   Requisitos de reclutamiento (apoyo, fama, oro, objetos) -80%. Se
                           genera desde tu propio archivo con make_ips.cmd. Sin Set up.
+
+gift-info y growth-info siguen el idioma del juego (texto en ingles o espanol).
 
 Codigo fuente: https://github.com/Jasdevii26/Crestcompia (mods/ y patches/). GPL-3.0, ver
 EshmelWeave-mods-LICENSE.txt. Un mod DLL corre con los mismos permisos que el juego: descargalo solo de ese enlace.
