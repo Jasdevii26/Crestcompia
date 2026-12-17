@@ -366,6 +366,10 @@ struct Overlay::Impl {
     ach::Notice notice_shown;         // the achievement message on screen and when it appeared (for its fade)
     double notice_since = 0.0;
     void draw_note(const FrameInfo& f);
+    // code mods' info cards ("crest.hud", services/mod_hud.cpp): when each one (by serial) appeared, for its fade-in
+    void draw_hud_card(const FrameInfo& f, const services::modapi::HudCard& card, float y, double now_s, float* height);
+    uint64_t hud_serial = 0;
+    double hud_since = 0.0;
 
     // The on-screen keyboard (services_api.h swkbdui). kb_mu guards the question and its text: key events edit it on the game's main thread,
     // the pad and the mouse in draw() on the presenting thread. Lock order: mu (ImGui), then kb_mu, then the swkbdui question's own lock.
@@ -1494,6 +1498,80 @@ void Overlay::Impl::draw_achievement(const FrameInfo& f, const ach::Notice& n, f
     if (!n.detail.empty()) dl->AddText(fd, ds, ImVec2(tx, y0 + 77.f * u), col(190, 182, 165), n.detail.c_str());
 }
 
+// A code mod's info card ("crest.hud"): the plate of the achievement messages (teal, bevelled, gold rules) on the left side of the
+// screen, a gold heading, rows of a label and a right-aligned gold value, and a muted last line. It fades in over 0.2 s when shown
+// or changed and stays until the mod hides it. *height answers the space it took, so a second card goes below.
+void Overlay::Impl::draw_hud_card(const FrameInfo& f, const services::modapi::HudCard& card, float y, double now_s, float* height) {
+    if (card.serial != hud_serial) {
+        hud_serial = card.serial;
+        hud_since = now_s;
+    }
+    const float a = std::clamp(static_cast<float>(now_s - hud_since) / 0.2f, 0.f, 1.f);
+    const float u = std::max(0.6f, static_cast<float>(f.extent.height) / 1080.f);
+    const auto col = [a](int r, int g, int b, float alpha = 1.f) { return IM_COL32(r, g, b, static_cast<int>(std::lround(255.f * alpha * a))); };
+    const auto face = [this](const std::string& text) {
+        if (!notice_font) return ImGui::GetFont();
+        for (const char* p = text.c_str(); *p;) {
+            unsigned int c = 0;
+            p += ImTextCharFromUtf8(&c, p, nullptr);
+            if (c >= 0x20 && !notice_font->IsGlyphInFont(static_cast<ImWchar>(c))) return ImGui::GetFont();
+        }
+        return notice_font;
+    };
+    const float hs = std::round(24.f * u), rs = std::round(21.f * u), fs = std::round(16.f * u);
+    const float padx = 26.f * u, pady = 20.f * u, gap = 28.f * u, row_h = rs * 1.35f;
+    float label_w = 0.f, value_w = 0.f;
+    for (const auto& [l, v] : card.rows) {
+        label_w = std::max(label_w, face(l)->CalcTextSizeA(rs, FLT_MAX, 0.f, l.c_str()).x);
+        value_w = std::max(value_w, face(v)->CalcTextSizeA(rs, FLT_MAX, 0.f, v.c_str()).x);
+    }
+    const float title_w = card.title.empty() ? 0.f : face(card.title)->CalcTextSizeA(hs, FLT_MAX, 0.f, card.title.c_str()).x;
+    const float footer_w = card.footer.empty() ? 0.f : face(card.footer)->CalcTextSizeA(fs, FLT_MAX, 0.f, card.footer.c_str()).x;
+    const float inner = std::max({title_w, footer_w, label_w + (value_w > 0.f ? gap + value_w : 0.f)});
+    const float pw = std::min(inner + 2.f * padx, static_cast<float>(f.extent.width) * 0.6f);
+    float ph = 2.f * pady + static_cast<float>(card.rows.size()) * row_h;
+    if (!card.title.empty()) ph += hs * 1.6f;
+    if (!card.footer.empty()) ph += fs * 1.8f;
+    const float x0 = std::round(40.f * u), x1 = x0 + pw, y0 = std::round(y), y1 = y0 + ph;
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    dl->PushClipRect(ImVec2(x0 - 24.f * u, y0 - 24.f * u), ImVec2(x1 + 24.f * u, y1 + 24.f * u), false);
+    for (int i = 0; i < 6; ++i) {   // soft shadow
+        const float e = (static_cast<float>(i) + 1.f) * 3.f * u;
+        dl->AddRectFilled(ImVec2(x0 - e, y0 - e + 6.f * u), ImVec2(x1 + e, y1 + e + 6.f * u), col(0, 0, 0, 0.09f * (1.f - static_cast<float>(i) / 6.f)), e + 6.f * u);
+    }
+    const float bev = 14.f * u;
+    const ImVec2 plate[8] = {{x0 + bev, y0}, {x1 - bev, y0}, {x1, y0 + bev}, {x1, y1 - bev}, {x1 - bev, y1}, {x0 + bev, y1}, {x0, y1 - bev}, {x0, y0 + bev}};
+    const int v0 = dl->VtxBuffer.Size;
+    dl->AddConvexPolyFilled(plate, 8, col(16, 40, 44, 0.93f));
+    ImGui::ShadeVertsLinearColorGradientKeepAlpha(dl, v0, dl->VtxBuffer.Size, ImVec2(x0, y0), ImVec2(x0, y1), IM_COL32(12, 33, 37, 255), IM_COL32(22, 45, 49, 255));
+    const auto diamond = [&](float cx, float cy, float r, ImU32 c) { dl->AddQuadFilled({cx, cy - r}, {cx + r, cy}, {cx, cy + r}, {cx - r, cy}, c); };
+    for (const float ry : {y0 + 5.f * u, y1 - 5.f * u}) {
+        dl->AddLine(ImVec2(x0 + 18.f * u, ry), ImVec2(x1 - 18.f * u, ry), col(150, 120, 64), std::max(1.f, 1.5f * u));
+        diamond(x0 + 12.f * u, ry, 4.5f * u, col(214, 182, 112));
+        diamond(x1 - 12.f * u, ry, 4.5f * u, col(214, 182, 112));
+    }
+    const float tx = x0 + padx, right = x1 - padx;
+    float ty = y0 + pady;
+    if (!card.title.empty()) {
+        dl->AddText(face(card.title), hs, ImVec2(tx, ty), col(214, 182, 112), card.title.c_str());
+        ty += hs * 1.25f;
+        dl->AddLine(ImVec2(tx, ty), ImVec2(right, ty), col(150, 120, 64, 0.6f), std::max(1.f, 1.f * u));
+        ty += hs * 0.35f;
+    }
+    for (const auto& [l, v] : card.rows) {
+        dl->AddText(face(l), rs, ImVec2(tx, ty), col(244, 238, 224), l.c_str());
+        if (!v.empty()) {
+            ImFont* fv = face(v);
+            const float w = fv->CalcTextSizeA(rs, FLT_MAX, 0.f, v.c_str()).x;
+            dl->AddText(fv, rs, ImVec2(right - w, ty), col(232, 200, 120), v.c_str());
+        }
+        ty += row_h;
+    }
+    if (!card.footer.empty()) dl->AddText(face(card.footer), fs, ImVec2(tx, ty + fs * 0.5f), col(190, 182, 165), card.footer.c_str());
+    dl->PopClipRect();
+    *height = ph;
+}
+
 void Overlay::Impl::draw_note(const FrameInfo& f) {
     char text[96];
     const int pending = shader_backlog();
@@ -1522,7 +1600,8 @@ void Overlay::draw(const FrameInfo& f) {
     if (achievement.empty()) s.notice_shown = {};
     const bool ptr_on = s.ptr_show.load(std::memory_order_relaxed) && (s.ptr_in_shots.load(std::memory_order_relaxed) || !s.ctx.renderer->capture_pending());
     const bool kb_on = s.kb_poll();
-    if (!s.visible && !counter_on && !note_on && !mods_on && achievement.empty() && !ptr_on && !kb_on) {
+    const bool hud_on = services::modapi::has_hud() && !s.ctx.renderer->capture_pending();
+    if (!s.visible && !counter_on && !note_on && !mods_on && achievement.empty() && !ptr_on && !kb_on && !hud_on) {
         s.last_frame = now;
         s.counter_was_on = false;
         return;
@@ -1545,7 +1624,7 @@ void Overlay::draw(const FrameInfo& f) {
     }
     // a screenshot leaves the counter out unless asked for; with the menu hidden there is then nothing to draw
     const bool show_counter = counter_on && (s.counter_in_shots.load(std::memory_order_relaxed) || !s.ctx.renderer->capture_pending());
-    if (!s.visible && !show_counter && !note_on && !mods_on && achievement.empty() && !ptr_on && !kb_on) {
+    if (!s.visible && !show_counter && !note_on && !mods_on && achievement.empty() && !ptr_on && !kb_on && !hud_on) {
         s.last_frame = now;
         return;
     }
@@ -1569,6 +1648,14 @@ void Overlay::draw(const FrameInfo& f) {
     if (note_on) s.draw_note(f);
     const float notice_offset = mods_on ? s.draw_top_notice(f, s.mods_text, 0.f, IM_COL32(255, 200, 80, 255)) : 0.f;
     if (!achievement.empty()) s.draw_achievement(f, achievement, notice_offset, now_s);
+    if (hud_on) {   // the mods' info cards, stacked down the left side from a quarter of the height
+        float y = static_cast<float>(f.extent.height) * 0.25f;
+        for (const auto& card : services::modapi::hud_cards()) {
+            float h = 0.f;
+            s.draw_hud_card(f, card, y, now_s, &h);
+            y += h + 16.f * std::max(0.6f, static_cast<float>(f.extent.height) / 1080.f);
+        }
+    }
     if (ptr_on) {   // a plain arrow, white with a dark outline, sized with the frame height
         const float k = std::max(1.f, static_cast<float>(f.extent.height) / 720.f);
         const float x = s.ptr_x.load(std::memory_order_relaxed), y = s.ptr_y.load(std::memory_order_relaxed);

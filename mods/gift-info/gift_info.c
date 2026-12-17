@@ -14,7 +14,12 @@
  *   - its +0xd0: the PersonData record of the character talked to;
  *   - that record's +0x28: the character's identifier (Person.bin field 識別子), as the game's own gift check reads it.
  *
- * Settings, in gift_info.ini in the mod's folder (beside exefs/): `lang = USes` (the folder under Msg/ the names come from, e.g. USen).
+ * On a Crest that offers "crest.hud" (nxrt/mod_api.h), talking to a recruitable character also puts a card on the screen, in the
+ * style of the game's achievement messages: their favourite gifts, each with the support it gives with the player's Flame Lord (as
+ * a share of the first support level), any other gift, and what they dislike. The Flame Lord is picked in the panel.
+ *
+ * Settings, in gift_info.ini in the mod's folder (beside exefs/), also written by the panel: `lang = USes` (the folder under Msg/
+ * the names come from, e.g. USen), `lord = 0..3` (Cai, Dietrich, Theodora, Leda in the game's order; -1 none), `bubble = 1|0`.
  *
  * Build: build.sh (MinGW-w64 on Linux) or build.cmd (clang on Windows). The DLL needs only the system's msvcrt.dll.
  */
@@ -292,11 +297,22 @@ typedef struct {
     char ident[24];
     char name[64];
     int recruit_lv;   /* support level the scout needs, 0: not recruitable */
+    int lord_mult[4]; /* affinity multiplier (percent) with each Flame Lord, 0: none */
+    int nfav, ndis;   /* the base profile's favourite and disliked gifts, for the card */
+    char fav[12][64], dis[6][64];
     int nlines;
     Line* lines;
 } Char;
 
 static Char* g_chars;
+/* what the card needs once the files are gone */
+static int g_pts_best, g_pts_normal, g_pts_worst, g_first_step;
+static char g_lord_names[4][64];
+static int g_lord = -1;            /* the player's Flame Lord (0..3, gift_info.ini lord =), -1: not chosen */
+static int g_bubble = 1;           /* show the card while talking (gift_info.ini bubble =) */
+static volatile int g_settings_changed;
+static const NxModHudApi* g_hud;   /* "crest.hud", NULL on a Crest without it */
+static void save_settings(void);
 static int g_nchars;
 static int g_ready;          /* 1 once the tables are read, -1 when they could not be (written on the main thread, read by the panel) */
 static char g_error[256];
@@ -502,9 +518,11 @@ static void build_char(Tables* t, Char* c, uint32_t person_i, const char* prf, i
     snprintf(head, sizeof head, "Favoritos (%d base):", t->pts_best);
     n = data_names(t, f, r + (uint64_t)t->f_glike, buf, sizeof buf, names, 64);
     add_list(c, 0x8FE08FFFu, head, names, n, 4);
+    for (int k = 0; k < n && c->nfav < 12; ++k) snprintf(c->fav[c->nfav++], sizeof c->fav[0], "%s", names[k]);
     snprintf(head, sizeof head, "Odiados (%d base):", t->pts_worst);
     n = data_names(t, f, r + (uint64_t)t->f_gdis, buf, sizeof buf, names, 64);
     add_list(c, 0xE08F8FFFu, head, names, n, 4);
+    for (int k = 0; k < n && c->ndis < 6; ++k) snprintf(c->dis[c->ndis++], sizeof c->dis[0], "%s", names[k]);
     /* gifts of the categories the profile likes or dislikes: how they count is not confirmed, so no number */
     n = category_gifts(t, f, r + (uint64_t)t->f_clike, r, buf, sizeof buf, names, 64);
     if (n) add_list(c, 0xB8D8B8FFu, "De categorías que le gustan (sin confirmar si cuentan como favorito):", names, n, 4);
@@ -520,6 +538,7 @@ static void build_char(Tables* t, Char* c, uint32_t person_i, const char* prf, i
         if (a < 1 || a > 4) continue;
         if (!header++) add_line(c, 0xE6C27AFFu, "Support por regalo con cada Flame Lord:");
         const int m = t->mult[a];
+        c->lord_mult[l] = m;
         char fav[160], nor[160];
         pct_text(t, t->pts_best * m / 100, fav, sizeof fav);
         pct_text(t, t->pts_normal * m / 100, nor, sizeof nor);
@@ -659,7 +678,12 @@ static int load_tables(void) {
         const int p = person_by_id(t, id);
         if (p >= 0) person_name(t, (uint32_t)p, t->lord_name[l], sizeof t->lord_name[l]);
         else snprintf(t->lord_name[l], sizeof t->lord_name[l], "%s", LORDS[l]);
+        snprintf(g_lord_names[l], sizeof g_lord_names[l], "%s", t->lord_name[l]);
     }
+    g_pts_best = t->pts_best;
+    g_pts_normal = t->pts_normal;
+    g_pts_worst = t->pts_worst;
+    g_first_step = t->nsteps ? t->step[0] : 0;
 
     /* the identifiers of the recruitable characters, with the support level their scout needs */
     const char** scout_ident = (const char**)calloc(t->scout.count + 1, sizeof(char*));
@@ -719,6 +743,65 @@ static int find_char(const char* ident) {
     return -1;
 }
 
+/* "+16%  (+65)": the points of a gift with the chosen Flame Lord, as a share of the first support level */
+static void card_value(int base, int mult, char* out, size_t cap) {
+    const int pts = base * mult / 100;
+    if (g_first_step > 0) snprintf(out, cap, "%d%%  (+%d)", (pts * 100 + g_first_step / 2) / g_first_step, pts);
+    else snprintf(out, cap, "+%d", pts);
+}
+
+/* The card on screen ("crest.hud"): while talking to a recruitable character, their favourite gifts with the support each gives */
+static void update_card(int now) {
+    static int shown = -1, shown_lord = -2;
+    if (!g_hud) return;
+    const int want = g_bubble && now >= 0 && g_chars[now].recruit_lv > 0 ? now : -1;
+    if (want == shown && g_lord == shown_lord && !g_settings_changed) return;
+    g_settings_changed = 0;
+    shown = want;
+    shown_lord = g_lord;
+    if (want < 0) {
+        g_hud->hide(g_api);
+        return;
+    }
+    const Char* c = &g_chars[want];
+    const int mult = g_lord >= 0 ? c->lord_mult[g_lord] : 0;
+    const char* labels[16];
+    const char* values[16];
+    static char vbuf[16][48], lbuf[16][96];
+    int n = 0;
+    for (int k = 0; k < c->nfav && n < 13; ++k, ++n) {
+        snprintf(lbuf[n], sizeof lbuf[n], "%s", c->fav[k]);
+        if (mult) card_value(g_pts_best, mult, vbuf[n], sizeof vbuf[n]);
+        else snprintf(vbuf[n], sizeof vbuf[n], "+%d base", g_pts_best);
+        labels[n] = lbuf[n];
+        values[n] = vbuf[n];
+    }
+    snprintf(lbuf[n], sizeof lbuf[n], "Otro regalo");
+    if (mult) card_value(g_pts_normal, mult, vbuf[n], sizeof vbuf[n]);
+    else snprintf(vbuf[n], sizeof vbuf[n], "+%d base", g_pts_normal);
+    labels[n] = lbuf[n];
+    values[n] = vbuf[n];
+    ++n;
+    if (c->ndis > 0 && n < 16) {
+        size_t w = (size_t)snprintf(lbuf[n], sizeof lbuf[n], "Odia: %s", c->dis[0]);
+        if (c->ndis > 1 && w < sizeof lbuf[n]) snprintf(lbuf[n] + w, sizeof lbuf[n] - w, " y %d más", c->ndis - 1);
+        snprintf(vbuf[n], sizeof vbuf[n], "%d%%", g_pts_worst);
+        labels[n] = lbuf[n];
+        values[n] = vbuf[n];
+        ++n;
+    }
+    char title[128], footer[160];
+    snprintf(title, sizeof title, "%s - regalos favoritos", c->name);
+    if (mult && g_first_step > 0)
+        snprintf(footer, sizeof footer, "Con %s (x%d.%d), %% del support Nv1->2 (%d pts)", g_lord_names[g_lord], mult / 100, (mult % 100) / 10, g_first_step);
+    else if (g_lord >= 0)
+        snprintf(footer, sizeof footer, "Sin afinidad con %s en los datos", g_lord_names[g_lord]);
+    else
+        snprintf(footer, sizeof footer, "Elige tu Flame Lord en el panel del mod para ver el %%");
+    NxModHudCard card = {sizeof(NxModHudCard), title, n, labels, values, footer};
+    g_hud->show(g_api, &card);
+}
+
 static void on_frame(Ctx* c, void* user) {
     (void)c;
     (void)user;
@@ -745,6 +828,7 @@ static void on_frame(Ctx* c, void* user) {
     g_talk = now;
     g_talk_unknown = unknown;
     if (now >= 0) g_last = now;
+    update_card(now);
 }
 
 static void draw_char(const NxModUi* ui, const Char* c) {
@@ -764,6 +848,23 @@ static void panel(const NxModUi* ui, void* user) {
     if (ready < 0) {
         ui->text_colored(0xE08F8FFFu, g_error);
         return;
+    }
+    char lord_line[96];
+    snprintf(lord_line, sizeof lord_line, "Tu Flame Lord: %s", g_lord >= 0 ? g_lord_names[g_lord] : "sin elegir");
+    ui->text(lord_line);
+    for (int l = 0; l < 4; ++l) {
+        char label[96];
+        snprintf(label, sizeof label, "%s##lord%d", g_lord_names[l], l);
+        ui->same_line();
+        if (ui->button(label)) {
+            g_lord = l;
+            save_settings();
+        }
+    }
+    if (g_hud) {
+        if (ui->checkbox("Mostrar la burbuja al hablar con un reclutable", &g_bubble)) save_settings();
+    } else {
+        ui->text_disabled("La burbuja en pantalla necesita un Crest con crest.hud; aquí solo está este panel.");
     }
     const int talk = g_talk, last = g_last;
     if (talk >= 0) {
@@ -796,6 +897,15 @@ static void panel(const NxModUi* ui, void* user) {
 
 /* ---------------------------------------------------------------- start */
 
+/* gift_info.ini: what read_settings reads. From the panel (the present thread): a host file, no game state. */
+static void save_settings(void) {
+    char path[600], text[128];
+    snprintf(path, sizeof path, "%s/gift_info.ini", g_dir);
+    const int n = snprintf(text, sizeof text, "lang = %s\nlord = %d\nbubble = %d\n", g_lang, g_lord, g_bubble);
+    if (!g_api->write_file(path, text, (uint64_t)n)) logf_(1, "could not write %s", path);
+    g_settings_changed = 1;
+}
+
 static void read_settings(const char* mod_dir) {
     snprintf(g_dir, sizeof g_dir, "%s", mod_dir ? mod_dir : "");
     char path[600], buf[1024];
@@ -805,7 +915,10 @@ static void read_settings(const char* mod_dir) {
     buf[n < (int64_t)sizeof buf - 1 ? n : (int64_t)sizeof buf - 1] = 0;
     for (char* line = strtok(buf, "\r\n"); line; line = strtok(NULL, "\r\n")) {
         char key[32], val[16];
-        if (sscanf(line, " %31[a-z_] = %15[A-Za-z]", key, val) == 2 && !strcmp(key, "lang")) snprintf(g_lang, sizeof g_lang, "%s", val);
+        if (sscanf(line, " %31[a-z_] = %15[A-Za-z0-9-]", key, val) != 2) continue;
+        if (!strcmp(key, "lang")) snprintf(g_lang, sizeof g_lang, "%s", val);
+        if (!strcmp(key, "lord")) g_lord = atoi(val) >= 0 && atoi(val) <= 3 && val[0] != '-' ? atoi(val) : -1;
+        if (!strcmp(key, "bubble")) g_bubble = atoi(val) != 0;
     }
 }
 
@@ -845,6 +958,9 @@ EXPORT int nxmod_init(const NxModApi* api, const char* mod_dir) {
             return 3;
         }
     }
+    if (api->version >= 6 && api->size >= offsetof(NxModApi, get_interface) + sizeof(api->get_interface))
+        g_hud = (const NxModHudApi*)api->get_interface(api, NXMOD_HUD_INTERFACE, 1);
+    logf_(2, g_hud ? "on-screen card available (crest.hud)" : "no crest.hud in this Crest: panel only");
     api->on_frame(on_frame, NULL);
     api->add_panel("Regalos (gift info)", panel, NULL);
     return 0;

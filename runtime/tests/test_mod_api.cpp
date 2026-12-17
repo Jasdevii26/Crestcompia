@@ -222,3 +222,54 @@ NXTEST(crest_list) {
     // no game module has set a list opener in the test executable: the screen cannot be made, and the call says so
     CHECK_EQ(list->open_list(nullptr, 0, nullptr), 0);
 }
+
+// crest.hud (version 1): one info card per mod, copied on show, replaced by the next show, gone after hide.
+NXTEST(crest_hud) {
+    nxrt::services::modapi::register_interfaces();
+    NxModApi a{}, b{};
+    a.version = b.version = NXMOD_API_VERSION;
+    a.size = b.size = sizeof(NxModApi);
+    const auto* hud = static_cast<const NxModHudApi*>(nxrt::nxmod::get_interface(&a, NXMOD_HUD_INTERFACE, 1));
+    REQUIRE(hud != nullptr);
+    CHECK_EQ(hud->size, static_cast<uint32_t>(sizeof(NxModHudApi)));
+    CHECK_EQ(hud->version, 1u);
+    CHECK(nxrt::nxmod::get_interface(&a, NXMOD_HUD_INTERFACE, 2) == nullptr);
+    CHECK(!nxrt::services::modapi::has_hud());
+
+    std::string label = "Rose", value = "+16%";
+    const char* labels[2] = {label.c_str(), "Other"};
+    const char* values[2] = {value.c_str(), nullptr};
+    NxModHudCard card{sizeof(NxModHudCard), "Title", 2, labels, values, "footer"};
+    CHECK_EQ(hud->show(&a, &card), 1);
+    label = "changed";   // the card was copied
+    auto cards = nxrt::services::modapi::hud_cards();
+    REQUIRE(cards.size() == 1u);
+    CHECK(cards[0].title == "Title");
+    CHECK(cards[0].footer == "footer");
+    REQUIRE(cards[0].rows.size() == 2u);
+    CHECK(cards[0].rows[0].first == "Rose");
+    CHECK(cards[0].rows[0].second == "+16%");
+    CHECK(cards[0].rows[1].second.empty());
+    const uint64_t first = cards[0].serial;
+
+    card.title = "Again";   // the same mod: replaced, with a new serial
+    CHECK_EQ(hud->show(&a, &card), 1);
+    CHECK_EQ(hud->show(&b, &card), 1);   // another mod: a second card
+    cards = nxrt::services::modapi::hud_cards();
+    REQUIRE(cards.size() == 2u);
+    CHECK(cards[0].title == "Again");
+    CHECK(cards[0].serial != first);
+
+    NxModHudCard bad = card;
+    bad.size = 4;
+    CHECK_EQ(hud->show(&a, &bad), 0);
+    bad = card;
+    bad.labels = nullptr;
+    CHECK_EQ(hud->show(&a, &bad), 0);
+    CHECK_EQ(hud->show(nullptr, &card), 0);
+
+    hud->hide(&a);
+    nxrt::services::modapi::hud_forget(&b);
+    CHECK(!nxrt::services::modapi::has_hud());
+    CHECK(nxrt::services::modapi::hud_cards().empty());
+}

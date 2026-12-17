@@ -44,7 +44,7 @@ implements; it does not synthesize another host's names.
 | `fefw-recomp.*` | fefw-recomp | Host-only interfaces and game integrations. |
 | `crest.*` | Crest | Host-only interfaces, e.g. `crest.list` version 1. |
 
-This runtime answers `nxp.nxmod` (version 1) and `crest.list` (version 1). It does not answer `nxp.ui`,
+This runtime answers `nxp.nxmod` (version 1), `crest.list` (version 1) and `crest.hud` (version 1). It does not answer `nxp.ui`,
 `nxp.settings`, `nxp.files` or `nxp.frame` itself yet: Trinity's adapter builds those from this table.
 `obeliskchamber.list` is answered as a legacy alias of `crest.list`.
 
@@ -71,6 +71,34 @@ if (api->version >= 6 && api->size >= offsetof(NxModApi, get_interface) + sizeof
     list = (const NxModListApi*)api->get_interface(api, NXMOD_LIST_INTERFACE, 1);
 if (list) list->open_list(c, item, &my_list);   /* NULL on EmblemWeave and fefw-recomp: no list screen there */
 ```
+
+### `crest.hud` (version 1, Crest)
+
+```c
+#define NXMOD_HUD_INTERFACE "crest.hud"
+typedef struct NxModHudCard {
+    uint32_t size;               /* sizeof(NxModHudCard) of the mod */
+    const char* title;           /* the heading; NULL or "" draws none */
+    int rows;                    /* 0 to 16; more are left out */
+    const char* const* labels;   /* the left column */
+    const char* const* values;   /* the right column (gold), or NULL; an entry may be NULL */
+    const char* footer;          /* a muted last line, or NULL */
+} NxModHudCard;
+typedef struct NxModHudApi {
+    uint32_t size, version;
+    int (*show)(const struct NxModApi* api, const NxModHudCard* card);
+    void (*hide)(const struct NxModApi* api);
+} NxModHudApi;
+```
+
+An info card on the game's screen, outside any menu, for things a player wants to see while playing (the gift info mod shows a
+character's favourite gifts while the player talks to them). Each mod has one card, named by the `NxModApi` table the mod was
+given: `show` copies the card and replaces the mod's earlier one (1 on success, 0 for a missing argument, a `size` smaller than
+version 1's or rows without labels), `hide` takes it away. Both may be called from any thread. Texts are UTF-8 and cut at 200
+bytes; rows past 16 are left out. A card stays until hidden or until its mod declines, is left out of screenshots and is not drawn
+without an overlay. The overlay draws it in the style of the achievement messages, down the left side of the screen from a quarter
+of its height, a second mod's card below the first, fading in when shown or changed (`gfx/overlay.cpp` `draw_hud_card`; the cards
+are kept in `services/mod_hud.cpp`). It is not drawn on top of the game's own text boxes on purpose: a mod chooses when to show it.
 
 `nxp.nxmod` is the bridge to the legacy table and is registered by the runtime itself. It answers the `api` pointer
 the caller was given: the table itself, not a copy. That table keeps its existing `version`-then-`size` order and
@@ -100,7 +128,7 @@ Rules enforced by the registry:
   result must stay valid for the run.
 
 A host adds its interfaces before it loads mods. `nxp.nxmod` version 1 is registered on first use; here
-`crest.list` is added by `register_interfaces()` (services/mods_dll.cpp) at the start of `load_dll_mods`.
+`crest.list` and `crest.hud` are added by `register_interfaces()` (services/mods_dll.cpp) at the start of `load_dll_mods`.
 
 ## Version 5 here and EmblemWeave's version 4
 
@@ -120,3 +148,5 @@ that meaning. A mod must not infer `open_list` from `api->version >= 5`; from ve
 - the `nxp.nxmod` bridge through the real `get_interface`, including names this host does not own;
 - `crest.list`: registered once, its table's size and version, that the legacy name returns the same table, and that
   an alias (`cr.list`) is not a lookup name.
+- `crest.hud`: its table, copying on `show`, one card per mod replaced by the next `show` with a new serial, refused
+  arguments, and `hide` / a declining mod taking the card away.

@@ -4,7 +4,12 @@ Shows, for the character you are talking to, the gifts they like and dislike, th
 dislike, their birthday, the support level their scout needs, and how many support points a favourite or a normal gift gives with each Flame
 Lord, also as a share of the points each support level needs. A list of every recruitable character is below it.
 
-It is a panel: open the Mods window (F8), or on a controller the overlay (`[gfx] overlay_pad`, default Minus+Plus, on an Xbox
+On a Crest with the `crest.hud` interface (runtime/docs/MOD_INTERFACES.md), talking to a recruitable character also puts a card
+on the screen in the style of the game's achievement messages: their favourite gifts, each with the support it gives with your
+Flame Lord as a share of the first support level, any other gift, and what they dislike. Pick your Flame Lord once in the panel
+(the mod can't tell which one you chose); the card can be switched off there. On an older Crest there is only the panel.
+
+The panel: open the Mods window (F8), or on a controller the overlay (`[gfx] overlay_pad`, default Minus+Plus, on an Xbox
 pad View+Menu) and its **Mods** tab. While you are in a conversation the panel shows that character; afterwards it keeps the
 last one. The mod changes nothing in the game.
 
@@ -26,7 +31,8 @@ Copy the `gift-info` folder from `out/` into the game's `mods` folder, so that t
 (`[fs] dll_mods`, on by default).
 
 Names come from `Msg/USes` (Latin American Spanish). For another language, put a `gift_info.ini` in `mods/gift-info/` with, for
-example, `lang = USen`.
+example, `lang = USen`. The panel writes the same file when you pick a Flame Lord (`lord = 0` to `3`) or switch the card off
+(`bubble = 0`).
 
 ## What the numbers mean
 
