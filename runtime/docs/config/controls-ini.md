@@ -52,6 +52,28 @@ Defaults revision 1 added these keys. Before it the fefw module had no factory k
 
 `[pad] look_sens`, default `1`, range `0.25` to `3`: multiplies the right stick's deflection in play. Below 1, the top turn speed is lower. Above 1, it is reached sooner. Like `invert_y`, it applies in play only.
 
+## PC shortcuts and back buttons (`controls.ini`, `[hotkeys]`)
+
+Functions of the PC port that no Switch button has, each on a keyboard key and / or a controller button of its own (`src/gfx/play/play_hotkeys.h`). All are unbound by default, so an untouched file changes nothing. The F1 menu's Controls tab, "Shortcuts and back buttons", edits them; every change is live.
+
+| Key | Default | What it does |
+|---|---|---|
+| `fast_forward_hold` | `none` | The game runs `fast_forward_speed` times as fast while the key is held |
+| `fast_forward_toggle` | `none` | Each press turns fast forward on or off |
+| `menu` | `none` | Opens or closes the F1 menu (as F1 or Minus + Plus) |
+| `fps_counter` | `none` | Shows or hides the frame rate counter (as `[fps] key`) |
+| `screenshot` | `none` | Writes the next frame as a PNG to `screenshots\` next to `controls.ini` |
+| `<name>_pad` | `none` | The same function on a controller button: `left_paddle1` `right_paddle1` `left_paddle2` `right_paddle2` `misc1` `touchpad` `back` `left_stick` `right_stick`. A button bound here no longer reaches the game |
+| `fast_forward_speed` | `3` | `2` to `8` times the game's own frame rate, or `0` for no limit |
+
+The values of the key rows are SDL key names, as in `[bindings.*]` (`F9`, `Keypad 7`); a shortcut's key never reaches the game, the menu or the button-prompt choice. The keys of the F1 menu, the Mods window and `[fps] key` cannot be shortcuts. While the F1 menu is open only the `menu` shortcut acts.
+
+Fast forward multiplies the frame limiter's rate (`frame_limiter_set_speed`): the game steps its logic by a fixed amount for every frame that comes on time, so k times the frames run it k times as fast, and `[fefw] smooth_step` stands aside while it runs. With vsync on, the swapchain switches to immediate presents while it runs (a tearing picture; one swapchain rebuild when it starts and one when it ends), since vsync's queue would hold it at the display's refresh rate. How fast it really goes depends on the GPU: at `0` it goes as fast as the frames can be made.
+
+ROG Ally / Ally X back buttons (M1, M2): Windows does not pass them to games as controller buttons. Map them to keyboard keys in Armoury Crate SE (Control Mode, Configure; untick "Set as Secondary Function") and bind those keys here. Paddles of pads that Windows does show (Xbox Elite, DualSense Edge, Steam Controller) can use the `_pad` keys directly.
+
+Save states are not offered: the game runs as native code on host threads, so its state (the threads' native stacks included) cannot be frozen and restored the way an emulator's can.
+
 ## Window modes and the picture (`controls.ini`, `[display]`)
 
 `window_mode` is `windowed`, `borderless` or `exclusive`. Borderless covers the display at its desktop mode. Exclusive asks Windows for the desktop mode. If the display refuses (a remote or locked session, some drivers), the game logs "window mode 'exclusive' was refused" and uses borderless instead. The setting in the file stays as it was. Alt+Enter and the F1 page switch modes while playing.

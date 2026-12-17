@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Play mode: factory settings and the settings file (reader and writer). The file format is described in play_types.h.
 #include "play_types.h"
+#include "play_hotkeys.h"
 
 #include <cctype>
 #include <cerrno>
@@ -152,7 +153,7 @@ Settings builtin_settings() {
     return s;
 }
 
-enum class Sec { None, Unknown, Meta, Mouse, Pad, PadMap, Timing, Display, Audio, Hdr, Upscale, Latency, Picture, Prompts, Fps, Switch, Aim, Camera, Tweaks, Bindings };
+enum class Sec { None, Unknown, Meta, Mouse, Pad, PadMap, Timing, Display, Audio, Hdr, Upscale, Latency, Picture, Prompts, Fps, Hotkeys, Switch, Aim, Camera, Tweaks, Bindings };
 
 // The factory-defaults revision this build writes ([meta] defaults_rev) and the factory bindings an older controls.ini does not have: the
 // game's (play_types.h GameDefaults).
@@ -176,6 +177,7 @@ const char* sec_label(Sec s) {
         case Sec::Picture: return "[picture]";
         case Sec::Prompts: return "[prompts]";
         case Sec::Fps: return "[fps]";
+        case Sec::Hotkeys: return "[hotkeys]";
         case Sec::Switch: return "[switch]";
         case Sec::Aim: return "[aim]";
         case Sec::Camera: return "[camera]";
@@ -326,6 +328,8 @@ bool apply_fixed(Sec sec, const std::string& k, const std::string& v, Settings* 
         case Sec::Camera:
             if (k == "gun_drives_view") return set_bool(&s->camera.gun_drives_view);
             break;
+        case Sec::Hotkeys:
+            return hotkeys_apply(k, v, &s->hotkeys, known, msg);
         case Sec::Tweaks: {
             bool mine = false;
             if (!fastboot_apply(k, v, &s->fastboot, &mine, msg)) return false;
@@ -653,6 +657,7 @@ Sec fixed_sec(const std::string& key) {
     if (key == "picture") return Sec::Picture;
     if (key == "prompts") return Sec::Prompts;
     if (key == "fps") return Sec::Fps;
+    if (key == "hotkeys") return Sec::Hotkeys;
     if (key == "aim") return Sec::Aim;
     if (key == "camera") return Sec::Camera;
     if (key == "tweaks") return Sec::Tweaks;
@@ -1048,6 +1053,9 @@ std::string format_settings(const Settings& s) {
     kv("corner", corner_name(s.fps.corner));
     kv("detail", std::to_string(s.fps.detail));
     kv("in_screenshots", flag(s.fps.in_screenshots));
+
+    o += "\n[hotkeys]\n";
+    hotkeys_format(s.hotkeys, &o);
 
     o += "\n[switch]\n";
     for (int a = 1; a < kActCount; ++a) {   // every action except none

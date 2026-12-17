@@ -60,6 +60,7 @@
 #include "nxrt/platform.h"
 #include "nxrt/render_status.h"
 #include "play_selftest.h"   // play::exit_process (Quit game)
+#include "play_hotkeys.h"
 #include "play_types.h"
 #include "play_ui.h"
 
@@ -218,6 +219,8 @@ struct Menu {
     cpu::Load cpu_load;
     std::vector<cpu::ThreadLoad> cpu_threads;
     double cpu_at = -1;
+    // Controls page, PC shortcuts: the shortcut waiting for a key (-1 = none)
+    int hot_capture = -1;
 };
 
 Menu& menu() {
@@ -1409,6 +1412,117 @@ void haptic_group(UiHost& host, Menu& m) {
     }
 }
 
+// ---- PC shortcuts ([hotkeys] in controls.ini, play_hotkeys.h) -------------------------------------------------------------------------
+// Fast forward, this menu, the frame rate counter and a screenshot on a key and / or a controller button of their own: meant for spare buttons
+// such as the ROG Ally's back buttons. Windows gives a game the Ally's M1 / M2 only as what Armoury Crate maps them to, so the text says how.
+constexpr const char* kFfSpeedNames[] = {"2x", "3x", "4x", "6x", "8x", "As fast as the PC goes"};
+constexpr int kFfSpeedVals[] = {2, 3, 4, 6, 8, 0};
+constexpr int kFfSpeedCount = 6;
+
+// The key capture for shortcut m.hot_capture: the result, a reserved key (asked again) or Escape.
+void poll_hot_capture(UiHost& host, Menu& m) {
+    if (m.hot_capture < 0) return;
+    play::InputId id;
+    if (host.capture_result(&id)) {
+        const std::string name = play::input_name(id);
+        if (id.kind != play::InKind::Key) {
+            notify(m, "Shortcuts take keyboard keys (and controller buttons below). Press a key, Escape cancels.", true);
+            host.begin_capture();
+            return;
+        }
+        if (host.reserved_key(id) || id == m.edit.fps.key) {
+            notify(m, name + " already opens this menu, the Mods window or the frame rate counter. Press another key, Escape cancels.", true);
+            host.begin_capture();
+            return;
+        }
+        play::HotkeySettings& h = m.edit.hotkeys;
+        for (int i = 0; i < play::kHotCount; ++i)
+            if (i != m.hot_capture && h.key[i] == id) h.key[i] = play::InputId{};   // one key, one shortcut
+        h.key[m.hot_capture] = id;
+        bool bound = false;
+        for (const play::Binding& b : m.edit.bindings) bound |= b.in == id && b.act != play::Act::None;
+        notify(m, bound ? name + " set. It is also bound to a game button in controls.ini; the shortcut takes it now." : name + " set.", bound);
+        m.hot_capture = -1;
+        apply(host, m);
+    } else if (!host.capturing()) {
+        m.hot_capture = -1;   // Escape
+        notify(m, "Cancelled.");
+    }
+}
+
+void shortcuts_section(UiHost& host, Menu& m) {
+    poll_hot_capture(host, m);
+    play::HotkeySettings& h = m.edit.hotkeys;
+    section("Shortcuts and back buttons");
+    ImGui::TextWrapped("%s", tr("PC functions on a key or a controller button of their own, beyond the Switch buttons. Nothing is bound until you "
+                                "pick something. ROG Ally / Ally X back buttons (M1, M2): Windows hands them to games only as what Armoury Crate "
+                                "maps them to. In Armoury Crate SE, Control Mode, Configure, map M1 and M2 to keyboard keys (F9 and F10, for example) "
+                                "and untick Set as Secondary Function; then press Set key here and press the back button."));
+    int npad = 0;
+    const play::HotPadButton* pads = play::hot_pad_buttons(&npad);
+    std::vector<const char*> pad_names{"None"};
+    for (int i = 0; i < npad; ++i) pad_names.push_back(pads[i].label);
+    if (begin_rows("hot")) {
+        for (int i = 0; i < play::kHotCount; ++i) {
+            const play::Hot hk = static_cast<play::Hot>(i);
+            ImGui::PushID(i);
+            row(m, play::hot_label(hk), When::Live,
+                hk == play::Hot::FastForwardHold   ? "The game runs faster while this is held (speed below). With vsync on, the picture may tear while it runs."
+                : hk == play::Hot::FastForwardToggle ? "Each press turns fast forward on or off (speed below)."
+                : hk == play::Hot::Menu              ? "Opens or closes this menu, like F1 or Minus and Plus."
+                : hk == play::Hot::FpsCounter        ? "Shows or hides the frame rate counter."
+                                                     : "Saves the next frame as a PNG in the screenshots folder next to controls.ini.");
+            const std::string key = h.key[i].kind == play::InKind::Key ? play::input_name(h.key[i]) : std::string();
+            std::string label = m.hot_capture == i ? std::string(tr("Press a key... (Escape cancels)"))
+                                                   : (key.empty() ? std::string(tr("Set key")) : std::string(tr("Key: ")) + key);
+            label += "##key";
+            if (ImGui::Button(label.c_str())) {
+                if (m.hot_capture >= 0 && host.capturing()) host.cancel_capture();
+                m.hot_capture = i;
+                host.begin_capture();
+            }
+            after_item(m);
+            if (!key.empty()) {
+                ImGui::SameLine();
+                if (button(m, "Clear##clr")) {
+                    h.key[i] = play::InputId{};
+                    apply(host, m);
+                }
+            }
+            row(m, "    on the controller", When::Live,
+                "A controller button for the same function; it no longer reaches the game. Back paddles reach the game only on pads whose paddles "
+                "Windows shows (Xbox Elite, DualSense Edge, Steam Controller); the Ally's M1 / M2 go through a key (above).");
+            int sel = 0;
+            for (int b = 0; b < npad; ++b)
+                if (pads[b].sdl == h.pad[i]) sel = b + 1;
+            if (combo(m, "##pad", &sel, pad_names.data(), static_cast<int>(pad_names.size()))) {
+                h.pad[i] = sel == 0 ? play::kHotPadNone : pads[sel - 1].sdl;
+                for (int o = 0; o < play::kHotCount; ++o)   // one button, one shortcut
+                    if (o != i && h.pad[i] != play::kHotPadNone && h.pad[o] == h.pad[i]) h.pad[o] = play::kHotPadNone;
+                apply(host, m);
+            }
+            ImGui::PopID();
+        }
+        row(m, "Fast forward speed", When::Live, "How many times the game's own speed. As fast as the PC goes has no limit (the GPU decides).");
+        int sp = -1;
+        for (int i = 0; i < kFfSpeedCount; ++i)
+            if (kFfSpeedVals[i] == h.ff_speed) sp = i;
+        if (combo(m, "##ffs", &sp, kFfSpeedNames, kFfSpeedCount, "Custom (set in controls.ini)")) {
+            h.ff_speed = kFfSpeedVals[sp];
+            apply(host, m);
+        }
+        row(m, "Fast forward now", When::Info, nullptr);
+        ImGui::AlignTextToFramePadding();
+        const double speed = frame_limiter_speed();
+        if (speed == 1.0) ImGui::TextDisabled("%s", tr("off"));
+        else if (speed == 0.0) ImGui::TextColored(kGreen, "%s", tr("on, unlimited"));
+        else ImGui::TextColored(kGreen, tr("on, %.0fx"), speed);
+        end_rows();
+    }
+    ImGui::TextDisabled("%s", tr("Save states: not available. The game runs as native code, so its state cannot be frozen and restored the way an "
+                                 "emulator does it; use the game's own saves."));
+}
+
 void controls_page(UiHost& host, Menu& m, const play::LiveStatus& live) {
     play::PadSettings& p = m.edit.pad;
     section("Controller");
@@ -1444,6 +1558,7 @@ void controls_page(UiHost& host, Menu& m, const play::LiveStatus& live) {
     if (live.pads == 0) ImGui::TextDisabled("%s", tr("No controller connected."));
     else ImGui::TextDisabled(tr("%d connected: %s (rumble %s)"), live.pads, live.pad_name.c_str(), live.pad_rumble ? "yes" : "no");
     haptic_group(host, m);
+    shortcuts_section(host, m);
     mouse_section(host, m);
 
     section("Button mapping");
@@ -1982,6 +2097,10 @@ void settings_menu(play::UiHost& host, gfx::Overlay& ov) {
     if (opened) {   // the gamepad cursor starts on the first row of the page shown, so A and the d-pad work at once
         m.focus_first = true;
         m.focus_tab = m.tab;
+    }
+    if (m.hot_capture >= 0 && (opened || m.tab != kTabControls)) {   // a shortcut's key capture ends with its page or the menu
+        if (host.capturing()) host.cancel_capture();
+        m.hot_capture = -1;
     }
     if (!ImGui::IsAnyItemActive()) m.edit = host.settings();   // the working copy follows the game (the counter hotkey, Alt+Enter)
     const play::LiveStatus live = host.status();
