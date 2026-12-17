@@ -9,9 +9,11 @@ recruitment patch is built on your PC from your own game file.
 Install
 -------
 1. Extract this zip into the folder that has Crest-launcher.exe, so the mods land in its
-   mods\ folder (Play > Open mods folder).
+   mods\ folder (Play > Open mods folder; if you set another game folder, use that one).
 2. Recruitment -80%: open mods\scout_requirements_80 and double-click make_ips.cmd once
-   (or drag your romfs\GameData\Reliance.bin onto it). It writes the patch next to itself.
+   (or drag your romfs\GameData\Reliance.bin onto it). It finds the file the game reads
+   (Crest.ini, [fs] romfs) and writes the patch next to itself.
+   Linux / Steam Deck: tools/python/bin/python3 mods/scout_requirements_80/build_patch.py
 3. Press Set up in the launcher (the two code patches are applied when the game is built).
 4. Turn any mod on or off on the launcher's Mods page (Switches tab) or in the game's
    DLC / Mods menu.
@@ -39,9 +41,11 @@ propias, y el parche de reclutamiento se genera en tu PC a partir de tu propio a
 Instalacion
 -----------
 1. Extrae este zip en la carpeta donde esta Crest-launcher.exe, para que los mods queden en
-   su carpeta mods\ (Play > Open mods folder).
+   su carpeta mods\ (Play > Open mods folder; si elegiste otra carpeta de juego, usa esa).
 2. Reclutamiento -80%: abre mods\scout_requirements_80 y haz doble clic en make_ips.cmd una
-   vez (o arrastra tu romfs\GameData\Reliance.bin encima). Crea el parche ahi mismo.
+   vez (o arrastra tu romfs\GameData\Reliance.bin encima). Busca el archivo que lee el
+   juego (Crest.ini, [fs] romfs) y crea el parche ahi mismo.
+   Linux / Steam Deck: tools/python/bin/python3 mods/scout_requirements_80/build_patch.py
 3. Pulsa Set up en el launcher (los dos parches de codigo se aplican al construir el juego).
 4. Activa o desactiva cada mod en la pagina Mods del launcher (pestana Switches) o en el
    menu DLC / Mods del juego.

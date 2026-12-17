@@ -11,6 +11,8 @@ set -euo pipefail
 ver="${1:?usage: make_mods_package.sh <version> [output folder]}"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 out="${2:-$repo/work/mods-package}"
+mkdir -p "$out"
+out="$(cd "$out" && pwd)"   # absolute: the zip is written from inside the stage folder
 stage="$out/stage"
 rm -rf "$stage"
 mkdir -p "$stage/mods"
@@ -40,14 +42,15 @@ modjson gift-info "Gift info" interface "Favourite gifts and support gain for th
 s="$stage/mods/scout_requirements_80"
 mkdir -p "$s"
 cp "$repo/patches/scout_requirements_80/make_ips.py" "$repo/patches/scout_requirements_80/README.md" "$s/"
-cp "$repo/tools/release/mods-package/make_ips.cmd" "$s/"
+cp "$repo/tools/release/mods-package/make_ips.cmd" "$repo/tools/release/mods-package/build_patch.py" "$s/"
 modjson scout_requirements_80 "Recruitment requirements -80%" gameplay "Support, fame, gold and item requirements cut by 80%. Run make_ips.cmd once to build it from your own game file."
 
-cp "$repo/tools/release/mods-package/README.txt" "$stage/README.txt"
-cp "$repo/LICENSE" "$stage/LICENSE.txt"
+# own names, so extracting next to Crest-launcher.exe doesn't replace the game package's README.txt
+cp "$repo/tools/release/mods-package/README.txt" "$stage/EshmelWeave-mods-README.txt"
+cp "$repo/LICENSE" "$stage/EshmelWeave-mods-LICENSE.txt"
 
 # CRLF for the files players open in Notepad or run in cmd
-for f in "$stage/README.txt" "$s/make_ips.cmd"; do sed -i 's/\r\?$/\r/' "$f"; done
+for f in "$stage/EshmelWeave-mods-README.txt" "$s/make_ips.cmd"; do sed -i 's/\r\?$/\r/' "$f"; done
 
 zipf="$out/EshmelWeave-mods-$ver.zip"
 rm -f "$zipf"

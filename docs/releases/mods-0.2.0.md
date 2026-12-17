@@ -14,7 +14,8 @@ recruitment patch is built on your PC from your own game file.
 ## Install
 1. Extract the zip into the folder with `Crest-launcher.exe`, so the mods land in its `mods\` folder.
 2. For the recruitment mod, double-click `mods\scout_requirements_80\make_ips.cmd` once (or drag your `romfs\GameData\Reliance.bin`
-   onto it). It writes `romfs_ext\GameData\Reliance.bin.ips` next to itself from your own file.
+   onto it). It reads the file the game uses (`[fs] romfs` in Crest.ini) and writes `romfs_ext\GameData\Reliance.bin.ips` next to
+   itself. On Linux or the Steam Deck: `tools/python/bin/python3 mods/scout_requirements_80/build_patch.py`.
 3. Press Set up in the launcher.
 4. Switch mods on or off on the launcher's Mods page or in the game's DLC / Mods menu.
 

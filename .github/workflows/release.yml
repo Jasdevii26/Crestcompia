@@ -137,7 +137,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p work/pgo
-          tag=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
+          # game releases only (v*): the mods releases (mods-v*) carry no profile
+          tag=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 50 --json tagName --jq '[.[].tagName | select(startswith("v"))][0] // empty')
           if [ -n "$tag" ] && gh release download "$tag" -R "$GITHUB_REPOSITORY" -p rt.profdata -p rt.profdata.stamp.txt -D work/pgo 2>/dev/null \
              && [ -f work/pgo/rt.profdata ]; then
             echo "runtime profile from $tag"

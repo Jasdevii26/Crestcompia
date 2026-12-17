@@ -935,7 +935,11 @@ Start here before searching the tree. The lifted game code is not in the repo an
 
 ## tools/release
 
-- `make_mods_package.sh` (56)
+- `make_mods_package.sh` (59)
+
+## tools/release/mods-package
+
+- `build_patch.py` (52)
 
 ## tools/shaders
 

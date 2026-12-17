@@ -22,7 +22,8 @@ No game data is kept in this repo, so build the patch from your own file (Python
 python make_ips.py <crest>\game\nup_dump\base\romfs\GameData\Reliance.bin
 ```
 
-Use the RomFS folder your game reads (`[fs] romfs` in `Crest.ini`; the launcher sets `nup_dump/base/romfs`). The script
+Use the RomFS folder your game reads (`[fs] romfs` in `Crest.ini`; for a `.nup` with the update that is
+`nup_dump/updates/131072/romfs`). The mods package's `build_patch.py` (`make_ips.cmd`) finds it by itself. The script
 checks the table's layout and its row count for update 131072, and writes `romfs_ext\GameData\Reliance.bin.ips` next to
 itself. `--percent N` cuts by another amount.
 
