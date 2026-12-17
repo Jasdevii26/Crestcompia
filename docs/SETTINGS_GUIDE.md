@@ -355,6 +355,7 @@ when `Crest.ini` doesn't set the same key.
 | `[fefw] pager_dpad` | `small` | A D-pad for the tutorial's page-turn glyphs with a PlayStation or Xbox pad | Taste |
 | `[fefw] mouse_switch_now` | `1` | The game's mouse controls switch on and off at once | Leave it |
 | `[fps] show` | `0` | Frame rate counter (F2) | You want it on at start |
+| `[hotkeys] fast_forward_hold` / `fast_forward_toggle` (and `menu`, `fps_counter`, `screenshot`) | `none` | PC shortcuts on a key or a controller button (`..._pad`): fast forward, the F1 menu, the counter, a screenshot. F1 > Controls > Shortcuts and back buttons sets them. ROG Ally back buttons: map M1 / M2 to keys in Armoury Crate first. `fast_forward_speed` (default `3`, `0` = no limit). Details: `runtime/docs/config/controls-ini.md` | You want fast forward, or something on your back buttons |
 | `[audio] volume` | `1.0` | Master volume, up to `2.0` (200 %) | Taste |
 | `[audio] channels` | `2` | `6` for 5.1 speakers | You have 5.1 |
 | `[audio] spatial` | `false` | `true` plays through Windows spatial audio (Windows Sonic / Dolby Atmos for Headphones, turned on in Windows' sound settings); use with `[audio] channels = 6` for surround on headphones | You use headphones with Windows Sonic or Atmos |

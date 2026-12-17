@@ -146,7 +146,11 @@ void hook_step_choice(::Ctx* c, uint64_t, void*) {
     if (!rd(s.base + kTimeManager, &tm) || c->x[19] != tm) return;
     if (!rd(s.base + kGraphics, &gfx) || !rd(gfx + kTargetFps, &target) || target <= 0) return;
     const float period = 60.0f / static_cast<float>(target), e = c->v[0].f[0], chosen = c->v[1].f[0];
-    if (s.smooth.load(std::memory_order_relaxed)) {
+    // Fast forward ([hotkeys], frame_limiter_speed() != 1): the game's own rule, a whole step for every frame that comes on time, so k times the
+    // frames run the game k times as fast; smooth_step would pull the step back to real time.
+    const bool fast_forward = frame_limiter_speed() != 1.0;
+    if (fast_forward) s.step_debt = 0.0f;
+    if (s.smooth.load(std::memory_order_relaxed) && !fast_forward) {
         if (!(e > 0.0f) || e > 8.0f * period) {
             s.step_debt = 0.0f;
         } else {
