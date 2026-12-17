@@ -31,9 +31,12 @@ pub fn game_ini(dir: &Path) -> PathBuf {
                 if missing(&from) {
                     continue;
                 }
-                // an old file that is there but cannot be read now (an antivirus, a cloud file not downloaded) is tried again next time,
-                // never passed over for an older one
-                let Ok(text) = fs::read_to_string(&from) else { break };
+                // an old Crest.ini that is there but cannot be read now (an antivirus, a cloud file not downloaded) stays the settings
+                // file until it can be moved: never passed over for an older one, and never replaced by a fresh EshmelWeave.ini
+                let Ok(bytes) = fs::read(&from) else {
+                    return if old == CREST_GAME_INI { from } else { new };
+                };
+                let text = String::from_utf8_lossy(&bytes).into_owned();
                 let text = text.replace("fefw.log", "EshmelWeave.log").replace("Crest.log", "EshmelWeave.log");
                 // written whole under another name, then linked to the new name only if nothing made it meanwhile (the game may migrate
                 // at the same time): a half-written settings file never takes the new name
@@ -43,6 +46,8 @@ pub fn game_ini(dir: &Path) -> PathBuf {
                 let _ = fs::remove_file(&tmp);
                 if placed && old == CREST_GAME_INI {
                     let _ = fs::remove_file(&from);
+                } else if !placed && old == CREST_GAME_INI && missing(&new) {
+                    return from;   // could not write the new file (a full disk, a read-only folder): keep using Crest.ini for now
                 }
                 break;
             }

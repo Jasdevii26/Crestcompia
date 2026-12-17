@@ -99,13 +99,16 @@ fn same_device(l: &Lock, me: &Me) -> bool {
 /// The lock another PC holds on the save folder at `at`, or None (no file, this PC's own, unreadable, or not renewed for STALE).
 pub fn holder(root: &Path, me: &Me, at: u64) -> Option<Lock> {
     // a PC still on a launcher from before the rename marks the folder with crest-in-use.json: that counts too
-    let l: Lock = [FILE, LEGACY_FILE].iter().find_map(|f| serde_json::from_slice::<Lock>(&fs::read(root.join(f)).ok()?).ok())?;
-    if same_device(&l, me) {
-        return None;
-    }
-    // a time ahead of ours (the other PC's clock is fast) counts as fresh up to STALE ahead; further ahead it is a wrong clock
-    let fresh = if l.beat_at > at { l.beat_at - at < STALE } else { at - l.beat_at < STALE };
-    fresh.then_some(l)
+    // (each file on its own: this PC's own or a stale one in the first never hides a fresh one in the other)
+    [FILE, LEGACY_FILE].iter().find_map(|f| {
+        let l: Lock = serde_json::from_slice(&fs::read(root.join(f)).ok()?).ok()?;
+        if same_device(&l, me) {
+            return None;
+        }
+        // a time ahead of ours (the other PC's clock is fast) counts as fresh up to STALE ahead; further ahead it is a wrong clock
+        let fresh = if l.beat_at > at { l.beat_at - at < STALE } else { at - l.beat_at < STALE };
+        fresh.then_some(l)
+    })
 }
 
 /// Err with the reason when another PC is playing on these saves.

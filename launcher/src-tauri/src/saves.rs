@@ -94,16 +94,22 @@ pub fn game_running_anywhere() -> bool {
     {
         use std::os::windows::process::CommandExt;
         let out = std::process::Command::new("tasklist.exe")
-            .args(["/NH", "/FO", "CSV", "/FI", "IMAGENAME eq EshmelWeave.exe"])
+            .args(["/NH", "/FO", "CSV"])
             .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
             .output();
-        return out.map(|o| String::from_utf8_lossy(&o.stdout).to_ascii_lowercase().contains("\"eshmelweave.exe\"")).unwrap_or(false);
+        // Crest.exe: the game's name before the fork was renamed Eshmel Weave (an old build started from an old shortcut)
+        return out
+            .map(|o| {
+                let s = String::from_utf8_lossy(&o.stdout).to_ascii_lowercase();
+                s.contains("\"eshmelweave.exe\"") || s.contains("\"crest.exe\"")
+            })
+            .unwrap_or(false);
     }
     #[cfg(not(windows))]
     {
         // EshmelWeave.exe under Proton or Wine, or the native Crest (exact process name, so EshmelWeave-launcher is not counted)
         let found = |args: &[&str]| std::process::Command::new("pgrep").args(args).output().map(|o| o.status.success()).unwrap_or(false);
-        found(&["-f", "EshmelWeave.exe"]) || found(&["-x", "EshmelWeave"])
+        found(&["-f", "EshmelWeave.exe"]) || found(&["-x", "EshmelWeave"]) || found(&["-f", "Crest.exe"]) || found(&["-x", "Crest"])
     }
 }
 

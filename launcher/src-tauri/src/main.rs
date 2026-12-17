@@ -1338,7 +1338,11 @@ fn main() {
                 }
                 // the launcher was Crest-launcher before the fork was renamed Eshmel Weave: one left in the package folder (a new package
                 // unpacked over an old one) would start with its own settings file name and ask for Set up every time
-                let ours = std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()));
+                // (an AppImage runs from its mount: its own file is $APPIMAGE)
+                let ours = std::env::var_os("APPIMAGE")
+                    .map(PathBuf::from)
+                    .or_else(|| std::env::current_exe().ok())
+                    .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()));
                 for old in ["Crest-launcher.exe", "Crest-launcher.AppImage"] {
                     if ours.as_deref() != Some(&old.to_ascii_lowercase()) {
                         let _ = std::fs::remove_file(exe_dir().join(old));
