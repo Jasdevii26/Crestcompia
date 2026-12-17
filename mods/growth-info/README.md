@@ -56,8 +56,9 @@ character window (the card works without it). Code mods must be allowed
 (`[fs] dll_mods`, on by default).
 
 Names and the mod's own text follow the game's language (English for an English game, Spanish for a Spanish one; other languages
-get the game's names with English text). That needs a Crest with the `crest.system` interface (Eshmel Weave 0.2.0); on an older one
-the mod uses English. To choose another, put a `growth_info.ini` in `mods/growth-info/` with, for example, `lang = USes`. The panel writes the same file when you switch the card or the colours off (`card = 0`, `colors = 0`).
+get English text and, where the mod knows the game's folder for them, the game's names). That needs a Crest with the `crest.system` interface (Eshmel Weave 0.2.0); on an older one
+the mod uses English. To choose another, put a `growth_info.ini` in `mods/growth-info/` with, for example, `language = USes` (the
+folder under `Msg/`; a `lang` line from an earlier version is ignored). The panel writes the same file when you switch the card or the colours off (`card = 0`, `colors = 0`).
 
 ## How it follows the class screens
 

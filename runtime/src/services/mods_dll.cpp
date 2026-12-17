@@ -822,7 +822,7 @@ void register_interfaces() {
     // crest.hud (version 1): an info card on screen (services/mod_hud.cpp)
     static const bool added_hud = nxrt::nxmod::interfaces().add(NXMOD_HUD_INTERFACE, 1, hud_api());
     // crest.system (version 1): the game's language, so a mod's text and the game text it reads follow the game
-    static const NxModSystemApi kSystem = {sizeof(NxModSystemApi), 1, [] { return nxrt::services::language_code(nxrt::services::profile().language); }};
+    static const NxModSystemApi kSystem = {sizeof(NxModSystemApi), 1, []() noexcept { return nxrt::services::language_code(nxrt::services::profile().language); }};
     static const bool added_system = nxrt::nxmod::interfaces().add(NXMOD_SYSTEM_INTERFACE, 1, &kSystem);
     (void)added_system;
     (void)added;

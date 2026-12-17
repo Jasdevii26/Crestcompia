@@ -28,7 +28,7 @@
  * the stat value's text, as the game does for a raised or lowered value. Besides those slots and colours the mod never writes
  * game memory.
  *
- * Settings, in growth_info.ini in the mod's folder (beside exefs/), also written by the panel: `lang = USes` (optional: the folder
+ * Settings, in growth_info.ini in the mod's folder (beside exefs/), also written by the panel: `language = USes` (optional: the folder
  * under Msg/ the names come from; without it the game's language, crest.system), `card = 1|0`, `colors = 1|0`.
  *
  * Build: build.sh (MinGW-w64 on Linux) or build.cmd (clang on Windows). The DLL needs only the system's msvcrt.dll.
@@ -61,7 +61,7 @@ static void logf_(int level, const char* fmt, ...) {
 }
 
 /* The game's language: names come from Msg/<g_lang> and the mod's own text is Spanish for a Spanish game, else English. g_lang
- * follows the game (crest.system, docs/MOD_INTERFACES.md) unless the ini names one (`lang = USes`); on a Crest without crest.system
+ * follows the game (crest.system, docs/MOD_INTERFACES.md) unless the ini names one (`language = USes`); on a Crest without crest.system
  * it is English. */
 static char g_lang[16] = "USen";
 static int g_lang_from_ini;
@@ -88,7 +88,7 @@ static void pick_language(const NxModApi* api) {
         snprintf(g_lang, sizeof g_lang, "%s", msg_folder(code));
     }
     g_es = (g_lang[2] == 'e' || g_lang[2] == 'E') && (g_lang[3] == 's' || g_lang[3] == 'S');
-    logf_(2, "game text from Msg/%s (%s)", g_lang, g_lang_from_ini ? "lang in the ini" : code ? code : "no crest.system: English");
+    logf_(2, "game text from Msg/%s (%s)", g_lang, g_lang_from_ini ? "language in the ini" : code ? code : "no crest.system: English");
 }
 
 /* ---------------------------------------------------------------- the build's places (offsets from main's base) */
@@ -589,7 +589,7 @@ static void save_settings(void) {
     char path[600], text[96];
     snprintf(path, sizeof path, "%s/growth_info.ini", g_dir);
     /* lang only when the player set it: otherwise the mod keeps following the game */
-    const int n = snprintf(text, sizeof text, "%s%s%scard = %d\ncolors = %d\n", g_lang_from_ini ? "lang = " : "", g_lang_from_ini ? g_lang : "",
+    const int n = snprintf(text, sizeof text, "%s%s%scard = %d\ncolors = %d\n", g_lang_from_ini ? "language = " : "", g_lang_from_ini ? g_lang : "",
                            g_lang_from_ini ? "\n" : "", g_card, g_colors);
     if (!g_api->write_file(path, text, (uint64_t)n)) logf_(1, "could not write %s", path);
     __atomic_store_n(&g_settings_changed, 1, __ATOMIC_RELAXED);
@@ -605,7 +605,8 @@ static void read_settings(const char* mod_dir) {
     for (char* line = strtok(buf, "\r\n"); line; line = strtok(NULL, "\r\n")) {
         char key[32], val[16];
         if (sscanf(line, " %31[a-z_] = %15[A-Za-z0-9-]", key, val) != 2) continue;
-        if (!strcmp(key, "lang")) snprintf(g_lang, sizeof g_lang, "%s", val), g_lang_from_ini = 1;
+        /* `language`: the player's choice. The old `lang` key is ignored: earlier versions wrote lang = USes on every save */
+        if (!strcmp(key, "language")) snprintf(g_lang, sizeof g_lang, "%s", val), g_lang_from_ini = 1;
         if (!strcmp(key, "card")) g_card = atoi(val) != 0;
         if (!strcmp(key, "colors")) g_colors = atoi(val) != 0;
     }
