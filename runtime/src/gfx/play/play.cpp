@@ -682,7 +682,7 @@ bool hotkey_event(const input::Event& e) {
     for (int i = 0; i < kHotCount; ++i) {
         const InputId& k = st.settings.hotkeys.key[i];
         if (k.kind != InKind::Key || k.code != e.u.key.scancode) continue;
-        if (typing && (down || !st.hot_key_held[i])) continue;
+        if (typing && !st.hot_key_held[i]) continue;   // a held shortcut's repeats and release stay its own
         mine = true;
         if (repeat || st.hot_key_held[i] == down) continue;
         st.hot_key_held[i] = down;

@@ -399,8 +399,11 @@ fn may_replace() -> Result<Replacing, String> {
 /// Shared saves (`lock` = this PC, see main.rs saves_lock_me): Err while another PC plays on the save folder, because a replace moves
 /// the whole folder aside, that PC's in-use file and saves with it, and the cloud folder would carry the old saves to it.
 fn not_in_use_elsewhere(root: &Path, lock: Option<&crate::save_lock::Me>) -> Result<(), String> {
-    match lock {
-        Some(me) => crate::save_lock::check(root, me),
+    match lock.and_then(|me| crate::save_lock::holder(root, me, now())) {
+        Some(l) => Err(format!(
+            "The saves are in use on {} right now. Close the game there and let the cloud folder finish syncing, then try again.",
+            l.device
+        )),
         None => Ok(()),
     }
 }
