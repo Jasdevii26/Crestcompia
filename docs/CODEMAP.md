@@ -10,14 +10,14 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `fefw_cpu.h` (118) The CPU features the game needs, checked before any game code runs (fefw_main.cpp check_cpu_or_exit, first thing).
 - `fefw_fma.c` (247) fma and fmaf for the compatible build of fefw.exe (processors without FMA3: tools/build/fefw_build.py, variant "compat").
 - `fefw_hle.cpp` (2049) Native routines that the lifted game code calls in place of a lifted guest function (GameConfig.inline_replace bodies;
-- `fefw_main.cpp` (903) EshmelWeave.exe: Fire Emblem: Fortune's Weave (Switch 2, 04007EF01F8AE000, update 131072) as a native Windows process.
+- `fefw_main.cpp` (915) EshmelWeave.exe: Fire Emblem: Fortune's Weave (Switch 2, 04007EF01F8AE000, update 131072) as a native Windows process.
 - `fefw_pgo_posix.cpp` (19) Linked into the instrumented Linux player.
 - `fefw_rt_api.h` (36) The one call between fefw.exe (linked on the player's PC: the lifted game libraries + fefw_stub.cpp) and fefw_rt.dll (the runtime, shipped prebuilt with no game code).
 - `fefw_stub.cpp` (42) fefw.exe of the release package: built on the player's PC (tools/build/fefw_build.py, bundled Zig) from this file and the six libraries lifted out of their own dump.
 
 ## game-build/release
 
-- `fefw_build.py` (2706) First-run game build of the release package: turns the player's own dump into EshmelWeave.exe or Crest on their PC.
+- `fefw_build.py` (2709) First-run game build of the release package: turns the player's own dump into EshmelWeave.exe (or the native EshmelWeave) on their PC.
 - `object_cache_test.py` (84) Ported from fefw-recomp #208 (metrist38).
 
 ## game-build/release/tests
@@ -69,7 +69,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `host_settings.rs` (36) `EshmelWeave-launcher.exe --describe-settings`: prints the settings of EshmelWeave.ini and controls.ini a launcher that hosts Crest can offer, as one JSON document (the format i...
 - `ini.rs` (281) A careful line editor for the runtime's ini files (EshmelWeave.ini, controls.ini).
 - `locale.rs` (112) Language packs: plain data files next to the launcher, `<launcher folder>/locales/<code>.json`.
-- `main.rs` (1455) Launcher for the fefw recomp (EshmelWeave.exe).
+- `main.rs` (1463) Launcher for the fefw recomp (EshmelWeave.exe).
 - `mod_browse.rs` (872) The Mods page's Browse tab: mods from GameBanana's public apiv11 for Fire Emblem: Fortune's Weave (game 26274), and optionally a curated JSON list (the launcher's `mods_registry...
 - `mod_install.rs` (1681) Installing a mod from an archive (.zip, .7z) or a folder into mods/, for the Mods page.
 - `mods.rs` (1036) The launcher's Mods page: the installed mods as the game finds them, their parts, their RomFS clashes, and the changes a player makes to them (switch a part on or off, change wh...
@@ -79,14 +79,14 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `play.rs` (567) Starts the game in the run folder, watches it, and reports how it ended.
 - `prepare.rs` (454) `EshmelWeave-launcher.exe --prepare --game <dump folder or .nup> [--json] [--jobs N]`: Set up without a window, for a launcher that hosts Crest (the Dittobyte launcher, RecompLa...
 - `profiles.rs` (369) Settings profiles for the Mods page's Switches tab: a named set of existing EshmelWeave.ini keys (profiles.json next to Cargo.toml, built in) that a player switches on and off a...
-- `save_lock.rs` (289) Shared saves: a save folder ([fs] save_dir) that a cloud folder (Google Drive, OneDrive, Dropbox, Syncthing ...) keeps the same on several PCs.
+- `save_lock.rs` (292) Shared saves: a save folder ([fs] save_dir) that a cloud folder (Google Drive, OneDrive, Dropbox, Syncthing ...) keeps the same on several PCs.
 - `saves.rs` (653) Save backups: copies of the game's save folder in `save-backups/` of the run folder, made by the launcher before Play when something changed (the first Play, a new launcher vers...
-- `settings.rs` (513) Reads and edits the runtime's ini files in the run folder: EshmelWeave.ini (every key: runtime/docs/CONFIG.md) and controls.ini (the play-mode file the game writes on its first ...
+- `settings.rs` (528) Reads and edits the runtime's ini files in the run folder: EshmelWeave.ini (every key: runtime/docs/CONFIG.md) and controls.ini (the play-mode file the game writes on its first ...
 - `setup.rs` (1503) First-run setup from a source checkout. The repository ships no game code: every step runs one of the repository's own scripts on the player's PC, against the player's own dump,...
 - `status.rs` (174) `EshmelWeave-launcher.exe --status --game <dump folder or .nup>`: whether the game in the folder is set up and current for this release, and where its files are, for a launcher ...
 - `std_handles.rs` (53) The standard handles of the launcher's window-less modes (cli.rs).
-- `steam.rs` (574) Linux: adds the selected game to Steam (userdata/<account>/config/shortcuts.vdf) for Big Picture and the Steam Deck's Game Mode.
-- `update.rs` (793) Updates of the release package from inside the launcher: asks GitHub for the latest release, downloads its package for this platform (the -win64.zip, or the -linux-x64.tar.gz) w...
+- `steam.rs` (580) Linux: adds the selected game to Steam (userdata/<account>/config/shortcuts.vdf) for Big Picture and the Steam Deck's Game Mode.
+- `update.rs` (792) Updates of the release package from inside the launcher: asks GitHub for the latest release, downloads its package for this platform (the -win64.zip, or the -linux-x64.tar.gz) w...
 
 ## launcher/src/locales
 
@@ -1174,10 +1174,10 @@ Start here before searching the tree. The lifted game code is not in the repo an
 
 - `__init__.py` (2) The test runner's parts (docs/TESTING.md).
 - `abstats.py` (265) A against B from run records: per-scene medians and ranges, the merge rule's verdict (CLAUDE.md section 1), and early stopping.
-- `builds.py` (77) A cache of built game folders by commit, so an A/B of two builds never rebuilds the release or run folder (Kai, Dec 2).
+- `builds.py` (79) A cache of built game folders by commit, so an A/B of two builds never rebuilds the release or run folder (Kai, Dec 2).
 - `checks.py` (411) The checks a case can ask for (its "expect" block, docs/TESTING.md).
 - `history.py` (83) work/tests/history.jsonl: one line per case run, so a run can be read against the last good run of the same case on the same PC.
-- `launch.py` (221) Starts the game for one run and waits for it, with everything a run needs set through the environment.
+- `launch.py` (226) Starts the game for one run and waits for it, with everything a run needs set through the environment.
 - `machine.py` (82) The PC's own settings for test runs: work/tests/machine.json (not in the repo;
 - `preflight.py` (95) The check before each run: refuse to start a run whose numbers would be doubtful, instead of finding out hours later.
 - `queue.py` (67) An overnight queue: work/tests/queue/*.json, run in name order, each moved to done/ (or failed/) with its report's folder noted.
