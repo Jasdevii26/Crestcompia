@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `Crest-launcher.exe --describe-settings`: prints the settings of Crest.ini and controls.ini a launcher that hosts Crest can offer,
+//! `EshmelWeave-launcher.exe --describe-settings`: prints the settings of EshmelWeave.ini and controls.ini a launcher that hosts Crest can offer,
 //! as one JSON document (the format is in docs/HOSTING.md). It is host-settings.json, made by launcher/scripts/gen-host-settings.mjs
 //! from the Settings page's own schema (src/settings-schema.js) on every `npm run build`, and built into this exe, so the
 //! description always matches the release it ships in.

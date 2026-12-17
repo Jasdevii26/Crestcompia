@@ -40,6 +40,8 @@ pub struct ModEntry {
     pub version: Option<String>,
     pub author: Option<String>,
     pub description: Option<String>,
+    /// The group the launcher's Switches tab shows it in: `gameplay`, `interface` or `performance` (category_of).
+    pub category: String,
     /// thumb.png / thumb.jpg / thumb.webp next to romfs/, as a data: URL (at most 2 MiB).
     pub thumb: Option<String>,
     pub top_level: bool,
@@ -90,13 +92,13 @@ pub struct Snapshot {
     pub exefs_order: String,
     /// Folders left over from a reorder that did not finish, given their names back when the page was read.
     pub recovered: u32,
-    /// What became of the code mods the last time the game ran (Crest_mods.json), if it ran with any.
+    /// What became of the code mods the last time the game ran (EshmelWeave_mods.json), if it ran with any.
     pub last_run: Option<LastRun>,
 }
 
-/// The runtime's Crest_mods.json (runtime/src/services/mods_dll.cpp write_status, `[fs] mod_status`): what became of each
-/// code mod DLL the last time the game started, written next to Crest.exe.
-pub const STATUS_FILE: &str = "Crest_mods.json";
+/// The runtime's EshmelWeave_mods.json (runtime/src/services/mods_dll.cpp write_status, `[fs] mod_status`): what became of each
+/// code mod DLL the last time the game started, written next to EshmelWeave.exe.
+pub const STATUS_FILE: &str = "EshmelWeave_mods.json";
 
 #[derive(Serialize, serde::Deserialize, Clone, Default, Debug, PartialEq)]
 #[serde(default)]
@@ -139,7 +141,7 @@ pub struct LastRun {
     pub missing_sites: Vec<MissingSites>,
     /// When the file was written (seconds since 1970), from its modification time.
     pub at: u64,
-    /// Crest.exe was built again (Set up) after that run: its notes about hook sites may no longer hold.
+    /// EshmelWeave.exe was built again (Set up) after that run: its notes about hook sites may no longer hold.
     pub rebuilt: bool,
 }
 
@@ -174,8 +176,8 @@ pub fn last_run(game_dir: &Path) -> Option<LastRun> {
                 Some(md) => md.modified().map_or(true, |m| m > written),
             };
     }
-    // Crest.exe, or the native Crest on Linux
-    run.rebuilt = ["Crest.exe", "Crest"].iter().filter_map(|n| mtime(&game_dir.join(n))).any(|m| m > written);
+    // EshmelWeave.exe, or the native Crest on Linux
+    run.rebuilt = ["EshmelWeave.exe", "EshmelWeave"].iter().filter_map(|n| mtime(&game_dir.join(n))).any(|m| m > written);
     Some(run)
 }
 
@@ -200,6 +202,21 @@ struct Manifest {
     version: Option<String>,
     author: Option<String>,
     description: Option<String>,
+    /// Optional: `gameplay`, `interface` (also `ui`) or `performance` (also `graphics`). Anything else is guessed (category_of).
+    /// Read as any JSON value, so a category of the wrong type does not throw away the rest of mod.json.
+    category: Option<serde_json::Value>,
+}
+
+/// The Switches tab's group for a mod: mod.json "category" when it names one, else a guess from its parts: a mod that is only
+/// code mods (.dll, no patches, hooks or RomFS) is counted as `interface` (overlays and tools), anything else as `gameplay`.
+pub(crate) fn category_of(given: Option<&str>, has_romfs: bool, patches: u32, sites: u32, dlls: u32) -> String {
+    match given.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        Some("gameplay") => return "gameplay".into(),
+        Some("interface" | "ui") => return "interface".into(),
+        Some("performance" | "graphics") => return "performance".into(),
+        _ => {}
+    }
+    if dlls > 0 && patches == 0 && sites == 0 && !has_romfs { "interface".into() } else { "gameplay".into() }
 }
 
 fn leaf_off(folder: &str) -> bool {
@@ -221,7 +238,7 @@ pub fn strip_order_prefix(name: &str) -> &str {
     }
 }
 
-/// A value from the game's Crest.ini, read as the runtime reads it (src/diag/config.cpp: sections and keys ignore case, a
+/// A value from the game's EshmelWeave.ini, read as the runtime reads it (src/diag/config.cpp: sections and keys ignore case, a
 /// quoted value verbatim, `;`/`#` comments after whitespace). The environment (NXRT_<SECTION>_<KEY>) wins, as in the game.
 pub fn game_setting(game_dir: &Path, section: &str, key: &str) -> Option<String> {
     // an empty variable counts as not set, as in the game
@@ -230,7 +247,7 @@ pub fn game_setting(game_dir: &Path, section: &str, key: &str) -> Option<String>
             return Some(v.trim().to_string());
         }
     }
-    let text = fs::read(game_dir.join("Crest.ini")).ok()?;
+    let text = fs::read(crate::settings::game_ini(game_dir)).ok()?;
     let text = String::from_utf8_lossy(&text);
     let mut cur = String::new();
     let mut found = None;
@@ -545,6 +562,7 @@ pub fn list(game_dir: &Path) -> Snapshot {
             version: manifest.version.filter(|s| !s.trim().is_empty()),
             author: manifest.author.filter(|s| !s.trim().is_empty()),
             description: manifest.description.filter(|s| !s.trim().is_empty()),
+            category: category_of(manifest.category.as_ref().and_then(|v| v.as_str()), has_romfs, patches, sites, dlls),
             thumb: thumb_of(&f.dir),
             off_by_parent: f.off_by_name && !leaf_off(&f.folder),
             off_by_name: f.off_by_name,
@@ -740,6 +758,28 @@ fn name_in_title(name: &str) -> &str {
 mod tests {
     use super::*;
 
+    #[test]
+    fn category_from_mod_json_or_parts() {
+        assert_eq!(category_of(Some("Performance"), true, 0, 0, 0), "performance");
+        assert_eq!(category_of(Some(" ui "), true, 3, 0, 0), "interface");
+        assert_eq!(category_of(Some("graphics"), false, 0, 0, 1), "performance");
+        assert_eq!(category_of(Some("gameplay"), false, 0, 0, 1), "gameplay");
+        // no category, or one it does not know: guessed from the parts
+        assert_eq!(category_of(None, false, 0, 0, 1), "interface");
+        assert_eq!(category_of(Some("cheats"), false, 0, 0, 2), "interface");
+        assert_eq!(category_of(None, false, 1, 0, 1), "gameplay");
+        assert_eq!(category_of(None, true, 0, 0, 1), "gameplay");
+        assert_eq!(category_of(None, false, 0, 1, 1), "gameplay");
+        assert_eq!(category_of(None, false, 2, 0, 0), "gameplay");
+    }
+
+    #[test]
+    fn mod_json_with_an_odd_category_keeps_its_name() {
+        let m: Manifest = serde_json::from_str(r#"{"name": "Gift info", "category": ["ui"]}"#).unwrap();
+        assert_eq!(m.name.as_deref(), Some("Gift info"));
+        assert_eq!(m.category.as_ref().and_then(|v| v.as_str()), None);
+    }
+
     fn mk(root: &Path, rel: &str, files: &[&str]) {
         for f in files {
             let p = root.join("mods").join(rel).join(f);
@@ -850,7 +890,7 @@ mod tests {
     #[test]
     fn last_priority_ignores_case() {
         let g = tmp();
-        fs::write(g.join("Crest.ini"), "[FS]\nmod_priority = last ; as before 0.3.3\n").unwrap();
+        fs::write(g.join("EshmelWeave.ini"), "[FS]\nmod_priority = last ; as before 0.3.3\n").unwrap();
         mk(&g, "B", &["romfs/x.bin"]);
         mk(&g, "a", &["romfs/X.bin"]);
         let s = list(&g);
@@ -862,7 +902,7 @@ mod tests {
     #[test]
     fn exact_case_has_no_clash_between_cases() {
         let g = tmp();
-        fs::write(g.join("Crest.ini"), "[fs]\nmod_name_case = exact\n").unwrap();
+        fs::write(g.join("EshmelWeave.ini"), "[fs]\nmod_name_case = exact\n").unwrap();
         mk(&g, "A", &["romfs/x.bin"]);
         mk(&g, "B", &["romfs/X.bin"]);
         assert!(list(&g).clashes.is_empty());
@@ -989,7 +1029,7 @@ mod tests {
         // Set up built the game again after that run
         fs::write(g.join(STATUS_FILE), status(1)).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(1100));
-        fs::write(g.join("Crest.exe"), b"MZ").unwrap();
+        fs::write(g.join("EshmelWeave.exe"), b"MZ").unwrap();
         assert!(last_run(&g).unwrap().rebuilt);
         let _ = fs::remove_dir_all(&g);
     }

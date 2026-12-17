@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Hook sites of growth_info.dll (the colours in the character window); build.sh / build.cmd copy this file into exefs/.
+@nsobid DB93B0125F4850601D61C3EDDE012F8EB2ECFE77
+inline 0x71015b9e48      # basic-status update: before its row loop (x7 = unit)
+inline 0x71015b9e4c      # after its row loop
+inline 0x71015b9d2c      # row loop: right after a row was filled

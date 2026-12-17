@@ -1,6 +1,6 @@
 /*
  * Settings schema. Every key is described in runtime/docs/CONFIG.md.
- *   file: "game" (Crest.ini), "controls" (controls.ini, written by the game on its first start) or "config" (the launcher's own options);
+ *   file: "game" (EshmelWeave.ini), "controls" (controls.ini, written by the game on its first start) or "config" (the launcher's own options);
  *   a field may give its own `file`, which wins over its section's
  * Types: select, toggle, size, autonum, range (0 to `max`, default 1, shown as a percentage), path, text, number, language. A toggle with `on` / `off` writes those words
  * instead of 1 / 0 (`off`, 0, false or no read as off, anything else as on).
@@ -10,7 +10,7 @@
  * offers only NATIVE_UPSCALERS.
  *
  * Pure data, no DOM and no Tauri: the Settings page draws it, and scripts/gen-host-settings.mjs turns the game's sections into
- * src-tauri/host-settings.json, what `Crest-launcher.exe --describe-settings` prints for a launcher that hosts Crest (docs/HOSTING.md).
+ * src-tauri/host-settings.json, what `EshmelWeave-launcher.exe --describe-settings` prints for a launcher that hosts Crest (docs/HOSTING.md).
  */
 export const WINDOWS_PICTURE = new Set(['sr_tier', 'fsr_dll', 'dlss_dll', 'xess_dll', 'frame_gen']);
 export const NATIVE_UPSCALERS = ['taau', 'bilinear'];
@@ -79,7 +79,7 @@ export const SECTIONS = [
   },
   {
     // [tweaks] language of controls.ini (runtime/docs/CONFIG.md). The names are the ones the runtime reads (services/common.cpp); the list is
-    // the languages the game ships (games/Crest/Crest_data.cpp). A [system] language in Crest.ini wins over this.
+    // the languages the game ships (games/Crest/Crest_data.cpp). A [system] language in EshmelWeave.ini wins over this.
     title: 'settings.sec.language', tab: 'settings.tab.language', icon: 'languages', file: 'controls',
     fields: [
       { id: 'language', type: 'select', label: 'settings.gameLang.label', sec: 'tweaks', key: 'language', def: 'auto',
@@ -169,7 +169,9 @@ export const SECTIONS = [
       { id: 'minimize_on_play', type: 'toggle', label: 'settings.minimizeOnPlay.label', sec: '', key: 'minimize_on_play', def: '0' },
       // A copy of the saves in save-backups/ before Play when one is due (launcher/src-tauri/src/saves.rs). On unless unticked (launcher.json no_save_backups).
       { id: 'save_backups', type: 'toggle', label: 'settings.saveBackups.label', sec: '', key: 'save_backups', def: '1', hint: 'settings.saveBackups.hint' },
-      // S1: Play first runs Crest.exe --build-pipelines when a build is due (launcher/src-tauri/src/pipelines.rs). Off unless ticked.
+      // A save folder synced between PCs by a cloud folder (launcher/src-tauri/src/save_lock.rs): in-use check and a backup at every Play. Off unless ticked (launcher.json shared_saves).
+      { id: 'shared_saves', type: 'toggle', label: 'settings.sharedSaves.label', sec: '', key: 'shared_saves', def: '0', hint: 'settings.sharedSaves.hint' },
+      // S1: Play first runs EshmelWeave.exe --build-pipelines when a build is due (launcher/src-tauri/src/pipelines.rs). Off unless ticked.
       { id: 'build_pipelines', type: 'toggle', label: 'settings.buildPipelines.label', sec: '', key: 'build_pipelines', def: '0', hint: 'settings.buildPipelines.hint' },
       // The launcher drawn with the game's own menu art, read from the dump at start (src/gameart.js). Read once, when the launcher starts.
       { id: 'game_art', type: 'toggle', label: 'settings.gameArt.label', sec: '', key: 'game_art', def: '0', hint: 'settings.gameArt.hint' },

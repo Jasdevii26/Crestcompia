@@ -1,8 +1,8 @@
 {
  "_comment": "Copy to work/tests/machine.json and edit (work/ is git-ignored). Keys and defaults: tools/test/testlib/machine.py.",
  "name": "laptop",
- "exe": "D:\\Crest-src\\game-build\\fefw\\build\\release\\Crest.exe",
- "base_ini": "D:\\Crest-run\\Crest.ini",
+ "exe": "D:\\Crest-src\\game-build\\fefw\\build\\release\\EshmelWeave.exe",
+ "base_ini": "D:\\Crest-run\\EshmelWeave.ini",
  "run_dir": "D:\\Crest-run",
  "saves": "D:\\Crest-src\\work\\tests\\saves\\test_build",
  "out_root": "",

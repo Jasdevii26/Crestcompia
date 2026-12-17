@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Linux: adds the selected game to Steam (userdata/<account>/config/shortcuts.vdf) for Big Picture and the Steam Deck's
-//! Game Mode. Steam gives Crest.exe Proton by itself. A separate shortcut targets the native Crest without a compatibility tool.
+//! Game Mode. Steam gives EshmelWeave.exe Proton by itself. A separate shortcut targets the native Crest without a compatibility tool.
 //!
 //! Steam keeps shortcuts.vdf in memory and writes it back when it exits, so the file is only changed while Steam is closed: a
 //! running Steam is asked to shut down first (and started again afterwards with the same command line). The file is binary
@@ -143,9 +143,15 @@ fn quoted(p: &Path) -> String {
 }
 
 /// Match a native shortcut by its own ID so it cannot inherit another shortcut's compatibility settings.
+/// A Proton shortcut to the same folder's Crest.exe (the game's name before the fork was renamed Eshmel Weave) is ours too: it is updated
+/// to the new exe, keeping its artwork and Proton choice, rather than left broken beside a second shortcut.
 fn is_ours(e: &[(Vec<u8>, Node)], exe: &Path, native: bool) -> bool {
-    str_of(e, "Exe").trim().trim_matches('"') == exe.to_string_lossy()
-        && (!native || get(e, "appid") == Some(&Node::Int(shortcut_id(&quoted(exe), NATIVE_APP_NAME))))
+    let target = str_of(e, "Exe");
+    let target = target.trim().trim_matches('"');
+    if !native && target == exe.with_file_name("Crest.exe").to_string_lossy() {
+        return true;
+    }
+    target == exe.to_string_lossy() && (!native || get(e, "appid") == Some(&Node::Int(shortcut_id(&quoted(exe), NATIVE_APP_NAME))))
 }
 
 const DIR_VAR: &str = "NXRT_LAUNCHER_DIR=\"";
@@ -343,7 +349,7 @@ fn update_file(path: &Path, exe: &Path, start_dir: &Path, launcher_dir: Option<&
 /// `reads`: the folders the game reads (the run folder, the dump, the package), named for Flatpak Steam's sandbox.
 pub fn add(exe: &Path, start_dir: &Path, launcher_dir: &Path, reads: &[PathBuf], close_steam: bool, native: bool) -> Result<String, String> {
     if !cfg!(target_os = "linux") {
-        return Err("Add to Steam is for Linux, where Steam runs Crest.exe with Proton.".into());
+        return Err("Add to Steam is for Linux, where Steam runs EshmelWeave.exe with Proton.".into());
     }
     // The PE game needs the launcher's upscaler DLLs when they aren't in the run folder.
     let launcher_dir = (!native && start_dir != launcher_dir).then(|| crate::dump::game_path(launcher_dir, native));
@@ -409,11 +415,11 @@ pub fn add(exe: &Path, start_dir: &Path, launcher_dir: &Path, reads: &[PathBuf],
         return Err(format!("{head}: {}", failed.join(" ")));
     }
     let mut msg = if native && added == 0 {
-        "Crest was already in Steam; its shortcut now starts in the run folder. Leave Steam's forced compatibility tool off for this shortcut.".to_string()
+        "Eshmel Weave was already in Steam; its shortcut now starts in the run folder. Leave Steam's forced compatibility tool off for this shortcut.".to_string()
     } else if native {
         format!("Added to Steam as \"{NATIVE_APP_NAME}\". Steam starts it without Proton.")
     } else if added == 0 {
-        "Crest.exe was already in Steam; its shortcut now starts in the run folder.".to_string()
+        "EshmelWeave.exe was already in Steam; its shortcut now starts in the run folder.".to_string()
     } else {
         format!("Added to Steam as \"{APP_NAME}\". Steam runs it with Proton.")
     };
@@ -459,7 +465,7 @@ mod tests {
         let v = |k: &str, x: &str| (k.to_string(), x.to_string());
         let env = [
             v("APPDIR", "/tmp/.mount_x"),
-            v("APPIMAGE", "/home/deck/fefw/Crest-launcher.AppImage"),
+            v("APPIMAGE", "/home/deck/fefw/EshmelWeave-launcher.AppImage"),
             v("PYTHONHOME", "/tmp/.mount_x/usr/"),
             v("XDG_DATA_DIRS", "/tmp/.mount_x/usr/share/:/usr/share:/usr/local/share"),
             v("GTK_PATH", "/tmp/.mount_x//usr/lib/gtk-3.0"),
@@ -515,7 +521,7 @@ mod tests {
 
     #[test]
     fn add_then_find_and_round_trip() {
-        let exe = Path::new("/home/deck/Games/fefw/Crest.exe");
+        let exe = Path::new("/home/deck/Games/fefw/EshmelWeave.exe");
         let mut top = vec![];
         assert!(!upsert(&mut top, exe, Path::new("/home/deck/Games/fefw"), None, false).unwrap());
         let bytes = write(&top);
@@ -534,8 +540,8 @@ mod tests {
 
     #[test]
     fn a_hand_added_entry_is_reused() {
-        let exe = Path::new("/g/Crest.exe");
-        let mine = vec![(b"appid".to_vec(), Node::Int(123)), (b"appname".to_vec(), Node::Str(b"FE".to_vec())), (b"Exe".to_vec(), Node::Str(b"\"/g/Crest.exe\"".to_vec()))];
+        let exe = Path::new("/g/EshmelWeave.exe");
+        let mine = vec![(b"appid".to_vec(), Node::Int(123)), (b"appname".to_vec(), Node::Str(b"FE".to_vec())), (b"Exe".to_vec(), Node::Str(b"\"/g/EshmelWeave.exe\"".to_vec()))];
         let mut top = vec![(b"shortcuts".to_vec(), Node::Map(vec![(b"0".to_vec(), Node::Map(mine))]))];
         assert!(upsert(&mut top, exe, Path::new("/g"), None, false).unwrap());
         let Some(Node::Map(l)) = get(&top, "shortcuts") else { panic!() };
@@ -554,13 +560,13 @@ mod tests {
             let exe = run.join(crate::host::game_exe_name(native));
             assert!(!upsert(&mut top, &exe, run, Some("Z:/package"), native).unwrap());
         }
-        let native_exe = run.join("Crest");
+        let native_exe = run.join("EshmelWeave");
         assert!(upsert(&mut top, &native_exe, run, Some("Z:/package"), true).unwrap());
         let back = parse(&write(&top)).unwrap();
         let Some(Node::Map(list)) = get(&back, "shortcuts") else { panic!() };
         assert_eq!(list.len(), 2);
         let (Node::Map(pe), Node::Map(elf)) = (&list[0].1, &list[1].1) else { panic!() };
-        assert!(is_ours(pe, &run.join("Crest.exe"), false));
+        assert!(is_ours(pe, &run.join("EshmelWeave.exe"), false));
         assert_eq!(str_of(pe, "LaunchOptions"), "NXRT_LAUNCHER_DIR=\"Z:/package\" %command%");
         assert!(is_ours(elf, &native_exe, true));
         assert_eq!(str_of(elf, "StartDir"), quoted(run));

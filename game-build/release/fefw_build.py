@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""First-run game build of the release package: turns the player's own dump into Crest.exe or Crest on their PC.
+"""First-run game build of the release package: turns the player's own dump into EshmelWeave.exe (or the native EshmelWeave) on their PC.
 
     python -I tools/build/fefw_build.py --exefs <dump>/updates/<v>/exefs --game <install folder> [--jobs N] [--keep] [--cpu V] [--target linux]
     python -I tools/build/fefw_build.py --check --game <install folder> [--cpu V] [--target linux]
 
 --cpu picks the build for the processor (CPU_VARIANTS): fma (FMA3 + AVX, the default and faster one) or compat (no FMA3: Sandy
 Bridge, Ivy Bridge, Xeon E5 v1/v2, AMD Bulldozer, ...; issue 33). auto (the default; the launcher passes the one it detected) asks the
-bundled Zig what this processor has. The target and variant are part of the build stamp. On Linux the default is Crest.exe
-for Proton/Wine; pass --target linux to build native Crest.
+bundled Zig what this processor has. The target and variant are part of the build stamp. On Linux the default is EshmelWeave.exe
+for Proton/Wine; pass --target linux to build the native EshmelWeave.
 
 The package ships no game code. This script
   1. verifies the dump's ExeFS against dump_hashes.json (the supported build: sha256 of every module + main's build ID) and writes
@@ -112,7 +112,7 @@ LINUX_LIFTED_FLAGS = LINUX_PIE + ['-fno-stack-protector', '-mcx16']
 
 
 def exe_name():
-    return 'Crest' if TARGET == LINUX_TRIPLE else 'Crest.exe'
+    return 'EshmelWeave' if TARGET == LINUX_TRIPLE else 'EshmelWeave.exe'
 
 
 def done_name():
@@ -124,10 +124,10 @@ def runtime_lib():
 
 
 # ---- build tuning (<game>/build_options.json) -------------------------------------------------------------------------------
-# Optional, for a Crest.exe built for one PC. With no file (or an empty one) the build is the release's, stamp unchanged. Keys:
+# Optional, for a EshmelWeave.exe built for one PC. With no file (or an empty one) the build is the release's, stamp unchanged. Keys:
 #   "cpu":         "native" (the processor Set up runs on, as the bundled Zig names it, e.g. raptorlake), an LLVM CPU name
 #                  ("raptorlake", "alderlake", "znver4", "x86_64_v3", ...) or "" (the variant's -mcpu). cx16 and popcnt are always
-#                  added. A Crest.exe built this way may not start on an older processor: build it on the PC that plays.
+#                  added. A EshmelWeave.exe built this way may not start on an older processor: build it on the PC that plays.
 #   "opt":         "O1" (the release's), "O2" or "O3": optimisation of the lifted code. Higher builds slower and takes more memory.
 #   "main_shards": translation units of main (the release: 153). Fewer, larger units let more of main's code inline across
 #                  functions, at more memory per compile. 40 to 400.
@@ -203,7 +203,7 @@ def load_tune(game, quiet=False):
 
 
 def tune_stamp():
-    """The build options that change Crest.exe (job_gib does not), when any differs from the release's; else None."""
+    """The build options that change EshmelWeave.exe (job_gib does not), when any differs from the release's; else None."""
     st = {k: TUNE[k] for k in ('cpu', 'opt', 'main_shards', 'fast_fma') if TUNE[k] != TUNE_DEFAULTS[k]}
     return st or None
 
@@ -482,7 +482,7 @@ def write_exefs(exefs, out):
 # ---- exefs patches (mods/<name>/exefs/*.ips, *.pchtxt) ----------------------------------------------------------------------
 # The game code is lifted ahead of time, so a patch cannot be applied when the game starts as on an emulator. Set up applies the
 # patches of the installed mods to <game>/exefs/main (the plain NSO the lifter and the runtime both read) before lifting: code
-# patches are then compiled into Crest.exe, data patches are loaded by the runtime. Only patches for main's build ID are used. The
+# patches are then compiled into EshmelWeave.exe, data patches are loaded by the runtime. Only patches for main's build ID are used. The
 # patched bytes are part of the build stamp, so adding, changing or removing a patch makes Set up build again. A patch must not touch
 # an instruction that main.sites patches or hooks (the hook would run against code it was not written for): Set up stops and names it.
 PROGRAM_ID = 0x04007EF01F8AE000
@@ -539,7 +539,7 @@ def mod_sort_key(name):
 
 
 def game_setting(game, section, key, default):
-    """A setting Set up takes from the game's Crest.ini (the runtime's own file; runtime/docs/CONFIG.md lists the key), read
+    """A setting Set up takes from the game's EshmelWeave.ini (the runtime's own file; runtime/docs/CONFIG.md lists the key), read
     the way the runtime reads it (src/diag/config.cpp parse_line: sections and keys ignore case, `;`/`#` lines and comments after
     whitespace, a quoted value taken verbatim), or from the environment as NXRT_<SECTION>_<KEY>, which wins when set. Missing,
     unreadable or empty: the default."""
@@ -547,7 +547,10 @@ def game_setting(game, section, key, default):
     if env is not None:
         return env.strip() or default
     try:
-        with open(os.path.join(game, 'Crest.ini'), 'rb') as f:
+        ini = os.path.join(game, 'EshmelWeave.ini')
+        if not os.path.isfile(ini):   # a run folder from before the rename that the launcher has not opened yet
+            ini = os.path.join(game, 'Crest.ini')
+        with open(ini, 'rb') as f:
             text = f.read().decode('utf-8', errors='replace')
     except OSError:
         return default
@@ -1457,7 +1460,7 @@ def write_exefs_record(exefs, applied, left_out, unused, notes=()):
 # of the build stamp, so installing, updating or removing such a mod lifts again. The sites of a mod with exefs = off in mod.ini,
 # or switched off by a - or _ at the start of its folder name, are kept (as EmblemWeave's sites.rs keeps them): a site no hook is
 # attached to only passes through, so switching the mod on or off (the game's Mods menu, or renaming it) needs no Set up, only the
-# next start, like any DLL mod. The list main was lifted with is written next to Crest.exe (Crest.sites,
+# next start, like any DLL mod. The list main was lifted with is written next to EshmelWeave.exe (EshmelWeave.sites,
 # write_lifted_sites), so the runtime can tell a mod whose sites are missing from this build.
 MOD_SITE_KINDS = ('inline', 'midhook', 'entryhook')
 WARNED_SITES = set()   # (file:line) of the sites of an unknown kind already reported (collect_mod_sites)
@@ -1630,12 +1633,12 @@ def write_sites(main_path, mod_sites, build):
 
 
 def mod_sites_lifted(game, mod_sites, build_id):
-    """Whether Crest.sites (the list main was lifted with, write_lifted_sites) is for this main and has every site the
+    """Whether EshmelWeave.sites (the list main was lifted with, write_lifted_sites) is for this main and has every site the
     installed mods add. Mod sites only add a call into the runtime at an instruction lifted as before, and a site no hook is
     attached to passes through, so a build with more sites than the mods need is current: removing or switching off a mod with
     .sites does not lift again (ranbinrang-rgb, fefw-recomp #88)."""
     try:
-        text = open(os.path.join(game, 'Crest.sites'), encoding='utf-8').read()
+        text = open(os.path.join(game, 'EshmelWeave.sites'), encoding='utf-8').read()
     except OSError:
         return False
     have, bid = set(), None
@@ -1654,9 +1657,9 @@ def mod_sites_lifted(game, mod_sites, build_id):
 
 
 def write_lifted_sites(game, sites, build_id):
-    """<game>/Crest.sites: the site list main was lifted with (main.sites plus the mods' sites) under an @nsobid line, read by
+    """<game>/EshmelWeave.sites: the site list main was lifted with (main.sites plus the mods' sites) under an @nsobid line, read by
     the runtime to check hooks and the sites of installed mods against this build (runtime/src/services/mods_dll.cpp)."""
-    dst = os.path.join(game, 'Crest.sites')
+    dst = os.path.join(game, 'EshmelWeave.sites')
     tmp = dst + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
         f.write('# The hook sites %s was built with (written by Set up)\n@nsobid %s\n' % (exe_name(), build_id))
@@ -2421,14 +2424,14 @@ def replace_retry(src, dst):
 
 
 def clear_high_entropy_va(exe):
-    """Crest.exe keeps host allocations low (the guest ranges at 0x71_0000_0000 must stay free): no high-entropy ASLR,
+    """EshmelWeave.exe keeps host allocations low (the guest ranges at 0x71_0000_0000 must stay free): no high-entropy ASLR,
     as /HIGHENTROPYVA:NO does for the clang-cl build. zig's linker has no flag for it, so clear the PE bit."""
     with open(exe, 'r+b') as f:
         f.seek(0x3c)
         pe = int.from_bytes(f.read(4), 'little')
         f.seek(pe + 24)
         if f.read(2) != b'\x0b\x02':
-            raise Fail('Crest.exe is not a PE32+ image')
+            raise Fail('EshmelWeave.exe is not a PE32+ image')
         off = pe + 24 + 70
         f.seek(off)
         dc = int.from_bytes(f.read(2), 'little') & ~0x20
@@ -2585,8 +2588,8 @@ def main():
             progress('verify', 0, 1, 'Building the compatible version of the game (for processors without FMA3)')
         load_tune(game)
         want = verify(a.exefs)
-        # the NSOs are written, patched and lifted in build/exefs and move to <game>/exefs only once Crest.exe is linked: a
-        # cancelled or failed build leaves the old Crest.exe with the main it was built from (upstream 5cf14f7)
+        # the NSOs are written, patched and lifted in build/exefs and move to <game>/exefs only once EshmelWeave.exe is linked: a
+        # cancelled or failed build leaves the old EshmelWeave.exe with the main it was built from (upstream 5cf14f7)
         plain = os.path.join(build, 'exefs')
         patch_notes = []
         rules_by_mod = {}
@@ -2666,7 +2669,7 @@ def main():
         t = time.time()
         exe = link(runner, objects, obj, game, env, variant)
         prune_objects(cache, objects)
-        # ExeFS and Crest.sites stay shared. Each target records its patch stamp, so changes to the patch set make the other build stale too.
+        # ExeFS and EshmelWeave.sites stay shared. Each target records its patch stamp, so changes to the patch set make the other build stale too.
         live = os.path.join(game, 'exefs')
         os.makedirs(live, exist_ok=True)
         for n in EXEFS_FILES:
@@ -2674,6 +2677,14 @@ def main():
                 replace_retry(os.path.join(plain, n), os.path.join(live, n))
         write_exefs_record(live, applied, left_out_all, unused, patch_notes)
         write_lifted_sites(game, sites, want['main_build_id'])
+        # the program and its site list were Crest.exe / Crest / Crest.sites before the fork was renamed Eshmel Weave: a copy left from
+        # an earlier build would only confuse (a Steam shortcut or a habit starting the old game)
+        for old in ('Crest.exe', 'Crest', 'Crest.sites'):
+            try:
+                if os.path.isfile(os.path.join(game, old)):
+                    os.remove(os.path.join(game, old))
+            except OSError:
+                pass
         times['link'] = round(time.time() - t, 1)
         if not a.keep:
             progress('finish', 0, 1, 'Removing the build files')

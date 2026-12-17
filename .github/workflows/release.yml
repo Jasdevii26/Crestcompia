@@ -5,10 +5,10 @@ name: Release
 # their own dump at Set up.
 #
 #   windows  fefw_rt.dll, the launcher and the translator built here, packed by game-build/scripts/make-release.ps1
-#            -> Crest-<version>-win64.zip
+#            -> EshmelWeave-<version>-win64.zip
 #   linux_runtime  libfefw_rt.so built against glibc 2.35
 #   linux    the Windows zip repacked with that runtime, the AppImage launcher, Linux Zig, Python and translator
-#            -> Crest-<version>-linux-x64.tar.gz
+#            -> EshmelWeave-<version>-linux-x64.tar.gz
 #   publish  a draft release with both files and docs/releases/<version>.md as its notes; the sizes GitHub lists are checked, then
 #            it is published, which creates the tag v<version> on the commit that was built.
 #
@@ -40,6 +40,9 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
   VULKAN_SDK_VERSION: 1.4.363.1                               # Set up's lighting shader step ships its spirv-cross and glslang
+  # Eshmel Weave: the launcher built here follows this repository's releases (update.rs REPO), not upstream Crest's, so its
+  # update check never replaces an Eshmel Weave install with a Crest package that lacks this fork's changes.
+  FEFW_UPDATE_REPO: ${{ github.repository }}
 
 jobs:
   version:
@@ -134,7 +137,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p work/pgo
-          tag=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
+          # game releases only (v*): the mods releases (mods-v*) carry no profile
+          tag=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 50 --json tagName --jq '[.[].tagName | select(startswith("v"))][0] // empty')
           if [ -n "$tag" ] && gh release download "$tag" -R "$GITHUB_REPOSITORY" -p rt.profdata -p rt.profdata.stamp.txt -D work/pgo 2>/dev/null \
              && [ -f work/pgo/rt.profdata ]; then
             echo "runtime profile from $tag"
@@ -166,7 +170,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: windows
-          path: work/release/Crest-*-win64.zip
+          path: work/release/EshmelWeave-*-win64.zip
           compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
@@ -244,12 +248,12 @@ jobs:
           path: linux-rt
       - name: Package
         run: >
-          bash game-build/scripts/make-release-linux.sh "win/Crest-${{ needs.version.outputs.version }}-win64.zip"
+          bash game-build/scripts/make-release-linux.sh "win/EshmelWeave-${{ needs.version.outputs.version }}-win64.zip"
           --runtime linux-rt/libfefw_rt.so --out work/release
       - uses: actions/upload-artifact@v7
         with:
           name: linux
-          path: work/release/Crest-*-linux-x64.tar.gz
+          path: work/release/EshmelWeave-*-linux-x64.tar.gz
           compression-level: 0
           if-no-files-found: error
 
@@ -270,7 +274,7 @@ jobs:
           V: ${{ needs.version.outputs.version }}
         run: |
           ls -l assets
-          gh release create "v$V" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "Crest $V" --notes-file "docs/releases/$V.md" assets/*
+          gh release create "v$V" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "Eshmel Weave $V" --notes-file "docs/releases/$V.md" assets/*
           for f in assets/*; do
             n=$(basename "$f"); want=$(stat -c %s "$f")
             got=$(gh release view "v$V" -R "$GITHUB_REPOSITORY" --json assets --jq ".assets[] | select(.name == \"$n\") | .size")

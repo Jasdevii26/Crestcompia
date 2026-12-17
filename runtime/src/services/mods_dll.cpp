@@ -32,6 +32,7 @@
 #include "nxrt/mod_api.h"
 #include "nxrt/mod_interfaces.h"
 #include "nxrt/mod_panels.h"
+#include "nxrt/services.h"
 #include "nxrt/services_api.h"
 #include "services_internal.h"
 
@@ -165,7 +166,7 @@ uint32_t track(uint32_t id) {
 }
 
 // ---- the sites main was lifted with ---------------------------------------------------------------------------------------------------
-// Whoever builds Crest.exe writes the site list main was lifted with next to it, as <exe>.sites: Set up (fefw_build.py
+// Whoever builds EshmelWeave.exe writes the site list main was lifted with next to it, as <exe>.sites: Set up (fefw_build.py
 // write_lifted_sites, with an @nsobid line) or the developer build (game-build/fefw/CMakeLists.txt, a copy of the list the libraries
 // were lifted with). Without the file the list is unknown: hooks are not checked (a midhook only by the "is a lifted function" test).
 struct SiteList {
@@ -455,10 +456,11 @@ void file_replace(const NxModFile* file, const void* data, uint64_t size) {
     call->replaced = true;
 }
 
-// Takes back what a declining mod registered: its hooks, frame callbacks, functions and file edits.
+// Takes back what a declining mod registered: its hooks, frame callbacks, functions, file edits and info card.
 void withdraw(Mod* m) {
     for (uint32_t id : m->hooks) hook_remove(id);
     m->hooks.clear();
+    hud_forget(&m->api);
     std::lock_guard<std::mutex> lk(st().mu);
     std::erase_if(st().frame, [m](const FrameFn& f) { return f.owner == m; });
     std::erase_if(st().editors, [m](const Editor& e) { return e.owner == m; });
@@ -468,7 +470,7 @@ void withdraw(Mod* m) {
 }
 
 // ---- <exe>_mods.json: what became of each code mod, for the launcher ----------------------------------------------------------------
-// Written next to Crest.exe (as <exe>_crash.txt is) when the DLLs are loaded and again once they have started, so a run that
+// Written next to EshmelWeave.exe (as <exe>_crash.txt is) when the DLLs are loaded and again once they have started, so a run that
 // stops in between still leaves the first. The launcher's Mods page reads it after play ([fs] mod_status = false: not written).
 std::string json_str(const std::string& t) {
     std::string out = "\"";
@@ -817,8 +819,15 @@ void register_interfaces() {
     static const bool added = nxrt::nxmod::interfaces().add(NXMOD_LIST_INTERFACE, 1, &kList);
     // legacy name, kept so mods built for the older host name still find the list screen
     static const bool added_legacy = nxrt::nxmod::interfaces().add("obeliskchamber.list", 1, &kList);
+    // crest.hud (version 1): an info card on screen (services/mod_hud.cpp)
+    static const bool added_hud = nxrt::nxmod::interfaces().add(NXMOD_HUD_INTERFACE, 1, hud_api());
+    // crest.system (version 1): the game's language, so a mod's text and the game text it reads follow the game
+    static const NxModSystemApi kSystem = {sizeof(NxModSystemApi), 1, []() noexcept { return nxrt::services::language_code(nxrt::services::profile().language); }};
+    static const bool added_system = nxrt::nxmod::interfaces().add(NXMOD_SYSTEM_INTERFACE, 1, &kSystem);
+    (void)added_system;
     (void)added;
     (void)added_legacy;
+    (void)added_hud;
 }
 
 void load_dll_mods(uint64_t base, uint64_t frame_update) {

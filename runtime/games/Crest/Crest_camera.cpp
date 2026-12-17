@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Fire Emblem: Fortune's Weave: how fast the camera turns, on top of the game's own Camera Speed settings ([fefw] camera_speed_pad and
-// [fefw] camera_speed_mouse in Crest.ini, 1 = the game's own; the F1 menu's Display page and Recomp Options > Display write them
+// [fefw] camera_speed_mouse in EshmelWeave.ini, 1 = the game's own; the F1 menu's Display page and Recomp Options > Display write them
 // and apply them at once). The Camera Speed 1.0 code mod (CameraSpeed/source/camera_speed.c), made for this project, built in.
 //
 // The camera's turn speed comes from one function, 0xd3f5a0, that every user of the turn speed calls. It reads setting 4 of the game's

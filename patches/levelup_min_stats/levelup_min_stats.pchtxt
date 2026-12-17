@@ -1,0 +1,25 @@
+@nsobid-DB93B0125F4850601D61C3EDDE012F8EB2ECFE77
+@flag offset_shift 0x100
+
+// Level up: at least 5 stats rise on every level-up (Fire Emblem: Fortune's Weave, update 131072).
+// Install: copy this file to mods\levelup_min_stats\exefs\levelup_min_stats.pchtxt next to the launcher and press Set up.
+// The game already guarantees a minimum per level-up: both growth routines read it from a byte of the unit's character
+// data ([unit + 0x188] + 0x21a, or + 0x21b when the setting at 0x220ab10 + 0x3c is above 2). These lines replace that
+// byte load with the constant 5.
+// - Random growths (0x8ce620): when the rolls raise fewer than 5 stats, all stats are rolled again (up to 3 rerolls, the
+//   last roll is kept), then the game raises the missing ones itself.
+// - Fixed growths (0x8ce0c0): the minimum counts points (a stat whose accumulated growth reaches 200 counts 2); the
+//   missing points go to stats that didn't rise, in the game's own order (shuffled, then sorted). A forced point resets
+//   that stat's carried remainder, as the game's own minimum already does.
+// Stats at their cap or with a 0% growth rate can't be forced, so a unit with fewer such stats gets as many as it can.
+// To use another number N, change the first hex digit of each value (mov w20, #N / mov w8, #N):
+// N=1 34008052 / 28008052, N=2 54008052 / 48008052, N=3 74008052 / 68008052, N=4 94008052 / 88008052,
+// N=5 B4008052 / A8008052, N=6 D4008052 / C8008052, N=7 F4008052 / E8008052. Larger numbers need other bytes.
+@enabled
+// fixed growths (0x8ce0c0): ldrb w20, [x8, #0x21b] / ldrb w20, [x8, #0x21a] -> mov w20, #5
+008CE1E8 B4008052
+008CE1F4 B4008052
+// random growths (0x8ce620): ldrb w8, [x8, #0x21b] / ldrb w8, [x8, #0x21a] -> mov w8, #5
+008CE934 A8008052
+008CE944 A8008052
+@stop

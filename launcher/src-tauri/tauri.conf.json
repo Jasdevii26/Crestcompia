@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Crest",
-  "mainBinaryName": "Crest-launcher",
-  "version": "0.1.3",
+  "productName": "Eshmel Weave",
+  "mainBinaryName": "EshmelWeave-launcher",
+  "version": "0.2.0",
   "identifier": "io.github.dittobyte.crest",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Crest",
+        "title": "Eshmel Weave",
         "width": 1080,
         "height": 720,
         "minWidth": 860,

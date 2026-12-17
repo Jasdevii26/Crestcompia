@@ -11,7 +11,7 @@
 // Every change is applied at once and saved at once:
 //   controls.ini (play mode's settings: window, vsync, frame limit, counter, audio, pad, HDR, picture) goes through UiHost::apply, which the
 //   main thread applies at its next frame and writes back (play_config.cpp keeps the file's comments and unknown keys, nxrt::ini_merge);
-//   Crest.ini (the game's [fefw] [dlss] [media] ... keys) is written with nxrt::config_write, which changes the value in place and keeps the
+//   EshmelWeave.ini (the game's [fefw] [dlss] [media] ... keys) is written with nxrt::config_write, which changes the value in place and keeps the
 //   rest of the file as it is.
 // What the runtime can change while running is live. What is read once at start (the game picks its render config once, the upscaler and
 // frame generation are set up once, the frame-rate hooks are installed at start) says "restart", and the row shows the value in force until
@@ -60,6 +60,7 @@
 #include "nxrt/platform.h"
 #include "nxrt/render_status.h"
 #include "play_selftest.h"   // play::exit_process (Quit game)
+#include "play_hotkeys.h"
 #include "play_types.h"
 #include "play_ui.h"
 
@@ -86,7 +87,7 @@ const ImVec4 kAccent(0.42f, 0.78f, 0.96f, 1.0f);
 enum Tab { kTabDisplay, kTabGraphics, kTabFrameRate, kTabAudio, kTabControls, kTabGame, kTabAchievements, kTabMods, kTabExperimental, kTabDebug, kTabCount };
 constexpr const char* kTabNames[kTabCount] = {"Display", "Graphics", "Frame rate", "Audio", "Controls", "Game", "Achievements", "Mods", "Experimental", "Debug"};
 
-// ---- the Crest.ini keys the menu edits -------------------------------------------------------------------------------------------------
+// ---- the EshmelWeave.ini keys the menu edits -------------------------------------------------------------------------------------------------
 // The value read at start is kept (boot) so a restart-only row can show what is in force and the bottom bar can list what waits. A key the
 // running game can take has a `live` function, called after the key is written (ini_put): the same paths Recomp Options uses.
 enum class Norm { Text, Bool, Number };
@@ -105,7 +106,7 @@ void live_scale() { res_live_apply(false); }        // render scale, fixed rende
 void live_rebuild() { res_live_apply(true); }       // shadows, quality: the same size, so the rebuild is forced (two short pauses)
 void live_rate() {
     const bool f240 = config_get_bool("fefw", "fps240", false), f120 = config_get_bool("fefw", "fps120", false), f60 = config_get_bool("fefw", "fps60", false);
-    play_set_rate(f240 ? 240 : f120 ? 120 : f60 ? 60 : 30);
+    play_set_rate(power_rate(f240 ? 240 : f120 ? 120 : f60 ? 60 : 30));   // on battery the battery profile's rate holds (Crest_power.cpp)
 }
 void live_smooth() {
     std::string v = config_get_str("fefw", "smooth_step", "auto");
@@ -218,6 +219,8 @@ struct Menu {
     cpu::Load cpu_load;
     std::vector<cpu::ThreadLoad> cpu_threads;
     double cpu_at = -1;
+    // Controls page, PC shortcuts: the shortcut waiting for a key (-1 = none)
+    int hot_capture = -1;
 };
 
 Menu& menu() {
@@ -424,7 +427,7 @@ bool button(Menu& m, const char* label, const char* help = nullptr) {
     return b;
 }
 
-// A Crest.ini list row: the entries' values in `vals`, the label of the running value when it is pending.
+// A EshmelWeave.ini list row: the entries' values in `vals`, the label of the running value when it is pending.
 void ini_combo_row(Menu& m, const IniKey& k, const char* label, const char* help, const char* const* names, const char* const* vals, int n,
                    const char* other = "Custom (set in the ini)") {
     row(m, label, k.restart ? When::Restart : When::Live, help);
@@ -467,7 +470,7 @@ void refresh_monitors(Menu& m) {
     }
 }
 
-// A Crest.ini factor as a percent slider (1 = 100%). The value is written, and applied to the running game (ini_put calls the key's
+// A EshmelWeave.ini factor as a percent slider (1 = 100%). The value is written, and applied to the running game (ini_put calls the key's
 // live function), when the slider is let go or stepped with left / right; while it is dragged only the slider moves, so a menu closed
 // mid-drag leaves the game and the file agreeing.
 void ini_percent_row(Menu& m, const IniKey& k, const char* id, const char* label, const char* help, int lo, int hi, int step) {
@@ -886,7 +889,7 @@ void upscaler_group(Menu& m) {
             ini_combo_row(m, sk, "Scene shading rate",
                           "Shades the 3D scene's surfaces once per 2 or 4 pixels instead of every pixel; edges, the UI, post effects and shadows "
                           "stay at full resolution. Faster on a GPU-limited picture, with slightly softer surface detail. Changes apply at once, "
-                          "but the first time (Crest.ini had no [nvn] shading_rate line when the game started) needs a restart, and the first "
+                          "but the first time (EshmelWeave.ini had no [nvn] shading_rate line when the game started) needs a restart, and the first "
                           "run after that rebuilds the shader pipelines.",
                           std::array<const char*, 4>{"Off (every pixel)", "2x1 (half, horizontal)", "1x2 (half, vertical)", "2x2 (quarter)"}.data(),
                           std::array<const char*, 4>{"off", "scene:2x1", "scene:1x2", "scene:2x2"}.data(), 4, "Custom rules (set in the ini)");
@@ -1151,7 +1154,10 @@ void framerate_page(UiHost& host, Menu& m, const play::LiveStatus& live, gfx::Ov
                     if (is_on(k120)) ini_put(m, k120, "0");
                 }
             }
-            if (!ck.fps240) {
+            if (const PowerInfo pw = power_info(); pw.battery) {   // [power] battery_profile, unplugged: its rate holds until plugged in
+                ImGui::TextColored(kAccent, tr("On battery: gameplay is held at %d fps (battery profile). Plugged in, the rate above comes back."),
+                                   ck.rate_fps);
+            } else if (!ck.fps240) {
                 const int running = ck.fps120 ? 2 : ck.fps60 ? 1 : 0;   // the hooks installed at start
                 pending_note(idx != running, kNames[running]);
             }
@@ -1199,7 +1205,7 @@ void framerate_page(UiHost& host, Menu& m, const play::LiveStatus& live, gfx::Ov
             apply(host, m);
         }
         {
-            const int want = ck.fps240 ? 240 : ck.fps120 ? 120 : ck.fps60 ? 60 : 0;      // the gameplay rate the hooks installed at start run at
+            const int want = ck.rate_fps > 30 ? ck.rate_fps : 0;      // the gameplay rate in force (40 on battery with the battery profile)
             const FrameLimiter* l = ov.context().limiter;
             if (want > 0 && d.fps_cap > 0 && d.fps_cap < want)
                 ImGui::TextColored(kOrange, tr("%d fps gameplay raises this limit to %d fps while it is on (the setting itself stays %d)."), want, want, d.fps_cap);
@@ -1409,6 +1415,126 @@ void haptic_group(UiHost& host, Menu& m) {
     }
 }
 
+// ---- PC shortcuts ([hotkeys] in controls.ini, play_hotkeys.h) -------------------------------------------------------------------------
+// Fast forward, this menu, the frame rate counter and a screenshot on a key and / or a controller button of their own: meant for spare buttons
+// such as the ROG Ally's back buttons. Windows gives a game the Ally's M1 / M2 only as what Armoury Crate maps them to, so the text says how.
+constexpr const char* kFfSpeedNames[] = {"2x", "3x", "4x", "6x", "8x", "As fast as the PC goes"};
+constexpr int kFfSpeedVals[] = {2, 3, 4, 6, 8, 0};
+constexpr int kFfSpeedCount = 6;
+
+// The key capture for shortcut m.hot_capture: the result, a reserved key (asked again) or Escape.
+void poll_hot_capture(UiHost& host, Menu& m) {
+    if (m.hot_capture < 0) return;
+    play::InputId id;
+    if (host.capture_result(&id)) {
+        const std::string name = play::input_name(id);
+        if (id.kind != play::InKind::Key) {   // a click or the wheel ends the capture, so the mouse works in the menu again
+            notify(m, "Cancelled: shortcuts take a keyboard key here (controller buttons on the row below).", true);
+            m.hot_capture = -1;
+            return;
+        }
+        // SDL scancodes of Enter, Space, the arrows and keypad Enter: the menu's own keys (a shortcut is taken before the menu sees it)
+        constexpr int kMenuKeys[] = {40, 44, 79, 80, 81, 82, 88};
+        bool menu_key = false;
+        for (int k : kMenuKeys) menu_key |= id.code == k;
+        if (menu_key) {
+            notify(m, name + " moves around this menu and cannot be a shortcut. Press another key, Escape cancels.", true);
+            host.begin_capture();
+            return;
+        }
+        if (host.reserved_key(id) || id == m.edit.fps.key) {
+            notify(m, name + " already opens this menu, the Mods window or the frame rate counter. Press another key, Escape cancels.", true);
+            host.begin_capture();
+            return;
+        }
+        play::HotkeySettings& h = m.edit.hotkeys;
+        for (int i = 0; i < play::kHotCount; ++i)
+            if (i != m.hot_capture && h.key[i] == id) h.key[i] = play::InputId{};   // one key, one shortcut
+        h.key[m.hot_capture] = id;
+        bool bound = false;
+        for (const play::Binding& b : m.edit.bindings) bound |= b.in == id && b.act != play::Act::None;
+        notify(m, bound ? name + " set. It is also bound to a game button in controls.ini; the shortcut takes it now." : name + " set.", bound);
+        m.hot_capture = -1;
+        apply(host, m);
+    } else if (!host.capturing()) {
+        m.hot_capture = -1;   // Escape
+        notify(m, "Cancelled.");
+    }
+}
+
+void shortcuts_section(UiHost& host, Menu& m) {
+    poll_hot_capture(host, m);
+    play::HotkeySettings& h = m.edit.hotkeys;
+    section("Shortcuts and back buttons");
+    ImGui::TextWrapped("%s", tr("PC functions on a key or a controller button of their own, beyond the Switch buttons. Nothing is bound until you "
+                                "pick something. ROG Ally / Ally X back buttons (M1, M2): Windows hands them to games only as what Armoury Crate "
+                                "maps them to. In Armoury Crate SE, Control Mode, Configure, map M1 and M2 to keyboard keys (F9 and F10, for example) "
+                                "and untick Set as Secondary Function; then press Set key here and press the back button."));
+    int npad = 0;
+    const play::HotPadButton* pads = play::hot_pad_buttons(&npad);
+    std::vector<const char*> pad_names{"None"};
+    for (int i = 0; i < npad; ++i) pad_names.push_back(pads[i].label);
+    if (begin_rows("hot")) {
+        for (int i = 0; i < play::kHotCount; ++i) {
+            const play::Hot hk = static_cast<play::Hot>(i);
+            ImGui::PushID(i);
+            row(m, play::hot_label(hk), When::Live,
+                hk == play::Hot::FastForwardHold   ? "The game runs faster while this is held (speed below). With vsync on, the picture may tear while it runs."
+                : hk == play::Hot::FastForwardToggle ? "Each press turns fast forward on or off (speed below)."
+                : hk == play::Hot::Menu              ? "Opens or closes this menu, like F1 or Minus and Plus."
+                : hk == play::Hot::FpsCounter        ? "Shows or hides the frame rate counter."
+                                                     : "Saves the next frame as a PNG in the screenshots folder next to controls.ini.");
+            const std::string key = h.key[i].kind == play::InKind::Key ? play::input_name(h.key[i]) : std::string();
+            std::string label = m.hot_capture == i ? std::string(tr("Press a key... (Escape cancels)"))
+                                                   : (key.empty() ? std::string(tr("Set key")) : std::string(tr("Key: ")) + key);
+            label += "###key";   // the same id whatever the text, so the gamepad cursor stays on it
+            if (ImGui::Button(label.c_str())) {
+                if (m.hot_capture >= 0 && host.capturing()) host.cancel_capture();
+                m.hot_capture = i;
+                host.begin_capture();
+            }
+            after_item(m);
+            if (!key.empty()) {
+                ImGui::SameLine();
+                if (button(m, "Clear##clr")) {
+                    h.key[i] = play::InputId{};
+                    apply(host, m);
+                }
+            }
+            row(m, "    on the controller", When::Live,
+                "A controller button for the same function; it no longer reaches the game (a stick click loses its game function). Back paddles reach the game only on pads whose paddles "
+                "Windows shows (Xbox Elite, DualSense Edge, Steam Controller); the Ally's M1 / M2 go through a key (above).");
+            int sel = 0;
+            for (int b = 0; b < npad; ++b)
+                if (pads[b].sdl == h.pad[i]) sel = b + 1;
+            if (combo(m, "##pad", &sel, pad_names.data(), static_cast<int>(pad_names.size()))) {
+                h.pad[i] = sel == 0 ? play::kHotPadNone : pads[sel - 1].sdl;
+                for (int o = 0; o < play::kHotCount; ++o)   // one button, one shortcut
+                    if (o != i && h.pad[i] != play::kHotPadNone && h.pad[o] == h.pad[i]) h.pad[o] = play::kHotPadNone;
+                apply(host, m);
+            }
+            ImGui::PopID();
+        }
+        row(m, "Fast forward speed", When::Live, "How many times the game's own speed. As fast as the PC goes has no limit (the GPU decides).");
+        int sp = -1;
+        for (int i = 0; i < kFfSpeedCount; ++i)
+            if (kFfSpeedVals[i] == h.ff_speed) sp = i;
+        if (combo(m, "##ffs", &sp, kFfSpeedNames, kFfSpeedCount, "Custom (set in controls.ini)")) {
+            h.ff_speed = kFfSpeedVals[sp];
+            apply(host, m);
+        }
+        row(m, "Fast forward now", When::Info, nullptr);
+        ImGui::AlignTextToFramePadding();
+        const double speed = frame_limiter_speed();
+        if (speed == 1.0) ImGui::TextDisabled("%s", tr("off"));
+        else if (speed == 0.0) ImGui::TextColored(kGreen, "%s", tr("on, unlimited"));
+        else ImGui::TextColored(kGreen, tr("on, %.0fx"), speed);
+        end_rows();
+    }
+    ImGui::TextDisabled("%s", tr("Save states: not available. The game runs as native code, so its state cannot be frozen and restored the way an "
+                                 "emulator does it; use the game's own saves."));
+}
+
 void controls_page(UiHost& host, Menu& m, const play::LiveStatus& live) {
     play::PadSettings& p = m.edit.pad;
     section("Controller");
@@ -1444,6 +1570,7 @@ void controls_page(UiHost& host, Menu& m, const play::LiveStatus& live) {
     if (live.pads == 0) ImGui::TextDisabled("%s", tr("No controller connected."));
     else ImGui::TextDisabled(tr("%d connected: %s (rumble %s)"), live.pads, live.pad_name.c_str(), live.pad_rumble ? "yes" : "no");
     haptic_group(host, m);
+    shortcuts_section(host, m);
     mouse_section(host, m);
 
     section("Button mapping");
@@ -1489,7 +1616,7 @@ void game_page(UiHost& host, Menu& m) {
     if (begin_rows("lang")) {
         row(m, "Game language", When::Restart,
             "The language of the game's text and voices. Automatic uses your Windows display language when the game has it, else English. "
-            "It applies the next time the game starts. [tweaks] language in controls.ini; [system] language in Crest.ini wins over it.");
+            "It applies the next time the game starts. [tweaks] language in controls.ini; [system] language in EshmelWeave.ini wins over it.");
         std::string& lang = m.edit.fastboot.language;
         int sel = -1;
         for (int i = 0; i < kLangCount; ++i) {
@@ -1521,7 +1648,7 @@ void game_page(UiHost& host, Menu& m) {
 
 // ---- Experimental -----------------------------------------------------------------------------------------------------------------------
 // Off-by-default features a player may turn on (docs/experimental.json, nxrt/experimental.h; the launcher's Settings > Experimental tab
-// shows the same list). On writes the entry's value into Crest.ini; off takes the key out again (config_remove), so the key's
+// shows the same list). On writes the entry's value into EshmelWeave.ini; off takes the key out again (config_remove), so the key's
 // default applies, `auto` included. Every entry is read once, at start. The first tick of a game session asks first.
 const char* vendor_names(unsigned mask) {
     switch (mask) {
@@ -1611,7 +1738,7 @@ void experimental_page(Menu& m) {
     }
     ImGui::Spacing();
     ImGui::BeginDisabled(!any_on);
-    if (button(m, "Turn all off", "Takes every experimental key out of Crest.ini, so the defaults apply at the next start.")) {
+    if (button(m, "Turn all off", "Takes every experimental key out of EshmelWeave.ini, so the defaults apply at the next start.")) {
         for (size_t i = 0; i < n; ++i)
             if (!fs[i].launcher_only && experimental_on(fs[i]) && std::strcmp(config_source(fs[i].section, fs[i].key), "env") != 0)
                 exp_set(m, fs[i], false);
@@ -1741,7 +1868,7 @@ void cpu_group(Menu& m) {
         ImGui::EndTable();
         ImGui::TextDisabled("%s", tr("A thread near 100% is busy all the time: it sets the frame rate whatever the GPU does."));
     }
-    if (button(m, "Write the CPU details to the log", "Writes the processor details to Crest.log, for a bug report.")) {
+    if (button(m, "Write the CPU details to the log", "Writes the processor details to EshmelWeave.log, for a bug report.")) {
         cpu_log(m);
         notify(m, "CPU details written to the log.");
     }
@@ -1805,7 +1932,7 @@ void debug_page(UiHost& host, Menu& m, gfx::Overlay& ov) {
                             st.input_to_gpu_ms, st.sleep_ms_avg);
     }
     if (const int left = gfx::shader_backlog(); left > 0) ImGui::TextColored(kOrange, tr("Preparing shaders: %d left"), left);
-    if (button(m, "Write the last 30 s of frame times to the log", "Writes the frame times of the last 30 seconds to Crest.log, for a bug report about stutter.")) {
+    if (button(m, "Write the last 30 s of frame times to the log", "Writes the frame times of the last 30 seconds to EshmelWeave.log, for a bug report about stutter.")) {
         NXLOG_I(kTag, "frame times (F1 menu):\n%s", frame_times_summary(30.0).c_str());
         notify(m, "Frame time summary written to the log.");
     }
@@ -1982,6 +2109,10 @@ void settings_menu(play::UiHost& host, gfx::Overlay& ov) {
     if (opened) {   // the gamepad cursor starts on the first row of the page shown, so A and the d-pad work at once
         m.focus_first = true;
         m.focus_tab = m.tab;
+    }
+    if (m.hot_capture >= 0 && (opened || m.tab != kTabControls)) {   // a shortcut's key capture ends with its page or the menu
+        if (host.capturing()) host.cancel_capture();
+        m.hot_capture = -1;
     }
     if (!ImGui::IsAnyItemActive()) m.edit = host.settings();   // the working copy follows the game (the counter hotkey, Alt+Enter)
     const play::LiveStatus live = host.status();

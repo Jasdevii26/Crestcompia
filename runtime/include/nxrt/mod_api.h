@@ -26,7 +26,7 @@
  *     Set up lifts the game with main.sites plus the sites of the installed mods, so after installing, updating or removing such a
  *     mod the game is built again (the Play page says the build is out of date). A mod switched off in mod.ini keeps its sites (a
  *     site with no hook attached only passes through), so switching it on or off needs only the next start. Set up writes the list
- *     main was lifted with next to Crest.exe (Crest.sites); the runtime checks hook_inline / hook_mid /
+ *     main was lifted with next to EshmelWeave.exe (EshmelWeave.sites); the runtime checks hook_inline / hook_mid /
  *     hook_entry in main against it (a warning in the log for a site this build lacks) and, at start, the installed mods' .sites
  *     files: a mod whose sites are missing is named on screen and marked "needs Set up" in the game's Mods menu.
  *     The condition flags (NZCV) are kept inside each lifted function, not in the Ctx: a hook must not read or set c->N, c->Z,
@@ -61,8 +61,8 @@
  *   - (version 6) ask for a named interface table (get_interface): a lookup by name and version, so a feature is discovered
  *     instead of inferred from the API version. Interface tables start with size and version and grow only at the end; names are
  *     ASCII, case-sensitive and owned by a project prefix. This runtime answers "nxp.nxmod" (version 1: this table itself, so a
- *     plugin built on a shared layer such as Trinity reaches hooks, guest calls, memory and file edits) and "crest.list"
- *     (version 1, NxModListApi: open_list). Version 6 is the one the three ports agreed in fefw-recomp issue #165, with the same
+ *     plugin built on a shared layer such as Trinity reaches hooks, guest calls, memory and file edits), "crest.list"
+ *     (version 1, NxModListApi: open_list), "crest.hud" (version 1, NxModHudApi: an info card on screen) and "crest.system" (version 1, NxModSystemApi: the game's language). Version 6 is the one the three ports agreed in fefw-recomp issue #165, with the same
  *     member at the same place as EmblemWeave's version 6. Rules: docs/MOD_INTERFACES.md.
  *
  * Two version 4s. EmblemWeave's runtime (the same lineage) also has a version 4, whose first new member, add_panel, sits where ours has
@@ -268,6 +268,38 @@ typedef struct NxModListApi {
     uint32_t version;
     int (*open_list)(Ctx* c, uint64_t item, const struct NxModList* list);   /* as NxModApi::open_list (version 4) */
 } NxModListApi;
+
+/* "crest.hud" (version 1): an info card on the game's screen, outside any menu: a heading, up to 16 rows of a label and a value,
+ * and a muted last line, drawn by the overlay in the style of the achievement messages (a dark plate with gold rules) on the left of
+ * the screen. Each mod has one card: show() replaces it (everything is copied, any thread), hide() takes it away. It stays up until
+ * hidden, and is left out of screenshots. Texts are UTF-8; a row's value may be NULL. Without an overlay nothing is drawn. Rules:
+ * docs/MOD_INTERFACES.md. */
+#define NXMOD_HUD_INTERFACE "crest.hud"
+typedef struct NxModHudCard {
+    uint32_t size;               /* sizeof(NxModHudCard) of the mod */
+    const char* title;           /* the heading; NULL or "" draws none */
+    int rows;                    /* 0 to 16; more are left out */
+    const char* const* labels;   /* rows entries, the left column */
+    const char* const* values;   /* rows entries or NULL, the right column (gold) */
+    const char* footer;          /* a muted line at the bottom, or NULL */
+} NxModHudCard;
+typedef struct NxModHudApi {
+    uint32_t size;
+    uint32_t version;
+    int (*show)(const struct NxModApi* api, const NxModHudCard* card);   /* 1 shown, 0 bad arguments; api = the mod's own table */
+    void (*hide)(const struct NxModApi* api);
+} NxModHudApi;
+
+/* "crest.system" (version 1): facts about the running game a mod may want. language(): the language the game runs in, as the
+ * console's language code ("en-US", "es-419", "ja", ...: [system] language, else the launcher's pick, else the Windows language,
+ * moved to one the game has), so a mod can read the game's text in that language and show its own text to match. Never NULL;
+ * callable from nxmod_early on. Rules: docs/MOD_INTERFACES.md. */
+#define NXMOD_SYSTEM_INTERFACE "crest.system"
+typedef struct NxModSystemApi {
+    uint32_t size;
+    uint32_t version;
+    const char* (*language)(void);
+} NxModSystemApi;
 
 typedef int (*NxModInitFn)(const NxModApi* api, const char* mod_dir);
 typedef int (*NxModEarlyFn)(const NxModApi* api, const char* mod_dir);   /* optional export nxmod_early (version 3) */

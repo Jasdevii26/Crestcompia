@@ -1,5 +1,5 @@
 # The launcher (launcher/): its front end must bundle, its Rust side must compile, and its unit tests must pass, on Windows (the
-# released Crest-launcher.exe) and on Linux (the AppImage). build-runtime.yml builds fefw_rt.dll only and never touches
+# released EshmelWeave-launcher.exe) and on Linux (the AppImage). build-runtime.yml builds fefw_rt.dll only and never touches
 # the launcher, so without this a launcher change that breaks the build or a test shows up only at release time.
 # Runs only when the launcher, the experimental.json it bundles, or this file changes: on pull requests, and on master once merged.
 name: Launcher
@@ -53,3 +53,18 @@ jobs:
       - name: Unit tests (cargo test)
         working-directory: launcher/src-tauri
         run: cargo test --locked
+
+      # A launcher to try from a pull request: the Windows build as make-release.ps1 makes it (no installer), kept as the run's
+      # artifact for 14 days. Put it in place of EshmelWeave-launcher.exe in an installed package to try the change.
+      - name: Launcher for testing (Windows, pull requests)
+        if: runner.os == 'Windows' && github.event_name != 'push'
+        env:
+          FEFW_UPDATE_REPO: ${{ github.repository }}   # as release.yml: the test launcher's update check follows this repository
+        run: npm run tauri build -- --no-bundle
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows' && github.event_name != 'push'
+        with:
+          name: EshmelWeave-launcher-pr
+          path: launcher/src-tauri/target/release/EshmelWeave-launcher.exe
+          retention-days: 14

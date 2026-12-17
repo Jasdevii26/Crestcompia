@@ -236,7 +236,20 @@ struct FpsSettings {
     bool in_screenshots = false;                         // [fps] in_screenshots: the counter is drawn into screenshots too (test tooling asks for this)
 };
 
-// ---- lock-on and camera feel (S32) --------------------------------------------------------------------------------------------
+// ---- PC shortcuts ([hotkeys], play_hotkeys.h) ---------------------------------------------------------------------------------
+// Things the PC port does that no Switch button does (fast forward, the F1 menu, the frame rate counter, a screenshot), each on a keyboard key
+// and / or a controller button of its own. Meant for spare buttons such as a handheld's back buttons (ROG Ally / Ally X: M1 and M2, which
+// Armoury Crate maps to a keyboard key). Every shortcut is unbound by default, so nothing changes until the player binds one.
+enum class Hot : uint8_t { FastForwardHold = 0, FastForwardToggle, Menu, FpsCounter, Screenshot, kCount };
+constexpr int kHotCount = static_cast<int>(Hot::kCount);
+constexpr int kHotPadNone = -1;
+struct HotkeySettings {
+    InputId key[kHotCount] = {};                       // [hotkeys] <name> = a keyboard key, or none (InKind::None)
+    int pad[kHotCount] = {kHotPadNone, kHotPadNone, kHotPadNone, kHotPadNone, kHotPadNone};   // [hotkeys] <name>_pad = a controller button (SDL index), or none
+    int ff_speed = 3;                                  // [hotkeys] fast_forward_speed: 2..8 times the game's speed, 0 = as fast as the PC goes
+};
+
+// ---- lock-on and camera feel (S32)--------------------------------------------------------------------------------------------
 // [aim] lock_mode: classic is the game's own lock-on (the view turns to the target); free starts the same way (the game centres the target)
 // and then lets the mouse and the right stick move the view, as long as the target stays on the screen (free_lock_margin).
 // [camera] gun_drives_view: 1 is the game's own behaviour (the gun's idle drift, walking bob and landing dip move the view); 0 keeps the view still.
@@ -264,7 +277,8 @@ struct Settings {
     extras::Settings extras;       // the [hdr] [upscale] [latency] [picture] sections (nxrt/extras.h): HDR output, upscaling, low latency
     PromptSettings prompts;
     FpsSettings fps;
-    FastbootSettings fastboot;     // [tweaks] skip_intro skip_boot_logos fast_menus menu_speed (play_fastboot.h, S46)
+    HotkeySettings hotkeys;        // [hotkeys] (play_hotkeys.h): PC shortcuts, all unbound by default
+    FastbootSettings fastboot;    // [tweaks] skip_intro skip_boot_logos fast_menus menu_speed (play_fastboot.h, S46)
     Output out[kActCount];         // the [switch] table; defaulted from ActInfo::default_out
     std::vector<Binding> bindings;
     // [meta] defaults_rev: the factory-defaults revision the file was written with (0 when the file has no [meta]). When a file with
@@ -365,6 +379,8 @@ const char* key_alt_sens();
 //   [tweaks]   skip_intro skip_boot_logos fast_menus (1/0) menu_speed (1..4)   (play_fastboot.h)
 //              glow_color (off | R,G,B) suit_glow ball_glow gun_glow (auto | off | R,G,B)   (play_tweaks.h)
 //   [fps]      show (1/0) key (a keyboard key, F2) corner (top_left top_right bottom_left bottom_right) detail (0..2) in_screenshots (1/0)
+//   [hotkeys]  fast_forward_hold fast_forward_toggle menu fps_counter screenshot (a keyboard key or none) and each with _pad (a controller button
+//              or none: left_paddle1 right_paddle1 left_paddle2 right_paddle2 misc1 touchpad left_stick right_stick); fast_forward_speed (0, 2..8)
 //   [padmap]   <south east west north left_shoulder right_shoulder left_trigger right_trigger start back left_stick right_stick dpad_up dpad_down
 //              dpad_left dpad_right> = default | none | <Switch buttons joined by '+', e.g. A or ZL+L>   (the pad button presses those Switch buttons)
 //   [switch]   <action> = <output>      e.g.  fire = ZR    beam_1 = X+UP    (missing actions keep the default)

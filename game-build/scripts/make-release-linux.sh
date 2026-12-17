@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Packs the Linux player package from the Windows one and a native Linux runtime. No game code or data in either input.
 #
-#   bash game-build/scripts/make-release-linux.sh work/release/Crest-0.1.7-win64.zip --runtime build/linux-player-rt/libfefw_rt.so
+#   bash game-build/scripts/make-release-linux.sh work/release/EshmelWeave-0.2.0-win64.zip --runtime build/linux-player-rt/libfefw_rt.so
 #
 # Kept from the zip made by make-release.ps1: the Windows runtime and SDK, the lifter, dump_hashes.json, fonts, locales and
 # licences. libfefw_rt.so goes next to fefw_rt.dll and in tools/build/sdk for the player link. Replaced: the launcher (built here as an
@@ -15,16 +15,16 @@
 #   sudo apt install build-essential file curl git rsync unzip python3 nodejs npm dotnet-sdk-10.0 \
 #       libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libudev-dev
 #   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-# Output: <out>/Crest-<version>-linux-x64.tar.gz (a tarball, so the executable bits survive).
+# Output: <out>/EshmelWeave-<version>-linux-x64.tar.gz (a tarball, so the executable bits survive).
 set -euo pipefail
 
-usage() { echo "usage: $0 <Crest-<version>-win64.zip> [--runtime FILE] [--out DIR] [--version NAME]" >&2; exit 2; }
+usage() { echo "usage: $0 <EshmelWeave-<version>-win64.zip> [--runtime FILE] [--out DIR] [--version NAME]" >&2; exit 2; }
 [ $# -ge 1 ] || usage
 WIN_ZIP=$(realpath "$1"); shift
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT="$ROOT/work/release"
 RUNTIME="$ROOT/build/linux-player-rt/libfefw_rt.so"
-VERSION=$(basename "$WIN_ZIP" | sed -n 's/^Crest-\(.*\)-win64\.zip$/\1/p')
+VERSION=$(basename "$WIN_ZIP" | sed -n 's/^\(Crest\|EshmelWeave\)-\(.*\)-win64\.zip$/\2/p')
 while [ $# -gt 0 ]; do
     case "$1" in
         --out) OUT=$(realpath -m "$2"); shift 2 ;;
@@ -57,7 +57,7 @@ PYTHON_TAG=20261026   # python-build-standalone release
 PYTHON_BUILD=cpython-3.13.18+$PYTHON_TAG-x86_64-unknown-linux-gnu-install_only.tar.gz
 PYTHON_SHA256=126343c54daff4068efc1ac269518d0cc202d57857794948103dd1454e8881be
 
-NAME="Crest-$VERSION"
+NAME="EshmelWeave-$VERSION"
 CACHE="$OUT/cache"
 STAGE="$OUT/stage-linux"
 PKG="$STAGE/$NAME"
@@ -70,13 +70,13 @@ unzip -q "$WIN_ZIP" -d "$STAGE/win"
 top=$(find "$STAGE/win" -mindepth 1 -maxdepth 1 -type d | head -1)
 [ -f "$top/fefw_rt.dll" ] && [ -f "$top/tools/build/sdk/fefw_rt.lib" ] || { echo "$WIN_ZIP is not a make-release.ps1 package" >&2; exit 1; }
 mv "$top" "$PKG"
-rm -rf "$STAGE/win" "$PKG/Crest-launcher.exe" "$PKG/tools/python" "$PKG/tools/build/zig" "$PKG/tools/spirv_harness"
+rm -rf "$STAGE/win" "$PKG/EshmelWeave-launcher.exe" "$PKG/tools/python" "$PKG/tools/build/zig" "$PKG/tools/spirv_harness"
 # recomplauncher.json from this checkout, at the top (a Windows zip made before may carry an older one): its prepare program lists the
 # AppImage after the .exe, and RecompLauncher runs the first one that exists, unpacking the AppImage into the game's folder and
 # starting its AppRun with APPDIR set and APPIMAGE unset (main.rs exe_dir, setup.rs appimage_fixes). Play is the same program with
-# --play (prepare.rs play), which starts Crest.exe through the launcher's runner, or the native game with the runner "native".
+# --play (prepare.rs play), which starts EshmelWeave.exe through the launcher's runner, or the native game with the runner "native".
 cp "$ROOT/recomplauncher.json" "$PKG/recomplauncher.json"
-[ "$(grep -o '"Crest-launcher.AppImage"' "$PKG/recomplauncher.json" | wc -l)" -ge 2 ] || { echo "recomplauncher.json has no Linux setup and start program" >&2; exit 1; }
+[ "$(grep -o '"EshmelWeave-launcher.AppImage"' "$PKG/recomplauncher.json" | wc -l)" -ge 2 ] || { echo "recomplauncher.json has no Linux setup and start program" >&2; exit 1; }
 
 echo "--- native runtime and SDK"
 cp "$RUNTIME" "$PKG/libfefw_rt.so"
@@ -93,8 +93,8 @@ echo "--- launcher (AppImage)"
     npm ci --no-audit --no-fund
     npm run tauri build -- --bundles appimage --config '{"bundle":{"active":true}}'
 )
-cp "$(ls -t "$ROOT"/launcher/src-tauri/target/release/bundle/appimage/*.AppImage | head -1)" "$PKG/Crest-launcher.AppImage"
-chmod +x "$PKG/Crest-launcher.AppImage"
+cp "$(ls -t "$ROOT"/launcher/src-tauri/target/release/bundle/appimage/*.AppImage | head -1)" "$PKG/EshmelWeave-launcher.AppImage"
+chmod +x "$PKG/EshmelWeave-launcher.AppImage"
 
 echo "--- shader translator (linux-x64)"
 rm -rf "$OUT/harness-linux"   # always rebuilt, as make-release.ps1 does
@@ -149,13 +149,13 @@ cp "$PKG/tools/python/lib/python$PYTHON_MINOR/LICENSE.txt" "$PKG/licenses/LICENS
 echo "--- checks"
 # never ship anything from a game dump, a shader cache built from the game, saves or keys
 bad=$(find "$PKG" \( -iname '*.nso' -o -iname '*.nro' -o -iname '*.nca' -o -iname '*.nsp' -o -iname '*.xci' -o -iname '*.nup' \
-    -o -iname '*.nsz' -o -iname '*.xcz' -o -iname '*.spv' -o -iname '*.keys' -o -iname '*.sav' -o -name Crest -o -name Crest.exe -o -name Crest.ini -o -name fefw.exe -o -name fefw.ini \
+    -o -iname '*.nsz' -o -iname '*.xcz' -o -iname '*.spv' -o -iname '*.keys' -o -iname '*.sav' -o -name Crest -o -name EshmelWeave -o -name EshmelWeave.exe -o -name EshmelWeave.ini -o -name Crest.exe -o -name Crest.ini -o -name fefw.exe -o -name fefw.ini \
     -o -name controls.ini -o -name exefs -o -name romfs -o -name shader_cache -o -name save -o -name saves \) -print)
 [ -z "$bad" ] || { echo "game-derived or private files in the package:"; echo "$bad"; exit 1; } >&2
 # and nothing that names the machine it was built on: the home folder or the checkout, also inside the AppImage (compressed)
 check="$STAGE/appimage-check"
 mkdir -p "$check"
-(cd "$check" && "$PKG/Crest-launcher.AppImage" --appimage-extract >/dev/null)
+(cd "$check" && "$PKG/EshmelWeave-launcher.AppImage" --appimage-extract >/dev/null)
 leaks=""
 for n in "$HOME" "$ROOT"; do
     [ ${#n} -ge 8 ] || { echo "(the path check skips $n: too short to search for)"; continue; }

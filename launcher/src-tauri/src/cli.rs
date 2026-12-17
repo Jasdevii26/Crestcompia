@@ -3,7 +3,7 @@
 //! exits; without one of these flags the launcher opens its window as it always has.
 //! - `--prepare`: Set up from the player's game files (prepare.rs)
 //! - `--status`: whether the game in the folder is set up and current, and where its files are (status.rs)
-//! - `--describe-settings`: the settings of Crest.ini and controls.ini a host can offer (host_settings.rs)
+//! - `--describe-settings`: the settings of EshmelWeave.ini and controls.ini a host can offer (host_settings.rs)
 //! - `--play`: start the set-up game without the window and wait for it, for RecompLauncher's start (prepare.rs play)
 
 use super::Config;
@@ -41,7 +41,7 @@ pub fn value(args: &[String], name: &str) -> Option<String> {
     None
 }
 
-/// `--game`, made absolute against the current folder. A relative dump would be written into Crest.ini as it is, where the game
+/// `--game`, made absolute against the current folder. A relative dump would be written into EshmelWeave.ini as it is, where the game
 /// reads it relative to its own folder, not the host's.
 pub fn game_arg(args: &[String]) -> Option<String> {
     let given = value(args, "--game")?;

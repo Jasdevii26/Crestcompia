@@ -25,7 +25,7 @@ use crate::update::{sha256_file, system_tool};
 
 pub const GAMEBANANA_GAME_ID: u64 = 26274;
 const MAX_TEXT_BYTES: u64 = 2 * 1024 * 1024;
-const AGENT: &str = "Crest-launcher";
+const AGENT: &str = "EshmelWeave-launcher";
 const MAX_THUMB_DOWNLOAD_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_ARCHIVE_DOWNLOAD_BYTES: u64 = 4 * 1024 * 1024 * 1024; // 4 GiB
 const PER_PAGE: u32 = 15;

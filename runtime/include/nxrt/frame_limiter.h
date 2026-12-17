@@ -89,6 +89,11 @@ double suggest_vrr_cap(double refresh_hz);
 void frame_limiter_set_unpaced(bool on);
 bool frame_limiter_unpaced();
 
+// Fast forward ([hotkeys] in controls.ini, play_hotkeys.h): every limiter paces to its rate times this factor. 1 (default) = normal, 0 = no
+// wait at all, k > 1 = k times the rate. A game that steps its logic by a fixed amount per presented frame then runs k times as fast. Any thread.
+void frame_limiter_set_speed(double factor);
+double frame_limiter_speed();
+
 // The display rate the game's present interval counts in (nvn_present.cpp: its frame rate is hz / interval). 0 (default): [nvn]
 // present_interval_hz. A game module that raises the game's own display rate sets it (fefw's fps120: 120). Safe from any thread.
 void set_present_interval_hz(double hz);

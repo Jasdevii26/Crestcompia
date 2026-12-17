@@ -3,77 +3,78 @@
  * is defined here and nowhere else. layout.css and components.css only reference var(--...).
  * To re-theme, edit this file (or add a [data-theme="name"] block and set it on <html>).
  *
- * The look follows the game's own menus (the title list, the framed Settings panel, the key help at the bottom right),
- * redrawn from scratch: every shape here is CSS or an SVG drawn for the launcher, and the fonts are the system's.
- * Nothing in this folder comes from the game.
+ * The Eshmel Weave look: a dark rail on the left, tabs along the top, a large picture behind the Home page, a mint
+ * Play / Set up button and glassy cards. Every shape here is CSS or an SVG drawn for the launcher, and the fonts are the
+ * system's. Nothing in this folder comes from the game or from another launcher.
  *
- * Background slot (behind everything):
- *   image: set --bg-image: url("/themes/my-art.jpg");  (put the file in public/themes/)
- *   video: in index.html, set the src of #bg-video and remove its "hidden" attribute.
- *   --bg-overlay keeps text readable over art; lower its alpha for a brighter picture.
+ * Hero picture (behind the Home page): the player picks their own picture with the picture button on Home; it is kept in
+ * the webview's local storage (pages/play.js, HERO_KEY) and set as --hero-image. Without one, --hero-default is drawn.
  */
 
 :root {
   color-scheme: dark;
 
-  /* surfaces: the deep teal of the game's panels */
-  --color-bg: #0a171a;
-  --color-surface: rgba(18, 52, 59, 0.9);
-  --color-surface-raised: #1d434b;
-  --color-surface-sunken: #08191d;
-  --color-border: rgba(160, 172, 146, 0.32);
-  --color-border-strong: #8f9a84;
-  --color-frame: #a9ae92;
+  /* surfaces: deep blue-grey, the rail a shade darker */
+  --color-bg: #0e1220;
+  --color-rail: #0a0d17;
+  --color-surface: rgba(30, 36, 58, 0.72);
+  --color-surface-raised: rgba(44, 52, 80, 0.8);
+  --color-surface-sunken: rgba(8, 10, 20, 0.7);
+  --color-glass: rgba(28, 32, 54, 0.58);
+  --color-glass-strong: rgba(22, 26, 44, 0.86);
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-border-strong: rgba(255, 255, 255, 0.22);
 
-  /* text: warm cream */
-  --color-text: #f2ead6;
-  --color-text-dim: #bcc5b6;
-  --color-text-faint: #8a9a92;
-  --color-text-shadow: rgba(0, 0, 0, 0.75);
+  /* text */
+  --color-text: #f1f3fa;
+  --color-text-dim: #b8bfd6;
+  --color-text-faint: #8890aa;
+  --color-text-shadow: rgba(0, 0, 0, 0.55);
 
-  /* brand and state: the gold of the cursor and of a selected row */
-  --color-accent: #e0b84c;
-  --color-accent-strong: #f0cd6a;
-  --color-on-accent: #1b1606;
-  --color-select-top: #7d7238;
-  --color-select-bottom: #5b592f;
-  --color-select-border: #d9c36e;
-  --color-streak: rgba(238, 168, 44, 0.9);
-  --color-ok: #8fd0a8;
-  --color-warn: #e9bf5a;
-  --color-danger: #ee8a7c;
-  --color-focus: #f0cd6a;
-  --color-key: #ece6d2;
-  --color-on-key: #1c2a2c;
+  /* brand and state: mint */
+  --color-accent: #6fe0b4;
+  --color-accent-strong: #9af0cc;
+  --color-accent-soft: rgba(111, 224, 180, 0.16);
+  --color-on-accent: #0b2a1f;
+  --color-ok: #6fe0b4;
+  --color-warn: #f3c463;
+  --color-danger: #f28b82;
+  --color-info: #8fb8ff;
+  --color-focus: #9af0cc;
+  --color-key: #e8ebf5;
+  --color-on-key: #161a2a;
 
-  /* background slot */
-  --bg-image: none;
-  --bg-size: cover;
-  --bg-position: center;
-  --bg-overlay: radial-gradient(120% 90% at 62% 46%, rgba(52, 44, 26, 0.35) 0%, rgba(12, 30, 34, 0.7) 55%, rgba(4, 10, 12, 0.94) 100%);
-  --bg-base: linear-gradient(160deg, #1b2b2a 0%, #25261c 42%, #0d1c20 100%);
+  /* the Home picture */
+  --hero-image: none;
+  --hero-default:
+    radial-gradient(80% 90% at 75% 30%, rgba(160, 96, 200, 0.55) 0%, rgba(160, 96, 200, 0) 60%),
+    radial-gradient(70% 80% at 100% 100%, rgba(40, 170, 190, 0.6) 0%, rgba(40, 170, 190, 0) 65%),
+    radial-gradient(60% 70% at 10% 0%, rgba(70, 80, 170, 0.5) 0%, rgba(70, 80, 170, 0) 70%),
+    linear-gradient(135deg, #1b1d3a 0%, #3a2856 45%, #1c4a5c 100%);
+  --hero-overlay: linear-gradient(90deg, rgba(10, 12, 24, 0.82) 0%, rgba(10, 12, 24, 0.45) 45%, rgba(10, 12, 24, 0.05) 75%),
+    linear-gradient(0deg, rgba(10, 12, 24, 0.85) 0%, rgba(10, 12, 24, 0) 40%);
 
-  /* type: an old-style serif for everything, as in the game */
-  --font-ui: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", "URW Palladio L", "P052", Georgia, serif;
-  --font-display: var(--font-ui);
-  --font-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
-  --font-size-xs: 0.78rem;
-  --font-size-sm: 0.875rem;
-  --font-size-md: 1.02rem;
-  --font-size-lg: 1.2rem;
-  --font-size-xl: 1.6rem;
-  --font-size-hero: 2.1rem;
-  --font-size-title: 1.9rem;
+  /* type: the system's sans-serif for the interface, a serif for the name on Home */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", Inter, "Noto Sans", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", Inter, "Noto Sans", Roboto, Arial, sans-serif;
+  --font-brand: "Palatino Linotype", "Book Antiqua", Palatino, "URW Palladio L", "P052", Georgia, serif;
+  --font-mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", "Courier New", monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.85rem;
+  --font-size-md: 0.95rem;
+  --font-size-lg: 1.1rem;
+  --font-size-xl: 1.45rem;
+  --font-size-hero: 3.6rem;
   --font-weight-normal: 400;
-  --font-weight-medium: 400;
+  --font-weight-medium: 600;
   --font-weight-bold: 700;
   --line-height: 1.45;
-  --letter-wide: 0.03em;
+  --letter-wide: 0;
 
   /* shape and space */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
   --space-1: 4px;
   --space-2: 8px;
@@ -83,24 +84,24 @@
   --space-6: 32px;
   --space-7: 48px;
   --icon-size: 18px;
-  --icon-stroke: 1.75;
-  --row-height: 34px;
-  --header-height: 58px;
-  --slant: 14px;
+  --icon-stroke: 1.9;
+  --row-height: 40px;
+  --rail-width: 92px;
+  --tabs-height: 56px;
 
   /* depth and motion */
-  --shadow-card: 0 2px 0 rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.35);
-  --shadow-pop: 0 14px 44px rgba(0, 0, 0, 0.6);
-  --transition: 130ms ease;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.55);
+  --shadow-glow: 0 0 0 1px rgba(154, 240, 204, 0.5), 0 0 22px rgba(111, 224, 180, 0.45);
+  --transition: 140ms ease;
   --cursor-move: 110ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Interface languages that need a CJK face: the serif stack has no glyphs for them, so the
-   system's own Chinese/Japanese/Korean fonts are named here and the browser picks the first
-   installed one. Latin text still comes from the stack above. */
+/* Interface languages that need a CJK face: the system's own Chinese/Japanese/Korean fonts are named here and the browser
+   picks the first installed one. Latin text still comes from the stack above. */
 html.cjk {
-  --font-ui: "Palatino Linotype", "Book Antiqua", Palatino, "Songti SC", "SimSun", "Microsoft YaHei UI", "Microsoft YaHei",
-    "Noto Serif CJK SC", "Source Han Serif SC", "PingFang SC", "Noto Sans CJK SC", serif;
+  --font-ui: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  --font-display: var(--font-ui);
   --font-mono: "Cascadia Mono", Consolas, "Microsoft YaHei UI", "Noto Sans Mono CJK SC", monospace;
 }
 

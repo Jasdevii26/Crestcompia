@@ -20,6 +20,7 @@
 
 #include <zstd.h>
 
+#include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_scancode.h>
@@ -31,6 +32,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -61,6 +63,7 @@
 #include "menu_mouse.h"
 #include "play_engine.h"
 #include "play_game.h"
+#include "play_hotkeys.h"
 #include "play_selftest.h"
 #include "play_types.h"
 #include "play_vpad.h"
@@ -279,6 +282,11 @@ struct G {
 
     // present mode requested by the page, applied on the presenting thread
     std::atomic<int> want_present{-1};
+    // PC shortcuts ([hotkeys], play_hotkeys.h), main thread only: fast forward and what each shortcut's key and pad button hold
+    FastForward ff;
+    bool ff_on = false;                    // fast forward in force (frame limiter speed, present mode)
+    bool hot_key_held[kHotCount] = {};
+    bool hot_pad_held[kHotCount] = {};
 
     // vibration from the game (hid thread) -> pads (main thread)
     std::atomic<float> vib[2][2] = {};   // [hand][low, high] amplitude
@@ -316,6 +324,13 @@ uint64_t now_ns() { return FrameLimiter::now_ns(); }
 gfx::PresentMode present_mode_for(const DisplaySettings& d) {
     if (!d.vsync) return gfx::PresentMode::Immediate;
     return d.fps_cap == 0 ? gfx::PresentMode::Mailbox : gfx::PresentMode::Fifo;
+}
+
+// The present mode in force: present_mode_for, except while fast forward runs with vsync on, when vsync's queue would hold the game at the
+// display's refresh rate: immediate then (tearing while it runs), the vsync mode again when it ends.
+gfx::PresentMode present_mode_now(const DisplaySettings& d) {
+    const gfx::PresentMode m = present_mode_for(d);
+    return m == gfx::PresentMode::Fifo && g().ff_on ? gfx::PresentMode::Immediate : m;   // mailbox never holds the game back
 }
 
 const char* window_mode_name(platform::FullscreenMode m) {
@@ -395,8 +410,10 @@ void apply_frame_cap(const Settings& s) {
         if (cap <= 0 || (hz > 0 && cap >= hz)) cap = (vsync_cap && hz > 0) ? static_cast<double>(hz) * 0.9995 : 0;
     }
     st.limiter.set_target_fps(cap);
-    vblank_lock_configure(&st.limiter, present_mode_for(s.display) == gfx::PresentMode::Fifo, cap_refresh_hz(st.window));   // [latency] vblank_lock
-    extras::lowlat_note_cap(cap);     // Reflex / Anti-Lag pace to the same cap (remembered for a renderer that is created later)
+    vblank_lock_configure(&st.limiter, present_mode_now(s.display) == gfx::PresentMode::Fifo, cap_refresh_hz(st.window));   // [latency] vblank_lock
+    // Reflex / Anti-Lag pace to the same cap (remembered for a renderer that is created later); fast forward raises it with the limiter (0: none)
+    const double speed = frame_limiter_speed();
+    extras::lowlat_note_cap(speed == 1.0 ? cap : cap * speed);
 }
 
 // ---- hooks ----------------------------------------------------------------------------------------------------------------------------
@@ -577,11 +594,139 @@ bool jc2_owns_clicks() {
     return device_only && st.engine && ctx_in_play(st.engine->context()) && hid::jc2_mouse_engaged();
 }
 
+// ---- PC shortcuts ([hotkeys], play_hotkeys.h) ------------------------------------------------------------------------------------------
+// Fast forward on or off: the frame limiter's speed, the present mode (vsync's queue would cap it) and the low-latency cap follow.
+void apply_fast_forward() {
+    G& st = g();
+    const bool on = st.ff.active();
+    if (on == st.ff_on) return;
+    st.ff_on = on;
+    const double factor = on ? hot_ff_factor(st.settings.hotkeys.ff_speed) : 1.0;
+    frame_limiter_set_speed(factor);
+    if (present_mode_for(st.settings.display) == gfx::PresentMode::Fifo) st.want_present.store(static_cast<int>(present_mode_now(st.settings.display)));   // a change recreates the swapchain
+    apply_frame_cap(st.settings);
+    st.limiter.reset_schedule();
+    if (on && factor == 0.0) NXLOG_I(kTag, "fast forward on: as fast as the PC goes");
+    else if (on) NXLOG_I(kTag, "fast forward on: %.0fx", factor);
+    else NXLOG_I(kTag, "fast forward off");
+}
+
+// The next presented frame as a PNG in <the folder of controls.ini>/screenshots.
+void take_screenshot() {
+    G& st = g();
+    if (!st.renderer) return;
+    if (st.renderer->capture_pending()) {
+        NXLOG_I(kTag, "screenshot: the previous one is still being taken");
+        return;
+    }
+    std::error_code ec;
+    const std::filesystem::path dir = std::filesystem::path(st.path).parent_path() / "screenshots";
+    std::filesystem::create_directories(dir, ec);
+    if (ec) {
+        NXLOG_W(kTag, "screenshot: cannot create %s: %s", dir.string().c_str(), ec.message().c_str());
+        return;
+    }
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    char name[64];
+    std::snprintf(name, sizeof name, "EshmelWeave_%04u-%02u-%02u_%02u-%02u-%02u-%03u.png", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond,
+                  t.wMilliseconds);
+    const std::string path = (dir / name).string();
+    st.renderer->request_screenshot(path);
+    NXLOG_I(kTag, "screenshot: %s", path.c_str());
+}
+
+// A shortcut's key or pad button went down or up. Hold uses either; the others act on the press. While the F1 menu is open only the menu's own
+// shortcut acts (a release still counts, so a hold never sticks).
+void hotkey_changed(Hot h) {
+    G& st = g();
+    const int i = static_cast<int>(h);
+    const bool held = st.hot_key_held[i] || st.hot_pad_held[i];
+    if (h == Hot::FastForwardHold) {
+        st.ff.hold(held && !(st.overlay && st.overlay->blocks_game()));
+        apply_fast_forward();
+    }
+}
+void hotkey_pressed(Hot h) {
+    G& st = g();
+    if (h != Hot::Menu && st.overlay && st.overlay->blocks_game()) return;
+    if (h == Hot::Menu && st.overlay && st.overlay->keyboard_open()) return;   // the menu never opens over the on-screen keyboard
+    switch (h) {
+        case Hot::FastForwardToggle:
+            st.ff.toggle();
+            apply_fast_forward();
+            break;
+        case Hot::Menu:
+            if (st.overlay) st.overlay->toggle();
+            break;
+        case Hot::FpsCounter:
+            if (st.overlay) toggle_fps_counter();
+            break;
+        case Hot::Screenshot:
+            take_screenshot();
+            break;
+        default:
+            break;
+    }
+}
+
+// A keyboard key bound to a shortcut: true when the event was one (it never reaches the game, the menu or the prompts' last-device choice).
+bool hotkey_event(const input::Event& e) {
+    using input::EventType;
+    if (e.type != EventType::KeyDown && e.type != EventType::KeyUp) return false;
+    G& st = g();
+    const bool down = e.type == EventType::KeyDown, repeat = (e.flags & input::kFlagRepeat) != 0;
+    // the on-screen keyboard types with every key: a press goes to it, not to a shortcut (a release still ends a shortcut's hold)
+    const bool typing = st.overlay && st.overlay->keyboard_open();
+    bool mine = false;
+    for (int i = 0; i < kHotCount; ++i) {
+        const InputId& k = st.settings.hotkeys.key[i];
+        if (k.kind != InKind::Key || k.code != e.u.key.scancode) continue;
+        if (typing && !st.hot_key_held[i]) continue;   // a held shortcut's repeats and release stay its own
+        mine = true;
+        if (repeat || st.hot_key_held[i] == down) continue;
+        st.hot_key_held[i] = down;
+        hotkey_changed(static_cast<Hot>(i));
+        if (down) hotkey_pressed(static_cast<Hot>(i));
+    }
+    return mine;
+}
+
+// The controller buttons bound to shortcuts (SDL button bits of every open pad, merged): the edges of each.
+void hotkey_pads(uint32_t bits) {
+    G& st = g();
+    for (int i = 0; i < kHotCount; ++i) {
+        const int b = st.settings.hotkeys.pad[i];
+        const bool down = b >= 0 && b < 32 && (bits & (uint32_t{1} << b)) != 0;
+        if (down == st.hot_pad_held[i]) continue;
+        st.hot_pad_held[i] = down;
+        hotkey_changed(static_cast<Hot>(i));
+        if (down) hotkey_pressed(static_cast<Hot>(i));
+    }
+}
+
+// play_hotkeys.cpp names the buttons by SDL3's values without SDL's header (the launcher and the tests share it).
+static_assert(SDL_GAMEPAD_BUTTON_LEFT_STICK == 7 && SDL_GAMEPAD_BUTTON_RIGHT_STICK == 8 &&
+              SDL_GAMEPAD_BUTTON_MISC1 == 15 && SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1 == 16 && SDL_GAMEPAD_BUTTON_LEFT_PADDLE1 == 17 &&
+              SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2 == 18 && SDL_GAMEPAD_BUTTON_LEFT_PADDLE2 == 19 && SDL_GAMEPAD_BUTTON_TOUCHPAD == 20,
+              "play_hotkeys.cpp kPad holds SDL3's SDL_GamepadButton values");
+
+// The SDL button bits bound to shortcuts: taken out of the pad before it is mapped, so they never reach the game.
+uint32_t hotkey_pad_mask() {
+    const HotkeySettings& h = g().settings.hotkeys;
+    uint32_t m = 0;
+    for (int i = 0; i < kHotCount; ++i)
+        if (h.pad[i] >= 0 && h.pad[i] < 32) m |= uint32_t{1} << h.pad[i];
+    return m;
+}
+
 void handle_event(const input::Event& e, uint64_t now) {
     G& st = g();
     using input::EventType;
     st.events++;
     // rebinding capture comes first: the page asked for the next input
+    // A capture belongs to the F1 menu: closed while one waited (B, the pad chord, a shortcut), it ends, so no key is swallowed later
+    if (st.capture_state.load() == 1 && st.overlay && !st.overlay->visible()) st.capture_state.store(0);
     if (st.capture_state.load() == 1) {
         InputId id;
         bool got = false, cancel = false;
@@ -609,6 +754,7 @@ void handle_event(const input::Event& e, uint64_t now) {
         if (e.type == EventType::KeyDown && !(e.flags & input::kFlagRepeat)) toggle_fps_counter();
         return;
     }
+    if (hotkey_event(e)) return;   // [hotkeys]: a PC shortcut's key (fast forward, the menu, the counter, a screenshot)
     if (st.overlay && st.overlay->handle_event(e)) return;
     const bool menu_blocked = st.overlay && st.overlay->blocks_game();
     if ((e.type == EventType::KeyDown && !(e.flags & input::kFlagRepeat)) || e.type == EventType::MouseButtonDown || e.type == EventType::MouseWheel)
@@ -682,6 +828,11 @@ void handle_event(const input::Event& e, uint64_t now) {
             NXLOG_I(kTag, "window lost the input focus (display %d)", platform::window_display());
             audio::set_muted(st.window && st.settings.audio.mute_unfocused);
             st.engine->release_all(now);
+            for (int i = 0; i < kHotCount; ++i) {   // a shortcut key held when the focus went: released (a fast forward toggle stays)
+                if (!st.hot_key_held[i]) continue;
+                st.hot_key_held[i] = false;
+                hotkey_changed(static_cast<Hot>(i));
+            }
             st.mouse1 = false;
             st.jc2_buttons = 0;
             mm::pointer().on_focus_lost();
@@ -730,9 +881,13 @@ void poll_pads(uint64_t now) {
     const bool rumble_edge = (lo || hi) != (st.rumble_lo || st.rumble_hi);
     const bool rumble_changed = (lo != st.rumble_lo || hi != st.rumble_hi) && (rumble_edge || now - st.last_rumble_ns >= 66 * kMs);
     const bool rumble_refresh = (lo || hi) && now - st.last_rumble_ns > 100 * kMs;
+    const uint32_t hot_mask = hotkey_pad_mask();
+    uint32_t hot_bits = 0;
     for (size_t i = 0; i < n; ++i) {
         platform::GamepadRaw raw;
         if (!platform::gamepad_poll(infos[i].id, &raw)) continue;
+        hot_bits |= raw.buttons & hot_mask;   // [hotkeys]: buttons bound to PC shortcuts stay away from the game
+        raw.buttons &= ~hot_mask;
         hid::NpadInput tmp;
         map_pad(raw, st.settings.pad, &tmp);
         {   // a pressed button or a stick well off centre makes this the pad the prompts follow
@@ -761,6 +916,7 @@ void poll_pads(uint64_t now) {
         // The haptic backends drive the pad themselves; only the plain two-motor path goes through SDL here.
         if ((rumble_changed || rumble_refresh) && haptic::legacy_rumble()) platform::gamepad_rumble(infos[i].id, lo, hi, 250);
     }
+    hotkey_pads(hot_bits);
     if (rumble_changed || rumble_refresh) {
         st.rumble_lo = lo;
         st.rumble_hi = hi;
@@ -834,6 +990,17 @@ int update_hook(::Ctx*, uint64_t, void*) {
     }
     if (st.window && on_pump_thread) platform::pump_events();
 
+    // the game may move the frame cap floor while it runs (Crest_play.cpp play_set_rate: the F1 menu's live rate, the battery profile on
+    // a charger change): the cap follows at once, so a floor that was raised into the cap is never left there after the floor drops
+    {
+        static double seen_floor = -1.0;
+        const double f = frame_cap_floor();
+        if (f != seen_floor) {
+            if (seen_floor >= 0.0) apply_frame_cap(st.settings);   // the first frame: start() applied it already
+            seen_floor = f;
+        }
+    }
+
     // settings queued by the page
     {
         std::unique_lock<std::mutex> lk(st.mu);
@@ -841,6 +1008,7 @@ int update_hook(::Ctx*, uint64_t, void*) {
             Settings s = st.pending;
             st.have_pending = false;
             const std::string old_mode = st.settings.display.window_mode;
+            const HotkeySettings old_hot = st.settings.hotkeys;
             const int old_monitor = st.settings.display.monitor;
             const int old_w = st.settings.display.width, old_h = st.settings.display.height;
             st.settings = s;
@@ -853,7 +1021,21 @@ int update_hook(::Ctx*, uint64_t, void*) {
             extras::set_settings(s.extras);
             extras::hdr_refresh_levels();
             apply_fps_counter(s.fps);
-            st.want_present.store(static_cast<int>(present_mode_for(s.display)));
+            // [hotkeys]: a shortcut whose key or button changed counts as released; with no way left to turn a fast forward toggle off, it ends
+            for (int i = 0; i < kHotCount; ++i) {
+                if (!(s.hotkeys.key[i] == old_hot.key[i])) st.hot_key_held[i] = false;
+                if (s.hotkeys.pad[i] != old_hot.pad[i]) st.hot_pad_held[i] = false;
+            }
+            {
+                const int t = static_cast<int>(Hot::FastForwardToggle);
+                if (s.hotkeys.key[t].kind != InKind::Key && s.hotkeys.pad[t] == kHotPadNone) st.ff.untoggle();
+                hotkey_changed(Hot::FastForwardHold);   // re-reads the hold and applies the result
+            }
+            if (st.ff_on) {   // a new fast_forward_speed applies at once
+                frame_limiter_set_speed(hot_ff_factor(s.hotkeys.ff_speed));
+                apply_frame_cap(s);
+            }
+            st.want_present.store(static_cast<int>(present_mode_now(s.display)));
             apply_audio(s.audio);
             haptic::configure(static_cast<haptic::Mode>(s.pad.haptic), s.pad.haptic_strength, s.pad.rumble_scale, s.pad.rumble);
             if (st.window && s.display.monitor != old_monitor && s.display.monitor > 0) {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Writes src-tauri/host-settings.json from the Settings page's own schema (src/settings-schema.js) and the built-in languages
 // (src/locales), so a launcher that hosts Crest offers the same settings, defaults and texts as this launcher's Settings page.
-// `Crest-launcher.exe --describe-settings` prints the file (src-tauri/src/host_settings.rs); the format is in docs/HOSTING.md.
-// Only the game's files (Crest.ini, controls.ini) are described: this launcher's own options are not a host's business.
+// `EshmelWeave-launcher.exe --describe-settings` prints the file (src-tauri/src/host_settings.rs); the format is in docs/HOSTING.md.
+// Only the game's files (EshmelWeave.ini, controls.ini) are described: this launcher's own options are not a host's business.
 //
 //   node scripts/gen-host-settings.mjs          write it (npm run build does, before Vite)
 //   node scripts/gen-host-settings.mjs --check  exit 1 when the file differs from what the schema gives
@@ -15,7 +15,7 @@ import { zh } from '../src/locales/zh.js';
 const OUT = fileURLToPath(new URL('../src-tauri/host-settings.json', import.meta.url));
 const FORMAT = 1;
 const FILES = {
-  game: { name: 'Crest.ini' },
+  game: { name: 'EshmelWeave.ini' },
   // the game writes it with its factory bindings at its first start; until then its settings cannot be written
   controls: { name: 'controls.ini', created_by_game: true },
 };

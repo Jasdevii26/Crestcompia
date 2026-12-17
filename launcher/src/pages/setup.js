@@ -155,7 +155,7 @@ export async function render(el, ctx) {
         toast(errText(e), 'error');
       }
     });
-    // Rebuild the game code: the next Set up lifts and links Crest.exe again (src-tauri/src/setup.rs forget_build)
+    // Rebuild the game code: the next Set up lifts and links EshmelWeave.exe again (src-tauri/src/setup.rs forget_build)
     el.querySelector('#setup-rebuild')?.addEventListener('click', async () => {
       if (!(await ctx.confirm(t('setup.rebuildAsk'), t('setup.rebuild'), t('common.no')))) return;
       try {

@@ -1,0 +1,49 @@
+name: Mods release
+
+# Packs the Eshmel Weave mods (tools/release/make_mods_package.sh) into EshmelWeave-mods-<version>.zip: the two .pchtxt code
+# patches, the gift-info and growth-info DLLs built here with MinGW, and the recruitment patch's generator. No game files are involved.
+#
+# The version is the launcher's (launcher/src-tauri/tauri.conf.json), so a mods package says which Eshmel Weave it was made with.
+# Run it from Actions. Without "publish" it only builds and keeps the zip as an artifact (any branch); with it, from master only,
+# it makes the release "Eshmel Weave mods <version>" with the tag mods-v<version>. That release is never marked latest: the
+# launcher's update check reads the latest release and looks for the game package (EshmelWeave-*-win64.zip), which this one lacks.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the mods release (off: build only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  mods:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: MinGW-w64 and zip
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 zip
+      - id: v
+        run: echo "version=$(python3 -c "import json; print(json.load(open('launcher/src-tauri/tauri.conf.json'))['version'])")" >> "$GITHUB_OUTPUT"
+      - name: Package
+        run: bash tools/release/make_mods_package.sh "${{ steps.v.outputs.version }}" work/mods-package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EshmelWeave-mods-${{ steps.v.outputs.version }}
+          path: work/mods-package/EshmelWeave-mods-${{ steps.v.outputs.version }}.zip
+      - name: Publish
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/master ] || { echo "::error::the mods release publishes from master only (this run: $GITHUB_REF)"; exit 1; }
+          notes="docs/releases/mods-$VERSION.md"
+          [ -f "$notes" ] || { echo "::error::$notes (the release notes) is missing"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/mods-v$VERSION" --jq '.[].ref' | grep -qx "refs/tags/mods-v$VERSION"; then
+            echo "::error::tag mods-v$VERSION exists: bump the version first"; exit 1
+          fi
+          gh release create "mods-v$VERSION" "work/mods-package/EshmelWeave-mods-$VERSION.zip" -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Eshmel Weave mods $VERSION" --notes-file "$notes" --latest=false

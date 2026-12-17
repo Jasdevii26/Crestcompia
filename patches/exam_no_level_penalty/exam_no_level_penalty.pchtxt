@@ -1,0 +1,14 @@
+@nsobid-DB93B0125F4850601D61C3EDDE012F8EB2ECFE77
+@flag offset_shift 0x100
+
+// Class exams ignore the unit's level (update 131072).
+// The pass-rate function (0x96a5e0, unit x0 + class x1) works out how many levels the unit is
+// short of the exam's ideal level (sub w1, w0, w8 = ideal level - unit level) twice: once for the
+// level-shortfall decay table (x0.5 at 1 level short, down to x0 at 6) and once for the luck
+// table. Both now read a shortfall of 0, as for a unit at or above the ideal level, so the
+// rate depends only on skill ranks and luck. The displayed rate and the roll use the same function.
+// Our own two instructions; nothing from the game is in this file.
+@enabled
+0096A708 E1031F2A
+0096A740 E1031F2A
+@stop

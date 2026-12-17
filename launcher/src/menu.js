@@ -6,7 +6,8 @@
  * Markup it reads:
  *   .field            a settings row: up / down move between rows, left / right change a list or a switch in it
  *   .row              a line of buttons: left / right move along it
- *   .tab              a tab button; .tab.active is the open one (tabs are turned, never focused)
+ *   .tab              a tab button; .tab.active is the open one (tabs are turned, never focused); a page with one or none turns
+ *                     the tabs along the top (#nav .nav-item) instead
  *   [data-help]       text for the help box while the focus is inside
  */
 import { listen } from '@tauri-apps/api/event';
@@ -22,7 +23,6 @@ const dialog = () => document.getElementById('dialog');
 const FOCUSABLE = 'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), select:not(:disabled), [tabindex="0"]';
 const isTyping = (el) => el && el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number');
 const visible = (el) => el.offsetParent !== null || el.getClientRects().length > 0;
-const onTitle = () => document.body.dataset.screen === 'title';
 
 let opts = { back() {} };
 let keytabs = [];
@@ -55,7 +55,7 @@ export function restoreFocus(prefer) {
   const active = document.activeElement;
   if (active && active !== document.body && document.contains(active) && scopeOf(active)) return;
   if (!dialog().hidden) return void focus(stops(dialog())[0]);
-  const order = prefer === 'nav' || (onTitle() && prefer !== 'view') ? ['nav', 'view'] : ['view', 'nav'];
+  const order = prefer === 'nav' ? ['nav', 'view'] : ['view', 'nav'];
   for (const name of order) {
     const root = name === 'nav' ? nav() : view();
     if (!visible(root)) continue;
@@ -66,10 +66,19 @@ export function restoreFocus(prefer) {
   }
 }
 
+/** The open tab of the top bar (or its first entry): where the focus goes when it leaves the page upwards. */
+const navEntry = () => nav().querySelector('.nav-item.active:not(:disabled)') || stops(nav())[0];
+
 function moveVertical(dir) {
   const el = document.activeElement;
   const scope = scopeOf(el);
   if (!scope) return restoreFocus();
+  // the tabs along the top are one line: down goes into the page (where the focus was on it), up stays
+  if (scope === nav()) {
+    if (dir < 0) return;
+    const again = lastKey.view && view().querySelector(lastKey.view);
+    return void (focus(again && again.matches(FOCUSABLE) && visible(again) ? again : null) || focus(stops(view())[0]));
+  }
   const list = stops(scope);
   const g = groupOf(el);
   let i = list.indexOf(el);
@@ -77,6 +86,8 @@ function moveVertical(dir) {
     const other = groupOf(list[i]);
     if (other !== g) return void focus(list.find((x) => groupOf(x) === other));     // the first control of that row
   }
+  // up from the first row of a page: the tabs along the top
+  if (dir < 0 && scope === view()) focus(navEntry());
 }
 
 function moveHorizontal(dir) {
@@ -86,8 +97,6 @@ function moveHorizontal(dir) {
   const inGroup = stops(groupOf(el));
   const next = inGroup[inGroup.indexOf(el) + dir];
   if (next) return void focus(next);
-  if (onTitle() && scope === nav() && dir > 0) return void (focus(view().querySelector(lastKey.view || 'none')) || focus(stops(view())[0]));
-  if (onTitle() && scope === view() && dir < 0) return void (focus(nav().querySelector(lastKey.nav || 'none')) || focus(stops(nav())[0]));
 }
 
 /** Left / right on a value: the next or previous choice of a list (wrapping), the other state of a switch. */
@@ -113,7 +122,9 @@ function changeValue(el, dir) {
 }
 
 function turnTab(dir) {
-  const tabs = [...view().querySelectorAll('.tab')];
+  // a page with tabs of its own turns those; any other page turns the tabs along the top
+  const inPage = [...view().querySelectorAll('.tab')];
+  const tabs = inPage.length > 1 ? inPage : [...nav().querySelectorAll('.nav-item:not(.update-pill)')];
   if (!tabs.length) return;
   const i = tabs.findIndex((x) => x.classList.contains('active'));
   tabs[(i + dir + tabs.length) % tabs.length].click();
@@ -413,11 +424,6 @@ export function initMenu(options) {
   document.addEventListener('mousemove', () => {
     if (document.body.dataset.input === 'pad') document.body.dataset.input = 'kbd';
   });
-  // the title list follows the mouse, as the game's does
-  nav().addEventListener('mouseover', (e) => {
-    const item = e.target.closest('.nav-item:not(:disabled)');
-    if (item && document.activeElement !== item) item.focus({ preventScroll: true });
-  });
   keysBox().addEventListener('click', (e) => {
     const b = e.target.closest('[data-keytab]');
     const k = b && keytabs[Number(b.dataset.keytab)];
@@ -426,7 +432,8 @@ export function initMenu(options) {
   // a page that draws itself again drops the focus: put it back, and keep the cursor on its row
   const again = new MutationObserver(() => queueMicrotask(() => restoreFocus()));
   again.observe(view(), { childList: true, subtree: true });
-  again.observe(nav(), { childList: true });
+  // the tabs along the top are drawn anew on update news: a focus that was on them stays there
+  new MutationObserver(() => queueMicrotask(() => restoreFocus('nav'))).observe(nav(), { childList: true });
 }
 
 /** Forgets where the cursor was on the page (a new page starts at its first row). */

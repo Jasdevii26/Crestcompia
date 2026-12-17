@@ -30,10 +30,10 @@ const game::Info& data_info() {
         g.own_upscaler = true;            // its DLSS calls go to [dlss] upscaler; [upscale] temporal modes are ignored
         g.vi_hdr_status_sdr = true;       // the SDK's answer (format 1, HDR off) gives it 0 nits: NaN tone map and bloom (core/switch2.cpp)
         g.present_interval_hz = 60;       // logic steps 60 / target per frame; the present interval is 60 / target (notes/pacing.md)
-        g.exe_name = "Crest.exe";
+        g.exe_name = "EshmelWeave.exe";
         g.setup_exe_name = "fefw_setup.exe";
         g.launcher_ini = "fefw_launcher.ini";
-        g.game_ini = "Crest.ini";
+        g.game_ini = "EshmelWeave.ini";
         g.shader_pack = "shader_cache.fefwshc";
         g.save_folder = "FortunesWeaveRecompPC";
         g.jc2_mouse_default = "auto";  // the PC mouse is the game's Joy-Con 2 mouse, the last device used wins (hid.cpp, Crest_mouse.cpp)

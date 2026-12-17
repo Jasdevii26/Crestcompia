@@ -6,18 +6,18 @@ Start here before searching the tree. The lifted game code is not in the repo an
 
 ## game-build/fefw/src
 
-- `fefw_build_pipelines.h` (74) `Crest.exe --build-pipelines` (S1): the lines it prints and the status file it keeps, for the launcher (launcher/src-tauri/src/ pipelines.rs reads the file) and for a person at ...
+- `fefw_build_pipelines.h` (74) `EshmelWeave.exe --build-pipelines` (S1): the lines it prints and the status file it keeps, for the launcher (launcher/src-tauri/src/ pipelines.rs reads the file) and for a pers...
 - `fefw_cpu.h` (118) The CPU features the game needs, checked before any game code runs (fefw_main.cpp check_cpu_or_exit, first thing).
 - `fefw_fma.c` (247) fma and fmaf for the compatible build of fefw.exe (processors without FMA3: tools/build/fefw_build.py, variant "compat").
 - `fefw_hle.cpp` (2049) Native routines that the lifted game code calls in place of a lifted guest function (GameConfig.inline_replace bodies;
-- `fefw_main.cpp` (895) Crest.exe: Fire Emblem: Fortune's Weave (Switch 2, 04007EF01F8AE000, update 131072) as a native Windows process.
+- `fefw_main.cpp` (915) EshmelWeave.exe: Fire Emblem: Fortune's Weave (Switch 2, 04007EF01F8AE000, update 131072) as a native Windows process.
 - `fefw_pgo_posix.cpp` (19) Linked into the instrumented Linux player.
 - `fefw_rt_api.h` (36) The one call between fefw.exe (linked on the player's PC: the lifted game libraries + fefw_stub.cpp) and fefw_rt.dll (the runtime, shipped prebuilt with no game code).
 - `fefw_stub.cpp` (42) fefw.exe of the release package: built on the player's PC (tools/build/fefw_build.py, bundled Zig) from this file and the six libraries lifted out of their own dump.
 
 ## game-build/release
 
-- `fefw_build.py` (2698) First-run game build of the release package: turns the player's own dump into Crest.exe or Crest on their PC.
+- `fefw_build.py` (2709) First-run game build of the release package: turns the player's own dump into EshmelWeave.exe (or the native EshmelWeave) on their PC.
 - `object_cache_test.py` (84) Ported from fefw-recomp #208 (metrist38).
 
 ## game-build/release/tests
@@ -27,7 +27,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 
 ## game-build/scripts
 
-- `build_fefw.ps1` (42) Configure + build Crest.exe into game-build\fefw\build\<config> (runtime sources are compiled in;
+- `build_fefw.ps1` (42) Configure + build EshmelWeave.exe into game-build\fefw\build\<config> (runtime sources are compiled in;
 - `build_fefw.sh` (25)
 - `make-release-linux.sh` (172)
 - `make-release.ps1` (257) Packs the player zip: no game code or data in it.
@@ -38,7 +38,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 
 ## launcher/icon
 
-- `make_icon.py` (96) Draws Crest's app icon: the logo (launcher/icon/logo-source.png, a white C with wings) on a deep teal tile, the launcher's colours.
+- `make_icon.py` (101) Draws Crest's app icon: the logo (launcher/icon/logo-source.png, a white C with wings) on a deep teal tile, the launcher's colours.
 
 ## launcher/src
 
@@ -46,11 +46,11 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `experimental.js` (34) Experimental features: the off-by-default switches of runtime/docs/experimental.json, imported at build time, so the launcher's Settings > Experimental tab, the Play page's chip...
 - `gameart.js` (349) The launcher drawn with the game's own menu art, read from the player's own game files when the launcher starts (Settings, Launcher, "Use the game's assets").
 - `host.js` (6) The WebKitGTK launcher on Linux (the Windows one is WebView2).
-- `i18n.js` (98)
-- `main.js` (167)
-- `menu.js` (443) Game-menu behaviour for the launcher: a cursor that follows the focus, the arrow keys and a controller to move it, confirm and back, tabs on Q / E (L / R on a pad), the help box...
+- `i18n.js` (99)
+- `main.js` (173)
+- `menu.js` (450) Game-menu behaviour for the launcher: a cursor that follows the focus, the arrow keys and a controller to move it, confirm and back, tabs on Q / E (L / R on a pad), the help box...
 - `rusttext.js` (168)
-- `settings-schema.js` (194) Settings schema. Every key is described in runtime/docs/CONFIG.md.
+- `settings-schema.js` (196) Settings schema. Every key is described in runtime/docs/CONFIG.md.
 - `update.js` (29)
 - `util.js` (44)
 
@@ -60,43 +60,46 @@ Start here before searching the tree. The lifted game code is not in the repo an
 
 ## launcher/src-tauri/src
 
-- `cli.rs` (108) The launcher's modes without a window, for a launcher that hosts Crest (the contract is docs/HOSTING.md).
+- `cli.rs` (112) The launcher's modes without a window, for a launcher that hosts Crest (the contract is docs/HOSTING.md).
 - `cpu.rs` (167) The CPU features the compiled game needs, and which build of the game code Set up makes for this processor.
 - `diag.rs` (264) Bug report: one .zip the player attaches to a GitHub issue, made on their request (About page, the Play page's report card) and saved in `<run folder>/bug-reports/`.
 - `diskspace.rs` (72) Free disk space and whether a folder can be written, for the Setup and Play pages' warnings: Set up needs about 30 GB free the first time (README), and a launcher unpacked into ...
 - `dump.rs` (257) Checks the player's own decrypted dump. Read-only: nothing here writes to the dump.
 - `host.rs` (50)
-- `host_settings.rs` (36) `Crest-launcher.exe --describe-settings`: prints the settings of Crest.ini and controls.ini a launcher that hosts Crest can offer, as one JSON document (the format is in docs/HO...
-- `ini.rs` (281) A careful line editor for the runtime's ini files (Crest.ini, controls.ini).
+- `host_settings.rs` (36) `EshmelWeave-launcher.exe --describe-settings`: prints the settings of EshmelWeave.ini and controls.ini a launcher that hosts Crest can offer, as one JSON document (the format i...
+- `ini.rs` (281) A careful line editor for the runtime's ini files (EshmelWeave.ini, controls.ini).
 - `locale.rs` (112) Language packs: plain data files next to the launcher, `<launcher folder>/locales/<code>.json`.
-- `main.rs` (1421) Launcher for the fefw recomp (Crest.exe).
+- `main.rs` (1463) Launcher for the fefw recomp (EshmelWeave.exe).
 - `mod_browse.rs` (872) The Mods page's Browse tab: mods from GameBanana's public apiv11 for Fire Emblem: Fortune's Weave (game 26274), and optionally a curated JSON list (the launcher's `mods_registry...
 - `mod_install.rs` (1681) Installing a mod from an archive (.zip, .7z) or a folder into mods/, for the Mods page.
-- `mods.rs` (996) The launcher's Mods page: the installed mods as the game finds them, their parts, their RomFS clashes, and the changes a player makes to them (switch a part on or off, change wh...
+- `mods.rs` (1036) The launcher's Mods page: the installed mods as the game finds them, their parts, their RomFS clashes, and the changes a player makes to them (switch a part on or off, change wh...
 - `nup.rs` (288) Reads a `.nup` package (https://github.com/a55uka/nup, format 1) and unpacks it into the folder layout the rest of the launcher expects: `<out>/base/{exefs,romfs}`, `<out>/updat...
 - `pad.rs` (157) From Recompia (same author, GPL-3.0-or-later): launcher/src-tauri/src/pad.rs.
-- `pipelines.rs` (395) The pipeline build before play (S1). `Crest.exe --build-pipelines` builds every pipeline the player's own earlier sessions recorded (pipeline_keys.bin in the run folder) into th...
-- `play.rs` (535) Starts the game in the run folder, watches it, and reports how it ended.
-- `prepare.rs` (450) `Crest-launcher.exe --prepare --game <dump folder or .nup> [--json] [--jobs N]`: Set up without a window, for a launcher that hosts Crest (the Dittobyte launcher, RecompLauncher...
-- `saves.rs` (584) Save backups: copies of the game's save folder in `save-backups/` of the run folder, made by the launcher before Play when something changed (the first Play, a new launcher vers...
-- `settings.rs` (489) Reads and edits the runtime's ini files in the run folder: Crest.ini (every key: runtime/docs/CONFIG.md) and controls.ini (the play-mode file the game writes on its first start).
+- `pipelines.rs` (395) The pipeline build before play (S1). `EshmelWeave.exe --build-pipelines` builds every pipeline the player's own earlier sessions recorded (pipeline_keys.bin in the run folder) i...
+- `play.rs` (567) Starts the game in the run folder, watches it, and reports how it ended.
+- `prepare.rs` (454) `EshmelWeave-launcher.exe --prepare --game <dump folder or .nup> [--json] [--jobs N]`: Set up without a window, for a launcher that hosts Crest (the Dittobyte launcher, RecompLa...
+- `profiles.rs` (369) Settings profiles for the Mods page's Switches tab: a named set of existing EshmelWeave.ini keys (profiles.json next to Cargo.toml, built in) that a player switches on and off a...
+- `save_lock.rs` (292) Shared saves: a save folder ([fs] save_dir) that a cloud folder (Google Drive, OneDrive, Dropbox, Syncthing ...) keeps the same on several PCs.
+- `saves.rs` (653) Save backups: copies of the game's save folder in `save-backups/` of the run folder, made by the launcher before Play when something changed (the first Play, a new launcher vers...
+- `settings.rs` (528) Reads and edits the runtime's ini files in the run folder: EshmelWeave.ini (every key: runtime/docs/CONFIG.md) and controls.ini (the play-mode file the game writes on its first ...
 - `setup.rs` (1503) First-run setup from a source checkout. The repository ships no game code: every step runs one of the repository's own scripts on the player's PC, against the player's own dump,...
-- `status.rs` (174) `Crest-launcher.exe --status --game <dump folder or .nup>`: whether the game in the folder is set up and current for this release, and where its files are, for a launcher that h...
+- `status.rs` (174) `EshmelWeave-launcher.exe --status --game <dump folder or .nup>`: whether the game in the folder is set up and current for this release, and where its files are, for a launcher ...
 - `std_handles.rs` (53) The standard handles of the launcher's window-less modes (cli.rs).
-- `steam.rs` (574) Linux: adds the selected game to Steam (userdata/<account>/config/shortcuts.vdf) for Big Picture and the Steam Deck's Game Mode.
-- `update.rs` (793) Updates of the release package from inside the launcher: asks GitHub for the latest release, downloads its package for this platform (the -win64.zip, or the -linux-x64.tar.gz) w...
+- `steam.rs` (580) Linux: adds the selected game to Steam (userdata/<account>/config/shortcuts.vdf) for Big Picture and the Steam Deck's Game Mode.
+- `update.rs` (792) Updates of the release package from inside the launcher: asks GitHub for the latest release, downloads its package for this platform (the -win64.zip, or the -linux-x64.tar.gz) w...
 
 ## launcher/src/locales
 
-- `en.js` (695) English: the source text. Every key here is the fallback for the other packs.
-- `zh.js` (690) 简体中文。键与 en.js 一一对应；缺的键回退英文，不会显示原始 key。
+- `en.js` (751) English: the source text. Every key here is the fallback for the other packs.
+- `es.js` (363) Español. Lo que falta aquí sale en inglés (en.js es la tabla de origen): el inicio, los mods, las cuentas de guardado, el Set up y los nombres de los ajustes están traducidos;
+- `zh.js` (708) 简体中文。键与 en.js 一一对应；缺的键回退英文，不会显示原始 key。
 
 ## launcher/src/pages
 
 - `about.js` (161)
-- `mods.js` (773)
-- `play.js` (212)
-- `settings.js` (553)
+- `mods.js` (908)
+- `play.js` (344)
+- `settings.js` (560)
 - `setup.js` (340)
 
 ## recomp/include/nxrecomp
@@ -165,7 +168,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `experimental.h` (54) Experimental features: off-by-default switches offered to players in the launcher's Settings > Experimental tab and the F1 menu's Experimental tab.
 - `extras.h` (229) Display extras (S14): HDR output, upscaling, frame generation and low-latency modes.
 - `fault_guard.h` (26) After Recompia (Dittobyte/Recompia, runtime/include/nxrt/fault_guard.h at cc422cb3): the shared guarded call by featureJosh (Recompia ea1e04ee, "Runtime: one guarded call for Wi...
-- `frame_limiter.h` (102) Frame limiter for the low-latency design: begin_frame() waits for the frame's scheduled start BEFORE the caller samples input, so input is read as late as possible and the displ...
+- `frame_limiter.h` (107) Frame limiter for the low-latency design: begin_frame() waits for the frame's scheduled start BEFORE the caller samples input, so input is read as late as possible and the displ...
 - `ftrace.h` (47) Frame trace: a tiny zone recorder for frame-time work.
 - `game.h` (93) The game boundary (docs/GAME_BOUNDARY.md): everything one title supplies to the game-independent base.
 - `gauge.h` (160) Gauges for long-session monitoring (S34).
@@ -186,9 +189,9 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `memguard.h` (43) Memory guard: a background thread polls the process's private commit (PrivateUsage);
 - `memory.h` (133) Guest address space on the host. Guest pointers are host pointers (identity map): the loader reserves each module's image at the address it was lifted for;
 - `menu_i18n.h` (15) Runtime menu translation (F1 overlay). Load a key = value table once and translate strings through nxrt::gfx::tr().
-- `mod_api.h` (279) Code mods as DLLs: the interface between the runtime and a mod (services/mods_dll.cpp loads them).
+- `mod_api.h` (311) Code mods as DLLs: the interface between the runtime and a mod (services/mods_dll.cpp loads them).
 - `mod_interfaces.h` (77) Named interface tables for code mods (NxModApi version 6, nxrt/mod_api.h).
-- `mod_panels.h` (34) The code mods' panels (mod API version 5, nxrt/mod_api.h add_panel;
+- `mod_panels.h` (47) The code mods' panels (mod API version 5, nxrt/mod_api.h add_panel;
 - `module.h` (159) Module loader and linker: maps an AArch64 ELF64 image (what nx2elf produces from an NSO, or any ET_DYN/ET_EXEC AArch64 ELF) at its base address, applies its dynamic relocations,...
 - `movie.h` (41) Host implementation of Nintendo's multimedia library (the `movie::` API of the SDK, a port of Android's stagefright) on Windows Media Foundation.
 - `movie_vdec.h` (20) movie::VideoDecoder of the Switch 2 movie library on the host (src/media/movie_vdec.cpp): AV1 through dav1d into the player's CPU frames, for a title with game::Info::movie_vide...
@@ -267,7 +270,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `boot_timeline.cpp` (65) Start-up timeline (M4, nxrt/boot_timeline.h).
 - `config.cpp` (620)
 - `cpu_info.cpp` (362) The host processor: what it is and how busy the game keeps it (nxrt/cpu_info.h).
-- `crash.cpp` (867) Crash handler (declared in nxrt/diag.h): an unhandled-exception filter that writes the "HOST EXCEPTION" report, plus a vectored handler that catches stack overflow on a fresh he...
+- `crash.cpp` (892) Crash handler (declared in nxrt/diag.h): an unhandled-exception filter that writes the "HOST EXCEPTION" report, plus a vectored handler that catches stack overflow on a fresh he...
 - `experimental.cpp` (179) Experimental features (nxrt/experimental.h): the table from docs/experimental.json, what is on now, the start-up log line, the freeze dump and crash report lines, and <exe>_gpu....
 - `fault_watch.cpp` (237) [diag] fault_watch: where the process' page faults land and which code takes them (declared in nxrt/gauge.h).
 - `fn_record.cpp` (333) Call recorder for the lifter's whole-function tests (recomp/oracle/fncheck, [diag] fn_record;
@@ -299,13 +302,13 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `achievement_list.cpp` (154) The achievement list with progress, for a game's menu (declared in nxrt/overlay.h).
 - `fps_stats.cpp` (69)
 - `fps_stats.h` (37) Frame-time statistics for the corner frame-rate counter (overlay.cpp).
-- `frame_limiter.cpp` (326) FrameLimiter: schedule on QueryPerformanceCounter;
+- `frame_limiter.cpp` (330) FrameLimiter: schedule on QueryPerformanceCounter;
 - `gfx_tuning.cpp` (11)
 - `gpu_capture.cpp` (171) [gfx] renderdoc: one-frame GPU captures through RenderDoc's in-application API (declarations in include/nxrt/gpu_capture.h).
 - `haptic.cpp` (849) Haptic feedback (declarations in include/nxrt/haptic.h).
 - `input.cpp` (157) Input event queue, raw mouse accumulator and gamepad info table (declarations in include/nxrt/input.h).
 - `menu_i18n.cpp` (186) The F1 menu's translation table (declarations in include/nxrt/menu_i18n.h).
-- `overlay.cpp` (1620) Dear ImGui overlay (declarations in include/nxrt/overlay.h).
+- `overlay.cpp` (1710) Dear ImGui overlay (declarations in include/nxrt/overlay.h).
 - `pad_diag.cpp` (153) Controller diagnostics for the log (declarations in pad_diag.h).
 - `pad_diag.h` (17) What the log says about controllers beyond the pads that were opened, for "no controller connected" reports.
 - `platform.cpp` (795) SDL3 platform layer (declarations in include/nxrt/platform.h): window, fullscreen, raw relative mouse, gamepad hot-plug, Vulkan surface, and the translation of SDL events into n...
@@ -361,7 +364,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `temporal.h` (107) Temporal upscaling / anti-aliasing on the HDR scene before the game's tone map: AMD FSR 3.1 (FidelityFX API, temporal_ffx.cpp), NVIDIA DLSS / DLAA (Streamline, temporal_dlss.cpp...
 - `temporal_dlss.cpp` (642) NVIDIA DLSS Super Resolution / DLAA through Streamline (temporal.h).
 - `temporal_ffx.cpp` (272) AMD FSR 3.1 through the FidelityFX API (temporal.h).
-- `temporal_linux.cpp` (50) The Windows vendor DLLs have no native backend here until L11.
+- `temporal_linux.cpp` (52) The Windows vendor DLLs have no native backend here until L11.
 - `temporal_xess.cpp` (588) Intel XeSS Super Resolution (temporal.h).
 - `win_display.cpp` (204) Windows display HDR query (win_display.cpp), see win_display.h.
 - `win_display.h` (36) Windows display HDR query (win_display.h): whether the monitor under a window has Windows HDR (advanced colour) on, and its luminance numbers.
@@ -463,10 +466,10 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `pad_map.h` (45) Play mode: from a gamepad as SDL reports it to the Switch pad the game expects.
 - `pad_orient.cpp` (101) Play mode pad orientation, see pad_orient.h.
 - `pad_orient.h` (20) Play mode: the pad's orientation from its gyro and accelerometer.
-- `play.cpp` (1590) Play mode: the glue. See include/nxrt/play.h for the start-up order and docs/S8.md for the design.
+- `play.cpp` (1772) Play mode: the glue. See include/nxrt/play.h for the start-up order and docs/S8.md for the design.
 - `play_camlook.cpp` (73) Play mode camera look maths, see play_camlook.h.
 - `play_camlook.h` (39) Play mode: mouse look that moves a camera and not the player's body.
-- `play_config.cpp` (1160) Play mode: factory settings and the settings file (reader and writer).
+- `play_config.cpp` (1168) Play mode: factory settings and the settings file (reader and writer).
 - `play_display.cpp` (108) Display options of play mode: see play_display.h.
 - `play_display.h` (51) Display options of play mode (S10): internal resolution, aspect ratio, field of view, dynamic resolution, filtering and post effects.
 - `play_engine.cpp` (349) Play mode binding engine, see play_engine.h for the rules.
@@ -475,11 +478,13 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `play_fastboot.h` (36) Start-up and menu tweaks (S46, docs/S46.md): the `[tweaks]` keys of controls.ini that skip the opening cutscene, skip the title's intro movie and speed up the front end.
 - `play_game.cpp` (11) Play mode's half of the game boundary: see play_game.h.
 - `play_game.h` (111) Play mode's half of the game boundary (docs/GAME_BOUNDARY.md, nxrt/game.h Info::play).
+- `play_hotkeys.cpp` (133) The [hotkeys] section of controls.ini and the fast-forward state (play_hotkeys.h).
+- `play_hotkeys.h` (60) PC shortcuts: the [hotkeys] section of controls.ini (HotkeySettings in play_types.h) and the fast-forward state.
 - `play_selftest.cpp` (208) Play mode self-test driver, see play_selftest.h.
 - `play_selftest.h` (67) Play mode self-test: a tiny scripted driver for the window, used by the oracles (tools/test/suites/play.toml).
 - `play_tweaks.h` (200) [tweaks] in controls.ini: optional looks the player can change, all off by default (the game's own look).
 - `play_types.cpp` (401) Play mode: names and parsers for contexts, triggers, actions, Switch outputs and inputs.
-- `play_types.h` (382) Play mode (S8): the data model shared by the settings file, the binding engine and the settings page.
+- `play_types.h` (398) Play mode (S8): the data model shared by the settings file, the binding engine and the settings page.
 - `play_ui.cpp` (1479) Play mode settings page: the "Controls" window of the F1 overlay.
 - `play_ui.h` (63) Play mode: the settings page (the "Controls" window of the F1 overlay).
 - `play_ui_about.cpp` (112) The About page of the F1 settings menu (play_ui.h draw_about_page): which build this is and where the files in use are.
@@ -636,9 +641,9 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `audio_wav.cpp` (297) 16-bit PCM WAV writer (WavWriter) and the tee sink behind [audio] wav_dump (include/nxrt/audio_sink.h).
 - `audio_xaudio2.cpp` (612) XAudio2 host sink (S3c): an AudioSink that plays the guest's interleaved int16 PCM on the output device chosen by [audio] device (the default device unless it names another one).
 - `common.cpp` (624) Shared pieces of the service library: registration, events, shared memory, the title profile and the host folders.
-- `fs.cpp` (1173) fsp-srv (S3c): the file system service of the application.
-- `fs_romfs.cpp` (1294) Adapted from yuzu src/core/file_sys/fsmitm_romfsbuild.cpp (GPL-2.0-or-later;
-- `fs_romfs.h` (111) A RomFS image synthesised from a host folder: the byte-addressed storage nn::fs::MountRom reads (fsp-srv OpenDataStorageByCurrentProcess returns it as an IStorage;
+- `fs.cpp` (1174) fsp-srv (S3c): the file system service of the application.
+- `fs_romfs.cpp` (1304) Adapted from yuzu src/core/file_sys/fsmitm_romfsbuild.cpp (GPL-2.0-or-later;
+- `fs_romfs.h` (112) A RomFS image synthesised from a host folder: the byte-addressed storage nn::fs::MountRom reads (fsp-srv OpenDataStorageByCurrentProcess returns it as an IStorage;
 - `fs_volume.cpp` (893) Host-folder volumes for fsp-srv; see fs_volume.h for the model.
 - `fs_volume.h` (106) Host-folder file systems for fsp-srv (S3c): the volume behind an IFileSystem.
 - `hid.cpp` (1422) hid service (IHidServer, S3c): the applet resource, the shared memory the SDK reads controller state from, the sampling that fills it from nxrt::hid::input_source(), and the com...
@@ -646,8 +651,9 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `input_source.cpp` (46) The input source the hid service reads (include/nxrt/input_source.h), and the vibration sink the hid service forwards to.
 - `logfault.cpp` (474) Log and fatal services (S3c): lm (ILogService / ILogger), fatal:u (fatal service) and fatal:p (private fatal service).
 - `misc.cpp` (1011) Small Horizon services of the title's Service Access Control list (S3c): csrng, ldr:ro, mm:u, hwopus, aoc:u, caps:u, caps:su, mii:u, irs, nfc:user, nfc:mf:u, nfp:user, ectx:aw, ...
+- `mod_hud.cpp` (88) The code mods' info cards, "crest.hud" version 1 (nxrt/mod_api.h NxModHudApi, docs/MOD_INTERFACES.md): each mod keeps one card, identified by its own NxModApi table, and the ove...
 - `mod_interfaces.cpp` (106) Named interface tables for NxModApi version 6: contract in nxrt/mod_interfaces.h, rules in docs/MOD_INTERFACES.md.
-- `mods_dll.cpp` (903) Code mods as DLLs (nxrt/mod_api.h): every *.dll in the exefs/ folder of an installed mod (installed_mods(), common.cpp) is loaded when play mode starts;
+- `mods_dll.cpp` (912) Code mods as DLLs (nxrt/mod_api.h): every *.dll in the exefs/ folder of an installed mod (installed_mods(), common.cpp) is loaded when play mode starts;
 - `network.cpp` (1312) Offline network services (S3c): nifm, bsd, bsdcfg, ssl, nim:eca, friend, prepo, pctl, bcat, ldn, nsd, sfdnsres, ntc, ngct, ngc, notif.
 - `pl.cpp` (324) nn::pl:u and pl:s (S3c): the six shared system fonts in the 0x1100000-byte shared memory.
 - `power.cpp` (255) Power services (S3c): apm (IManager), apm:am (IManager, 8.0+), apm:p (IManagerPrivileged, 1.0-7.0.1), apm:sys (ISystemManager), psm (IPsmServer) with its IPsmSession, and the ap...
@@ -913,19 +919,27 @@ Start here before searching the tree. The lifted game code is not in the repo an
 ## tools/nso
 
 - `nso_unpack.py` (90) Write an uncompressed copy of a Switch / Switch 2 NSO.
-- `prepare_exefs.py` (78) Copy the ExeFS of your own dump to game/dump/exefs, the folder the lifter and Crest.exe read, with `main` written uncompressed.
+- `prepare_exefs.py` (78) Copy the ExeFS of your own dump to game/dump/exefs, the folder the lifter and EshmelWeave.exe read, with `main` written uncompressed.
 
 ## tools/perf
 
 - `ab_run.ps1` (177) A/B performance runs over a scripted route (docs/PERF_ROUTES.md): the game is started unattended several times per variant, the two variants alternating (A B, B A, A B, ...) so ...
 - `hitch_detail.py` (169) Finer classification of a fefw.log's slow frames than hitch_report.py: one row per cause, with the frame's main contributor named, and the BC7 cache reads of the render thread p...
-- `perf_report.py` (262) Performance summary of Crest.log files, and an A/B comparison of two sets of runs.
+- `perf_report.py` (262) Performance summary of EshmelWeave.log files, and an A/B comparison of two sets of runs.
 - `pgo_stamp.py` (48) Records which runtime source a runtime profile (rt.profdata) was trained on, next to it, so make-release.ps1 can warn when the runtime has changed since (docs/PGO.md, "A release...
 - `prof_hitch.py` (167) Per slow frame stacks from the sampling profiler in slow-frame mode (`[prof] hitch_ms`), joined with the hitch lines of the log.
 - `record_to_route.py` (154) Turns a recording of your own play into a route script with host-time waits (docs/PERF_ROUTES.md, "Record your own route").
 - `shot_diff.py` (149) Compares the screenshots of an A/B run (tools/perf/ab_run.ps1) picture by picture.
 - `submit_timeline.py` (275)
 - `sync_route.py` (103) Makes a recorded route (record_to_route.py) start its gameplay when the save has finished loading, not at a fixed time from launch.
+
+## tools/release
+
+- `make_mods_package.sh` (67)
+
+## tools/release/mods-package
+
+- `build_patch.py` (54)
 
 ## tools/shaders
 
@@ -1160,10 +1174,10 @@ Start here before searching the tree. The lifted game code is not in the repo an
 
 - `__init__.py` (2) The test runner's parts (docs/TESTING.md).
 - `abstats.py` (265) A against B from run records: per-scene medians and ranges, the merge rule's verdict (CLAUDE.md section 1), and early stopping.
-- `builds.py` (77) A cache of built game folders by commit, so an A/B of two builds never rebuilds the release or run folder (Kai, Dec 2).
+- `builds.py` (79) A cache of built game folders by commit, so an A/B of two builds never rebuilds the release or run folder (Kai, Dec 2).
 - `checks.py` (411) The checks a case can ask for (its "expect" block, docs/TESTING.md).
 - `history.py` (83) work/tests/history.jsonl: one line per case run, so a run can be read against the last good run of the same case on the same PC.
-- `launch.py` (221) Starts the game for one run and waits for it, with everything a run needs set through the environment.
+- `launch.py` (226) Starts the game for one run and waits for it, with everything a run needs set through the environment.
 - `machine.py` (82) The PC's own settings for test runs: work/tests/machine.json (not in the repo;
 - `preflight.py` (95) The check before each run: refuse to start a run whose numbers would be doubtful, instead of finding out hours later.
 - `queue.py` (67) An overnight queue: work/tests/queue/*.json, run in name order, each moved to done/ (or failed/) with its report's folder noted.

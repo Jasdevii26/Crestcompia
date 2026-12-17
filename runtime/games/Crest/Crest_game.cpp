@@ -111,6 +111,7 @@ void frame_all(bool, double, play::GameFrame*) {
     sysmenu_frame();
     optmenu_frame();
     res_frame();
+    power_frame();
     saveslot_frame();
     modmenu_frame();
 }

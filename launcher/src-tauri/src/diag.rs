@@ -173,10 +173,10 @@ pub fn make(game_dir: &Path, parts: &[Part], info: &str, fallback: &Path) -> Res
         fs::create_dir_all(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
     }
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let mut path = dir.join(format!("Crest-report-{}.zip", stamp(secs)));
+    let mut path = dir.join(format!("EshmelWeave-report-{}.zip", stamp(secs)));
     let mut n = 2;
     while path.exists() {
-        path = dir.join(format!("Crest-report-{}-{n}.zip", stamp(secs)));
+        path = dir.join(format!("EshmelWeave-report-{}-{n}.zip", stamp(secs)));
         n += 1;
     }
     let tmp = path.with_extension("zip.tmp");
