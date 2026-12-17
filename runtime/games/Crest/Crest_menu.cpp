@@ -105,7 +105,7 @@ void live_scale() { res_live_apply(false); }        // render scale, fixed rende
 void live_rebuild() { res_live_apply(true); }       // shadows, quality: the same size, so the rebuild is forced (two short pauses)
 void live_rate() {
     const bool f240 = config_get_bool("fefw", "fps240", false), f120 = config_get_bool("fefw", "fps120", false), f60 = config_get_bool("fefw", "fps60", false);
-    play_set_rate(f240 ? 240 : f120 ? 120 : f60 ? 60 : 30);
+    play_set_rate(power_rate(f240 ? 240 : f120 ? 120 : f60 ? 60 : 30));   // on battery the battery profile's rate holds (Crest_power.cpp)
 }
 void live_smooth() {
     std::string v = config_get_str("fefw", "smooth_step", "auto");
@@ -1151,7 +1151,10 @@ void framerate_page(UiHost& host, Menu& m, const play::LiveStatus& live, gfx::Ov
                     if (is_on(k120)) ini_put(m, k120, "0");
                 }
             }
-            if (!ck.fps240) {
+            if (const PowerInfo pw = power_info(); pw.battery) {   // [power] battery_profile, unplugged: its rate holds until plugged in
+                ImGui::TextColored(kAccent, tr("On battery: gameplay is held at %d fps (battery profile). Plugged in, the rate above comes back."),
+                                   std::min(pw.battery_fps, idx == 2 ? 120 : idx == 1 ? 60 : 30));
+            } else if (!ck.fps240) {
                 const int running = ck.fps120 ? 2 : ck.fps60 ? 1 : 0;   // the hooks installed at start
                 pending_note(idx != running, kNames[running]);
             }

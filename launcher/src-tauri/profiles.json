@@ -29,6 +29,24 @@
         { "section": "nvn", "key": "dynres_min", "value": "0.75" },
         { "section": "dlss", "key": "upscaler", "value": "fsr3" }
       ]
+    },
+    {
+      "id": "ally-battery",
+      "device": { "en": "ROG Ally / Ally X", "es": "ROG Ally / Ally X" },
+      "name": { "en": "Automatic battery profile", "es": "Perfil de batería automático" },
+      "description": {
+        "en": "While the game runs it follows the charger: unplugged, gameplay drops to 40 fps at the right speed (every third refresh of the Ally's 120 Hz screen, so it stays even and smooth), dynamic resolution aims at 40 and the 3D render scale drops to 60%; plugged in, your normal settings (for example 60 FPS for ROG Ally) come back by themselves. Crest.ini keeps your values.",
+        "es": "Mientras el juego corre sigue al cargador: desconectado, el juego baja a 40 fps a la velocidad correcta (una de cada tres actualizaciones de la pantalla de 120 Hz de la Ally, así se ve parejo y fluido), la resolución dinámica apunta a 40 y la escala de render 3D baja al 60%; conectado, vuelven solos tus ajustes normales (por ejemplo 60 FPS para ROG Ally). Crest.ini conserva tus valores."
+      },
+      "note": {
+        "en": "Needs a runtime (fefw_rt.dll) with the battery profile. Takes effect at the next start of the game, then switches live. For the most battery, also lower the TDP in Armoury Crate (Silent or about 13-15 W) for this game.",
+        "es": "Necesita un runtime (fefw_rt.dll) con el perfil de batería. Se activa en el siguiente arranque del juego y después cambia en vivo. Para que dure más la batería, baja también el TDP en Armoury Crate (Silencioso o unos 13-15 W) para este juego."
+      },
+      "keys": [
+        { "section": "power", "key": "battery_profile", "value": "1" },
+        { "section": "power", "key": "battery_fps", "value": "40" },
+        { "section": "power", "key": "battery_render_ratio", "value": "0.6" }
+      ]
     }
   ]
 }
