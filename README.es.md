@@ -90,7 +90,7 @@ Descarga `EshmelWeave-mods-<versión>.zip` de la [versión de mods](../../releas
 | `levelup_min_stats` | Al menos 5 estadísticas suben en cada subida de nivel | Set up |
 | `exam_no_level_penalty` | Los exámenes de clase ignoran el nivel de la unidad | Set up |
 | `gift-info` | Regalos favoritos y apoyo ganado del personaje con el que hablas, en una tarjeta en pantalla | Reiniciar el juego |
-| `growth-info` | Ritmo de mejora de la unidad en su clase y en la clase del cursor, en las pantallas de cambio de clase y examen | Reiniciar el juego |
+| `growth-info` | Ritmo de mejora de la unidad en su clase y en la clase del cursor, en las pantallas de cambio de clase y examen, y estadísticas coloreadas por la clase (verde sube, rojo baja el crecimiento) en la ventana del personaje | Set up (para los colores) |
 | `scout_requirements_80` | Requisitos de reclutamiento (apoyo, fama, oro, objetos) -80% | Ejecutar `make_ips.cmd` una vez en su carpeta |
 
 Cada mod se activa o desactiva en la página Mods del launcher o en el menú **DLC / Mods** del juego. Cómo hacer mods propios:

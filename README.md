@@ -299,7 +299,7 @@ with `Crest-launcher.exe`. It holds no game files; the recruitment patch is buil
 | `levelup_min_stats` | At least 5 stats rise on every level-up | Set up |
 | `exam_no_level_penalty` | Class exams ignore the unit's level | Set up |
 | `gift-info` | Favourite gifts and support gain for the character you talk to, on an on-screen card | Restart the game |
-| `growth-info` | Growth rates in the unit's class and in the class under the cursor, on the class change and class exam screens | Restart the game |
+| `growth-info` | Growth rates in the unit's class and in the class under the cursor on the class change and class exam screens, and stats coloured by the class (green raises, red lowers the growth) in the character window | Set up (for the colours) |
 | `scout_requirements_80` | Recruitment requirements (support, fame, gold, items) cut by 80% | Run `make_ips.cmd` in its folder once |
 
 Sources: [patches/](patches/README.md), [mods/gift-info](mods/gift-info/README.md) and [mods/growth-info](mods/growth-info/README.md). The package is made by

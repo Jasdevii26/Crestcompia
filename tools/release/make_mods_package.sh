@@ -38,13 +38,13 @@ cp "$repo/mods/gift-info/README.md" "$stage/mods/gift-info/README.md"
 rm -rf "$stage/build"
 modjson gift-info "Gift info" interface "Favourite gifts and support gain for the character you talk to, on an on-screen card."
 
-# growth info: a DLL code mod, needs the Eshmel Weave runtime (crest.hud) for the card, otherwise only the F8 panel
+# growth info: a DLL code mod with hook sites (the stat colours, applied at Set up); the card needs the Eshmel Weave runtime (crest.hud)
 bash "$repo/mods/growth-info/build.sh" "$stage/build" >/dev/null
 mkdir -p "$stage/mods/growth-info/exefs"
-cp "$stage/build/growth-info/exefs/growth_info.dll" "$stage/mods/growth-info/exefs/"
+cp "$stage/build/growth-info/exefs/growth_info.dll" "$stage/build/growth-info/exefs/growth_info.sites" "$stage/mods/growth-info/exefs/"
 cp "$repo/mods/growth-info/README.md" "$stage/mods/growth-info/README.md"
 rm -rf "$stage/build"
-modjson growth-info "Growth info" interface "Growth rates in the current class and the class under the cursor on the class change and class exam screens, on an on-screen card."
+modjson growth-info "Growth info" interface "Growth rates by class on the class change and class exam screens (on-screen card), and stat colours by class in the character window. Needs Set up for the colours."
 
 # recruitment -80%: the generator only; make_ips.py writes romfs_ext\GameData\Reliance.bin.ips into this folder
 s="$stage/mods/scout_requirements_80"

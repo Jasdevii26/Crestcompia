@@ -14,7 +14,8 @@ Install
    (or drag your romfs\GameData\Reliance.bin onto it). It finds the file the game reads
    (Crest.ini, [fs] romfs) and writes the patch next to itself.
    Linux / Steam Deck: tools/python/bin/python3 mods/scout_requirements_80/build_patch.py
-3. Press Set up in the launcher (the two code patches are applied when the game is built).
+3. Press Set up in the launcher (the two code patches and growth-info's hook sites are applied
+   when the game is built).
 4. Turn any mod on or off on the launcher's Mods page (Switches tab) or in the game's
    DLC / Mods menu.
 
@@ -26,8 +27,9 @@ What is included
                           on an on-screen card. Needs the Eshmel Weave runtime (0.2.0 or
                           newer); on plain Crest it only shows in the F8 Mods panel.
 - growth-info             Growth rates in the unit's class and in the class under the cursor,
-                          on the class change and class exam screens, on an on-screen card.
-                          Same runtime note as gift-info. No Set up needed.
+                          on the class change and class exam screens, on an on-screen card
+                          (same runtime note as gift-info), and stat colours by class in the
+                          character window (green raises, red lowers). Needs Set up.
 - scout_requirements_80   Recruitment requirements (support, fame, gold, items) cut by 80%.
                           Built from your own file with make_ips.cmd. No Set up needed.
 
@@ -49,7 +51,8 @@ Instalacion
    vez (o arrastra tu romfs\GameData\Reliance.bin encima). Busca el archivo que lee el
    juego (Crest.ini, [fs] romfs) y crea el parche ahi mismo.
    Linux / Steam Deck: tools/python/bin/python3 mods/scout_requirements_80/build_patch.py
-3. Pulsa Set up en el launcher (los dos parches de codigo se aplican al construir el juego).
+3. Pulsa Set up en el launcher (los dos parches de codigo y los puntos de enganche de growth-info
+   se aplican al construir el juego).
 4. Activa o desactiva cada mod en la pagina Mods del launcher (pestana Switches) o en el
    menu DLC / Mods del juego.
 
@@ -62,7 +65,9 @@ Que incluye
                           o posterior); en Crest normal solo se ve en el panel Mods (F8).
 - growth-info             Ritmo de mejora de la unidad en su clase y en la clase del cursor,
                           en las pantallas de cambio de clase y examen, en una tarjeta en
-                          pantalla. Igual que gift-info para el runtime. Sin Set up.
+                          pantalla (igual que gift-info para el runtime), y colores de
+                          estadisticas por clase en la ventana del personaje (verde sube,
+                          rojo baja). Requiere Set up.
 - scout_requirements_80   Requisitos de reclutamiento (apoyo, fama, oro, objetos) -80%. Se
                           genera desde tu propio archivo con make_ips.cmd. Sin Set up.
 
