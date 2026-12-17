@@ -46,11 +46,11 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `experimental.js` (34) Experimental features: the off-by-default switches of runtime/docs/experimental.json, imported at build time, so the launcher's Settings > Experimental tab, the Play page's chip...
 - `gameart.js` (349) The launcher drawn with the game's own menu art, read from the player's own game files when the launcher starts (Settings, Launcher, "Use the game's assets").
 - `host.js` (6) The WebKitGTK launcher on Linux (the Windows one is WebView2).
-- `i18n.js` (98)
-- `main.js` (167)
-- `menu.js` (443) Game-menu behaviour for the launcher: a cursor that follows the focus, the arrow keys and a controller to move it, confirm and back, tabs on Q / E (L / R on a pad), the help box...
+- `i18n.js` (102)
+- `main.js` (173)
+- `menu.js` (449) Game-menu behaviour for the launcher: a cursor that follows the focus, the arrow keys and a controller to move it, confirm and back, tabs on Q / E (L / R on a pad), the help box...
 - `rusttext.js` (168)
-- `settings-schema.js` (194) Settings schema. Every key is described in runtime/docs/CONFIG.md.
+- `settings-schema.js` (196) Settings schema. Every key is described in runtime/docs/CONFIG.md.
 - `update.js` (29)
 - `util.js` (44)
 
@@ -60,7 +60,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 
 ## launcher/src-tauri/src
 
-- `cli.rs` (108) The launcher's modes without a window, for a launcher that hosts Crest (the contract is docs/HOSTING.md).
+- `cli.rs` (112) The launcher's modes without a window, for a launcher that hosts Crest (the contract is docs/HOSTING.md).
 - `cpu.rs` (167) The CPU features the compiled game needs, and which build of the game code Set up makes for this processor.
 - `diag.rs` (264) Bug report: one .zip the player attaches to a GitHub issue, made on their request (About page, the Play page's report card) and saved in `<run folder>/bug-reports/`.
 - `diskspace.rs` (72) Free disk space and whether a folder can be written, for the Setup and Play pages' warnings: Set up needs about 30 GB free the first time (README), and a launcher unpacked into ...
@@ -69,18 +69,18 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `host_settings.rs` (36) `Crest-launcher.exe --describe-settings`: prints the settings of Crest.ini and controls.ini a launcher that hosts Crest can offer, as one JSON document (the format is in docs/HO...
 - `ini.rs` (281) A careful line editor for the runtime's ini files (Crest.ini, controls.ini).
 - `locale.rs` (112) Language packs: plain data files next to the launcher, `<launcher folder>/locales/<code>.json`.
-- `main.rs` (1421) Launcher for the fefw recomp (Crest.exe).
+- `main.rs` (1447) Launcher for the fefw recomp (Crest.exe).
 - `mod_browse.rs` (872) The Mods page's Browse tab: mods from GameBanana's public apiv11 for Fire Emblem: Fortune's Weave (game 26274), and optionally a curated JSON list (the launcher's `mods_registry...
 - `mod_install.rs` (1681) Installing a mod from an archive (.zip, .7z) or a folder into mods/, for the Mods page.
-- `mods.rs` (996) The launcher's Mods page: the installed mods as the game finds them, their parts, their RomFS clashes, and the changes a player makes to them (switch a part on or off, change wh...
+- `mods.rs` (1028) The launcher's Mods page: the installed mods as the game finds them, their parts, their RomFS clashes, and the changes a player makes to them (switch a part on or off, change wh...
 - `nup.rs` (288) Reads a `.nup` package (https://github.com/a55uka/nup, format 1) and unpacks it into the folder layout the rest of the launcher expects: `<out>/base/{exefs,romfs}`, `<out>/updat...
 - `pad.rs` (157) From Recompia (same author, GPL-3.0-or-later): launcher/src-tauri/src/pad.rs.
 - `pipelines.rs` (395) The pipeline build before play (S1). `Crest.exe --build-pipelines` builds every pipeline the player's own earlier sessions recorded (pipeline_keys.bin in the run folder) into th...
-- `play.rs` (535) Starts the game in the run folder, watches it, and reports how it ended.
-- `prepare.rs` (450) `Crest-launcher.exe --prepare --game <dump folder or .nup> [--json] [--jobs N]`: Set up without a window, for a launcher that hosts Crest (the Dittobyte launcher, RecompLauncher...
-- `profiles.rs` (314) Settings profiles for the Mods page's Switches tab: a named set of existing Crest.ini keys (profiles.json next to Cargo.toml, built in) that a player switches on and off as one,...
+- `play.rs` (566) Starts the game in the run folder, watches it, and reports how it ended.
+- `prepare.rs` (454) `Crest-launcher.exe --prepare --game <dump folder or .nup> [--json] [--jobs N]`: Set up without a window, for a launcher that hosts Crest (the Dittobyte launcher, RecompLauncher...
+- `profiles.rs` (369) Settings profiles for the Mods page's Switches tab: a named set of existing Crest.ini keys (profiles.json next to Cargo.toml, built in) that a player switches on and off as one,...
 - `save_lock.rs` (288) Shared saves: a save folder ([fs] save_dir) that a cloud folder (Google Drive, OneDrive, Dropbox, Syncthing ...) keeps the same on several PCs.
-- `saves.rs` (584) Save backups: copies of the game's save folder in `save-backups/` of the run folder, made by the launcher before Play when something changed (the first Play, a new launcher vers...
+- `saves.rs` (628) Save backups: copies of the game's save folder in `save-backups/` of the run folder, made by the launcher before Play when something changed (the first Play, a new launcher vers...
 - `settings.rs` (489) Reads and edits the runtime's ini files in the run folder: Crest.ini (every key: runtime/docs/CONFIG.md) and controls.ini (the play-mode file the game writes on its first start).
 - `setup.rs` (1503) First-run setup from a source checkout. The repository ships no game code: every step runs one of the repository's own scripts on the player's PC, against the player's own dump,...
 - `status.rs` (174) `Crest-launcher.exe --status --game <dump folder or .nup>`: whether the game in the folder is set up and current for this release, and where its files are, for a launcher that h...
@@ -90,15 +90,15 @@ Start here before searching the tree. The lifted game code is not in the repo an
 
 ## launcher/src/locales
 
-- `en.js` (695) English: the source text. Every key here is the fallback for the other packs.
-- `zh.js` (690) 简体中文。键与 en.js 一一对应；缺的键回退英文，不会显示原始 key。
+- `en.js` (751) English: the source text. Every key here is the fallback for the other packs.
+- `zh.js` (692) 简体中文。键与 en.js 一一对应；缺的键回退英文，不会显示原始 key。
 
 ## launcher/src/pages
 
 - `about.js` (161)
-- `mods.js` (773)
-- `play.js` (212)
-- `settings.js` (553)
+- `mods.js` (908)
+- `play.js` (336)
+- `settings.js` (560)
 - `setup.js` (340)
 
 ## recomp/include/nxrecomp
@@ -269,7 +269,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `boot_timeline.cpp` (65) Start-up timeline (M4, nxrt/boot_timeline.h).
 - `config.cpp` (620)
 - `cpu_info.cpp` (362) The host processor: what it is and how busy the game keeps it (nxrt/cpu_info.h).
-- `crash.cpp` (867) Crash handler (declared in nxrt/diag.h): an unhandled-exception filter that writes the "HOST EXCEPTION" report, plus a vectored handler that catches stack overflow on a fresh he...
+- `crash.cpp` (892) Crash handler (declared in nxrt/diag.h): an unhandled-exception filter that writes the "HOST EXCEPTION" report, plus a vectored handler that catches stack overflow on a fresh he...
 - `experimental.cpp` (179) Experimental features (nxrt/experimental.h): the table from docs/experimental.json, what is on now, the start-up log line, the freeze dump and crash report lines, and <exe>_gpu....
 - `fault_watch.cpp` (237) [diag] fault_watch: where the process' page faults land and which code takes them (declared in nxrt/gauge.h).
 - `fn_record.cpp` (333) Call recorder for the lifter's whole-function tests (recomp/oracle/fncheck, [diag] fn_record;
@@ -363,7 +363,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `temporal.h` (107) Temporal upscaling / anti-aliasing on the HDR scene before the game's tone map: AMD FSR 3.1 (FidelityFX API, temporal_ffx.cpp), NVIDIA DLSS / DLAA (Streamline, temporal_dlss.cpp...
 - `temporal_dlss.cpp` (642) NVIDIA DLSS Super Resolution / DLAA through Streamline (temporal.h).
 - `temporal_ffx.cpp` (272) AMD FSR 3.1 through the FidelityFX API (temporal.h).
-- `temporal_linux.cpp` (50) The Windows vendor DLLs have no native backend here until L11.
+- `temporal_linux.cpp` (52) The Windows vendor DLLs have no native backend here until L11.
 - `temporal_xess.cpp` (588) Intel XeSS Super Resolution (temporal.h).
 - `win_display.cpp` (204) Windows display HDR query (win_display.cpp), see win_display.h.
 - `win_display.h` (36) Windows display HDR query (win_display.h): whether the monitor under a window has Windows HDR (advanced colour) on, and its luminance numbers.
@@ -638,9 +638,9 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `audio_wav.cpp` (297) 16-bit PCM WAV writer (WavWriter) and the tee sink behind [audio] wav_dump (include/nxrt/audio_sink.h).
 - `audio_xaudio2.cpp` (612) XAudio2 host sink (S3c): an AudioSink that plays the guest's interleaved int16 PCM on the output device chosen by [audio] device (the default device unless it names another one).
 - `common.cpp` (624) Shared pieces of the service library: registration, events, shared memory, the title profile and the host folders.
-- `fs.cpp` (1173) fsp-srv (S3c): the file system service of the application.
-- `fs_romfs.cpp` (1294) Adapted from yuzu src/core/file_sys/fsmitm_romfsbuild.cpp (GPL-2.0-or-later;
-- `fs_romfs.h` (111) A RomFS image synthesised from a host folder: the byte-addressed storage nn::fs::MountRom reads (fsp-srv OpenDataStorageByCurrentProcess returns it as an IStorage;
+- `fs.cpp` (1174) fsp-srv (S3c): the file system service of the application.
+- `fs_romfs.cpp` (1304) Adapted from yuzu src/core/file_sys/fsmitm_romfsbuild.cpp (GPL-2.0-or-later;
+- `fs_romfs.h` (112) A RomFS image synthesised from a host folder: the byte-addressed storage nn::fs::MountRom reads (fsp-srv OpenDataStorageByCurrentProcess returns it as an IStorage;
 - `fs_volume.cpp` (893) Host-folder volumes for fsp-srv; see fs_volume.h for the model.
 - `fs_volume.h` (106) Host-folder file systems for fsp-srv (S3c): the volume behind an IFileSystem.
 - `hid.cpp` (1422) hid service (IHidServer, S3c): the applet resource, the shared memory the SDK reads controller state from, the sampling that fills it from nxrt::hid::input_source(), and the com...

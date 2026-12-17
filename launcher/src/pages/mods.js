@@ -488,7 +488,7 @@ export async function render(el, ctx) {
     if (p.matches) hints.push(esc(t('mods.sw.matches')));
     const list = p.keys.map((k) => `<li><code>[${esc(k.section)}] ${esc(k.key)} = ${esc(k.value)}</code>${k.current != null && !sameValue(k.current, k.value) ? ` <span class="faint">${esc(t('mods.sw.now', { value: k.current }))}</span>` : ''}</li>`).join('');
     return `
-      <div class="field" data-help="${esc(pick(p.description))}">
+      <div class="field sw" data-help="${esc(pick(p.description))}">
         <label class="name">${esc(pick(p.name))}<span class="hint">${esc(pick(p.description))}</span>${hints.map((h) => `<span class="hint">${h}</span>`).join('')}
           <span class="chips">${notes.join('')}</span>
           <details class="clash"><summary>${esc(t('mods.sw.showKeys'))}</summary><ul class="notes">${list}</ul></details></label>
@@ -506,7 +506,7 @@ export async function render(el, ctx) {
     if (m.patches || m.sites) hints.push(esc(t('mods.sw.patchHint')));
     else if (m.dlls) hints.push(esc(t('mods.sw.dllHint')));
     return `
-      <div class="field" data-help="${esc(m.description || m.folder)}">
+      <div class="field sw" data-help="${esc(m.description || m.folder)}">
         <label class="name">${esc(m.name)}${hints.map((h) => `<span class="hint">${h}</span>`).join('')}<span class="chips">${partsChips(m)}</span></label>
         <div class="control">${switchCtl(`data-swmod="${esc(m.folder)}"`, on, dis)}</div>
       </div>`;
@@ -521,21 +521,33 @@ export async function render(el, ctx) {
       <button class="btn quiet" id="mods-to-setup">${esc(t('mods.openSetup'))}</button></span></div>`;
   }
 
+  // The Switches tab in three groups (the CrestCompia look): Gameplay, Interface and Performance. A mod's group is its mod.json
+  // "category" (mods.rs ModEntry.category: gameplay, interface or performance); the settings profiles are Performance.
+  const GROUPS = [
+    ['gameplay', 'swords', 'mods.group.gameplay'],
+    ['interface', 'layout-dashboard', 'mods.group.interface'],
+    ['performance', 'gauge', 'mods.group.performance'],
+  ];
+  const groupOf = (m) => (GROUPS.some(([id]) => id === m.category) ? m.category : 'gameplay');
+
   function switchesView() {
+    const dllWarn = !native && snap.mods.some((m) => m.dlls) && !snap.dll_mods ? `<div class="banner warn">${icon('plug')}<div>${esc(t('mods.dllOff'))}</div></div>` : '';
+    const groups = GROUPS.map(([id, ic, key]) => {
+      const list = snap.mods.filter((m) => groupOf(m) === id);
+      const profs = id === 'performance' ? profiles : [];
+      if (!list.length && !profs.length && !(id === 'performance' && profilesErr)) return '';
+      const on = list.filter(modOn).length + profs.filter((p) => p.on).length;
+      return `
+        <h3 class="group-title">${icon(ic)}${esc(t(key))}<span class="count">${esc(t('mods.group.count', { on, all: list.length + profs.length }))}</span></h3>
+        ${id === 'performance' && profilesErr ? `<div class="banner danger">${icon('circle-x')}<div>${esc(profilesErr)}</div></div>` : ''}
+        <div class="fields">${profs.map(profileRow).join('')}${list.map(modRow).join('')}</div>`;
+    }).join('');
     return `
       ${switchesBuildBanner()}
-      <div class="card">
-        <h2>${icon('gauge')}${esc(t('mods.sw.profiles'))}</h2>
-        <p class="dim">${esc(t('mods.sw.profilesIntro'))}</p>
-        ${profilesErr ? `<div class="banner danger">${icon('circle-x')}<div>${esc(profilesErr)}</div></div>` : ''}
-        <div class="fields">${profiles.map(profileRow).join('')}</div>
-      </div>
-      <div class="card">
-        <h2>${icon('package')}${esc(t('mods.sw.mods'))}</h2>
-        <p class="dim">${esc(t('mods.sw.modsIntro'))}</p>
-        ${!native && snap.mods.some((m) => m.dlls) && !snap.dll_mods ? `<div class="banner warn">${icon('plug')}<div>${esc(t('mods.dllOff'))}</div></div>` : ''}
-        ${snap.mods.length ? `<div class="fields">${snap.mods.map(modRow).join('')}</div>` : `<p class="dim">${esc(t('mods.none', { dir: snap.mods_dir }))}</p>`}
-      </div>`;
+      ${dllWarn}
+      ${snap.mods.length || profiles.length ? groups : ''}
+      ${snap.mods.length ? '' : `<p class="dim">${esc(t('mods.none', { dir: snap.mods_dir }))}</p>`}
+      <p class="faint">${esc(t('mods.sw.groupsNote'))}</p>`;
   }
 
   function wireSwitches() {

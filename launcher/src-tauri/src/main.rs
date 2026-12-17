@@ -62,7 +62,7 @@ struct Config {
     /// The last custom command, kept even when Automatic or Native is selected.
     #[cfg(target_os = "linux")]
     runner_custom: String,
-    /// The launcher's own interface language ("en", "zh", or the code of a language pack in locales/). Empty: English.
+    /// The launcher's own interface language ("en", "es", "zh", or the code of a language pack in locales/). Empty: the system's if built in, else English.
     lang: String,
     /// Draw the launcher with the game's own menu art, read from the dump when the launcher starts (read_game_layout).
     game_art: bool,

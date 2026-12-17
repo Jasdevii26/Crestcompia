@@ -58,7 +58,10 @@ function monitorSize() {
 }
 
 // the tab that was open, kept while the launcher runs (the page is rendered anew after a save)
-let openTab = 0;
+// one per scope: Game settings (the game's sections) and Settings (the launcher's own), two tabs of the top bar (main.js)
+const openTabs = { game: -1, launcher: -1 };
+// The launcher's "Use the game's assets" dressed the earlier look (gameart.js); the CrestCompia look does not read it, so it is not shown.
+const HIDDEN = new Set(['game_art']);
 
 const truthy = (v) => ['1', 'true', 'yes', 'on'].includes(String(v).trim().toLowerCase());
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -191,7 +194,11 @@ export async function render(el, ctx) {
   };
 
   // One tab per section, as the game's Settings; the open one survives a redraw.
-  let tab = Math.min(openTab, SECTIONS.length - 1);
+  const scope = ctx.scope === 'launcher' ? 'launcher' : 'game';
+  const VIS = SECTIONS.map((_, i) => i).filter((i) => (SECTIONS[i].file === 'config') === (scope === 'launcher'));
+  let tab = ctx.tab === 'experimental' && scope === 'game' ? EXP_TAB : VIS.includes(openTabs[scope]) ? openTabs[scope] : VIS[0];
+  openTabs[scope] = tab;
+  const turnBy = (dir) => VIS[(VIS.indexOf(tab) + dir + VIS.length) % VIS.length];
   const step = (dir) => `<button class="step" tabindex="-1" data-step="${dir}" aria-hidden="true">${dir < 0 ? '\u00AB' : '\u00BB'}</button>`;
   const stepped = (f) => ['select', 'rate', 'toggle', 'language', 'preset', 'exp'].includes(f.type);
 
@@ -275,13 +282,13 @@ export async function render(el, ctx) {
 
   function draw() {
     const sec = SECTIONS[tab];
-    const fields = native() ? sec.fields.filter((f) => !WINDOWS_PICTURE.has(f.id)).map((f) =>
-      f.id === 'upscaler' ? { ...f, hint: 'settings.upscaler.nativeHint' } : f) : sec.fields;
+    const fields = (native() ? sec.fields.filter((f) => !WINDOWS_PICTURE.has(f.id)).map((f) =>
+      f.id === 'upscaler' ? { ...f, hint: 'settings.upscaler.nativeHint' } : f) : sec.fields).filter((f) => !HIDDEN.has(f.id));
     el.innerHTML = `
       <div class="page">
         <div class="tabs">
           <button class="turn" tabindex="-1" data-turn="-1" aria-hidden="true">\u00AB <span class="key kbd">Q</span><span class="key pad">L</span></button>
-          <div class="tablist" role="tablist">${SECTIONS.map((s, i) => `<button class="tab ${i === tab ? 'active' : ''}" role="tab" tabindex="-1" data-tab="${i}" title="${esc(t(s.title))}">${esc(t(s.tab))}</button>`).join('')}</div>
+          <div class="tablist" role="tablist">${VIS.map((i) => `<button class="tab ${i === tab ? 'active' : ''}" role="tab" tabindex="-1" data-tab="${i}" title="${esc(t(SECTIONS[i].title))}">${esc(t(SECTIONS[i].tab))}</button>`).join('')}</div>
           <button class="turn" tabindex="-1" data-turn="1" aria-hidden="true"><span class="key kbd">E</span><span class="key pad">R</span> \u00BB</button>
         </div>
         ${status.state === 'running' ? `<div class="banner warn">${icon('triangle-alert')}<div>${esc(t('settings.gameRunning'))}</div></div>` : ''}
@@ -474,13 +481,13 @@ export async function render(el, ctx) {
     );
     el.querySelectorAll('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
-        tab = openTab = Number(b.dataset.tab);
+        tab = openTabs[scope] = Number(b.dataset.tab);
         draw();
       }),
     );
     el.querySelectorAll('[data-turn]').forEach((b) =>
       b.addEventListener('click', () => {
-        tab = openTab = (tab + Number(b.dataset.turn) + SECTIONS.length) % SECTIONS.length;
+        tab = openTabs[scope] = turnBy(Number(b.dataset.turn));
         draw();
       }),
     );
@@ -541,7 +548,7 @@ export async function render(el, ctx) {
       if (edits.length) await api('write_settings', { edits });
       if (JSON.stringify(cfgNew) !== JSON.stringify(cfg)) await api('save_config', { config: cfgNew });
       toast(t('common.settingsSaved'), 'ok');
-      ctx.go('settings');
+      ctx.reload();
     } catch (e) {
       toast(errText(e), 'error');
     }

@@ -4,6 +4,54 @@ import { t } from '../i18n.js';
 import { statusText, stepTitle } from '../rusttext.js';
 import { nativeGame } from '../host.js';
 import { countOn } from '../experimental.js';
+import { getVersion } from '@tauri-apps/api/app';
+import { upd, available } from '../update.js';
+
+/*
+ * Home (the CrestCompia look): the player's picture behind the page, the launcher's name, the big Play button (Set up while the
+ * game is not ready, which opens Setup), the folder buttons, what is missing, the game files, and three cards: the version
+ * installed, the mods switched on, and What's New. The install and saves cards follow below the picture.
+ *
+ * The picture is the player's own: picked here with the picture button, scaled down to the screen and kept in the webview's local
+ * storage under HERO_KEY (nothing is written next to the game, and the launcher ships no picture of its own).
+ */
+const HERO_KEY = 'crestcompia.hero';
+const HERO_MAX = 1920;
+
+/** Shows the saved picture behind Home, or the drawn gradient of theme.css when there is none. */
+export function applyHero() {
+  const bg = document.getElementById('hero-bg');
+  if (!bg) return;
+  let url = null;
+  try {
+    url = localStorage.getItem(HERO_KEY);
+  } catch {
+    url = null;
+  }
+  bg.style.setProperty('--hero-image', url ? `url("${url}")` : 'none');
+}
+
+/** A picked picture file as a JPEG data URL at most HERO_MAX wide (a phone photo would not fit in local storage as it is). */
+function shrink(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const src = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, HERO_MAX / img.naturalWidth);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(src);
+      resolve(c.toDataURL('image/jpeg', 0.86));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(src);
+      reject(new Error(t('home.pictureBad')));
+    };
+    img.src = src;
+  });
+}
 
 const hex = (c) => '0x' + (c >>> 0).toString(16).toUpperCase().padStart(8, '0');
 
@@ -98,6 +146,15 @@ export async function render(el, ctx) {
   let savesBusy = false;
   // Experimental features turned on (settings Experimental tab): a chip by the install title says how many.
   const expOn = ov.repo_ok ? await api('read_settings').then((d) => countOn(d.game || {})).catch(() => 0) : 0;
+  const version = await getVersion().catch(() => '');
+  const modsSnap = ov.repo_ok ? await api('mods_list').catch(() => null) : null;
+  const modsOn = modsSnap ? modsSnap.mods.filter((m) => !m.off_by_name && ((m.has_romfs && m.romfs_on) || (m.has_exefs && m.exefs_on))).length : 0;
+  let hasPicture = false;
+  try {
+    hasPicture = !!localStorage.getItem(HERO_KEY);
+  } catch {
+    hasPicture = false;
+  }
   async function savesAct(fn, okText) {
     savesBusy = true;
     draw();
@@ -123,19 +180,59 @@ export async function render(el, ctx) {
     const ready = problems.length === 0;
     const left = setup ? setup.steps.filter((x) => x.state !== 'done').map((x) => stepTitle(x)) : [];
 
-    // The title list's Play entry starts the game (main.js clicks #play below); this page is the state of the install beside it.
-    ctx.title({ ready, running });
+    // the big button: Play when the game is ready, Set up (opens Setup) while it is not, the state while it runs
+    const needsSetup = !ready && ov.repo_ok && !running;
+    const bigBtn = running
+      ? `<button class="btn play" id="play" disabled>${icon('loader-circle', 'spin')}${esc(t(status.state === 'building' ? 'play.building' : 'play.running'))}</button>`
+      : needsSetup
+        ? `<button class="btn play" id="to-setup" data-help="${esc(t('nav.setupHelp'))}">${icon(chosen ? 'wrench' : 'folder-open')}${esc(t(chosen ? 'home.setUp' : 'play.chooseFiles'))}</button>`
+        : `<button class="btn play" id="play" data-help="${esc(t('nav.playHelp'))}" ${ready ? '' : 'disabled'}>${icon('play')}${esc(t('home.play'))}</button>`;
+    const latest = available() ? upd.check.latest : null;
+    const statusLine = problems.length ? problems[0] : running ? statusMsg(status) || t('play.running') : t('home.ready');
     el.innerHTML = `
-      <div class="page">
-        ${problems.map((p) => `<div class="banner danger">${icon('circle-x')}<div>${esc(p)}</div></div>`).join('')}
-        ${ov.not_writable ? `<div class="banner danger">${icon('circle-x')}<div>${esc(t('common.notWritable', { path: ov.game_dir }))}</div></div>` : ''}
+      <div class="page home">
+        <section class="home-hero">
+          <div class="wordmark">
+            <h1>Crest<span class="accent">Compia</span></h1>
+            <p>${esc(t('home.subtitle'))}</p>
+          </div>
+          <div class="hero-actions row">
+            ${bigBtn}
+            <button class="btn square" id="open-dir" title="${esc(t('play.openRunFolder'))}" data-help="${esc(t('play.runFolderContents'))}" ${ov.repo_ok ? '' : 'disabled'}>${icon('folder')}</button>
+            <button class="btn square" id="open-mods" title="${esc(t('play.openModsFolder'))}" data-help="${esc(t('play.modsHint'))}" ${ov.repo_ok ? '' : 'disabled'}>${icon('package')}</button>
+            <button class="btn square" id="saves-open-top" title="${esc(t('play.saves.open'))}" data-help="${esc(t('play.saves.open'))}" ${saves && saves.backups.length ? '' : 'disabled'}>${icon('archive')}</button>
+            <button class="btn square" id="pick-picture" title="${esc(t('home.picture'))}" data-help="${esc(t('home.pictureHint'))}">${icon('image')}</button>
+            ${hasPicture ? `<button class="btn square" id="drop-picture" title="${esc(t('home.pictureDrop'))}" data-help="${esc(t('home.pictureDrop'))}">${icon('image-off')}</button>` : ''}
+            <input type="file" id="picture-file" accept="image/*" hidden>
+          </div>
+          <p class="hero-status ${problems.length ? 'bad' : ''}">${esc(statusLine)}${problems.length > 1 ? ` ${esc(problems.slice(1).join(' '))}` : ''}</p>
+          ${ov.not_writable ? `<p class="hero-status bad">${esc(t('common.notWritable', { path: ov.game_dir }))}</p>` : ''}
+          <p class="hero-files">${esc(t('home.gameFiles'))} ${chosen ? esc(chosen.path) : esc(t('common.notSet'))}</p>
+          <div class="vcards">
+            <button class="vcard" id="card-version" data-help="${esc(t('nav.aboutHelp'))}">
+              <span class="vtag">${esc(t('home.installed'))}</span>
+              <span class="vtitle">${esc(t('brand.title'))} ${esc(version)}</span>
+              <span class="vsub">${esc(setup && setup.complete ? t('home.builtOk') : t('common.notBuiltYet'))}</span>
+            </button>
+            <button class="vcard" id="card-mods" data-help="${esc(t('nav.modsHelp'))}">
+              <span class="vtag">${esc(t('nav.mods'))}</span>
+              <span class="vtitle">${esc(modsSnap ? t('home.modsOn', { on: modsOn, all: modsSnap.mods.length }) : '–')}</span>
+              <span class="vsub">${esc(t('home.modsSub'))}</span>
+            </button>
+            <button class="vcard" id="card-news" data-help="${esc(t('nav.aboutHelp'))}">
+              <span class="vtag ${latest ? 'warn' : ''}">${esc(latest ? t('home.updateTag') : t('nav.news'))}</span>
+              <span class="vtitle">${esc(latest ? t('about.updateTo', { version: latest.version }) : t('home.newsTitle'))}</span>
+              <span class="vsub">${esc(latest ? t('home.updateSub') : t('home.newsSub'))}</span>
+            </button>
+          </div>
+        </section>
 
-        <button id="play" tabindex="-1" hidden ${ready && !running ? '' : 'disabled'}></button>
+        <div class="home-details">
         ${buildHtml(status, native)}
         ${reportHtml(status)}
 
         <div class="card">
-          <h2>${icon('hard-drive')}${esc(t('play.install'))}${ready || running || status.state === 'exited' ? statusChip(status) : ''}${expOn ? `<button class="chip warn" id="exp-chip" data-help="${esc(t('play.expOnHint'))}">${icon('flask-conical')}${esc(expOn === 1 ? t('play.expOnOne') : t('play.expOn', { count: expOn }))}</button>` : ''}<span class="grow"></span>${problems.length && ov.repo_ok ? `<button class="btn primary" id="to-setup">${icon(chosen ? 'hammer' : 'folder-open')}${esc(t(chosen ? 'play.openSetup' : 'play.chooseFiles'))}</button>` : ''}</h2>
+          <h2>${icon('hard-drive')}${esc(t('play.install'))}${ready || running || status.state === 'exited' ? statusChip(status) : ''}${expOn ? `<button class="chip warn" id="exp-chip" data-help="${esc(t('play.expOnHint'))}">${icon('flask-conical')}${esc(expOn === 1 ? t('play.expOnOne') : t('play.expOn', { count: expOn }))}</button>` : ''}<span class="grow"></span><button class="btn" id="open-setup">${icon('hammer')}${esc(t('play.openSetup'))}</button></h2>
           <dl class="kv">
             <dt>${esc(t('play.gameFiles'))}</dt>
             <dd>${chosen ? `${esc(chosen.kind === 'update' ? t('common.update', { version: chosen.version }) : chosen.kind === 'base' ? t('common.baseGame') : t('common.folder'))}<div class="path">${esc(chosen.path)}</div>` : `<span class="faint">${esc(t('common.notSet'))}</span>`}</dd>
@@ -149,18 +246,45 @@ export async function render(el, ctx) {
             <dd><div class="path">${esc(ov.game_dir)}</div></dd>
           </dl>
           <div class="row wrap">
-            <button class="btn" id="open-dir" data-help="${esc(t('play.runFolderContents'))}" ${ov.repo_ok ? '' : 'disabled'}>${icon('folder-open')}${esc(t('play.openRunFolder'))}</button>
-            <button class="btn" id="open-mods" data-help="${esc(t('play.modsHint'))}" ${ov.repo_ok ? '' : 'disabled'}>${icon('package')}${esc(t('play.openModsFolder'))}</button>
             <button class="btn" id="build-pipelines" data-help="${esc(t('play.buildPipelinesHint'))}" ${ready && !running ? '' : 'disabled'}>${icon('gauge')}${esc(t('play.buildPipelines'))}</button>
             ${steam.available ? `<button class="btn" id="add-steam" title="${esc(t(native ? 'play.addToSteamNativeHint' : 'play.addToSteamHint'))}" ${(native ? ready : ov.exe_exists) && !addingSteam ? '' : 'disabled'}>${icon(addingSteam ? 'loader-circle' : 'gamepad-2', addingSteam ? 'spin' : '')}${esc(t(steam.added ? 'play.updateSteam' : 'play.addToSteam'))}</button>` : ''}
           </div>
         </div>
         ${savesHtml(saves, running, savesBusy)}
         <p class="faint">${esc(t('play.footer'))}</p>
+        </div>
       </div>`;
     refreshIcons();
     el.querySelector('#play')?.addEventListener('click', () => api('play').catch((e) => toast(errText(e), 'error')));
     el.querySelector('#to-setup')?.addEventListener('click', () => ctx.go('setup'));
+    el.querySelector('#open-setup')?.addEventListener('click', () => ctx.go('setup'));
+    el.querySelector('#card-version')?.addEventListener('click', () => ctx.go('about'));
+    el.querySelector('#card-news')?.addEventListener('click', () => ctx.go('about'));
+    el.querySelector('#card-mods')?.addEventListener('click', () => ctx.go('mods'));
+    el.querySelector('#saves-open-top')?.addEventListener('click', () => api('saves_open_backups').catch((e) => toast(errText(e), 'error')));
+    el.querySelector('#pick-picture')?.addEventListener('click', () => el.querySelector('#picture-file')?.click());
+    el.querySelector('#picture-file')?.addEventListener('change', async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      try {
+        localStorage.setItem(HERO_KEY, await shrink(file));
+        hasPicture = true;
+        applyHero();
+        draw();
+      } catch (e) {
+        toast(e && e.name === 'QuotaExceededError' ? t('home.pictureTooBig') : errText(e), 'error');
+      }
+    });
+    el.querySelector('#drop-picture')?.addEventListener('click', () => {
+      try {
+        localStorage.removeItem(HERO_KEY);
+      } catch {
+        // nothing saved
+      }
+      hasPicture = false;
+      applyHero();
+      draw();
+    });
     el.querySelector('#exp-chip')?.addEventListener('click', () => ctx.go('settings', { tab: 'experimental' }));
     el.querySelector('#open-dir')?.addEventListener('click', () => api('open_game_dir').catch((e) => toast(errText(e), 'error')));
     el.querySelector('#open-mods')?.addEventListener('click', () => api('open_mods_dir').catch((e) => toast(errText(e), 'error')));

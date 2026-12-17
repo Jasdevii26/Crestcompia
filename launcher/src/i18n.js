@@ -1,13 +1,14 @@
 import { invoke } from '@tauri-apps/api/core';
 import { en } from './locales/en.js';
 import { zh } from './locales/zh.js';
+import { es } from './locales/es.js';
 
 /*
  * Interface language.
  *
  * English is the source table: every key exists there and any key a translation
  * leaves out falls back to it, so an incomplete pack shows English instead of a
- * raw key. Chinese is built in as well.
+ * raw key. Chinese and Spanish are built in as well.
  *
  * Third-party packs are plain JSON files in locales/ next to the launcher:
  *   { "code": "de", "name": "Deutsch", "strings": { "nav.play": "Spielen", ... } }
@@ -16,11 +17,11 @@ import { zh } from './locales/zh.js';
  * never change how the launcher works. A file that does not parse is skipped.
  */
 
-const BUILTIN = { en, zh };
+const BUILTIN = { en, zh, es };
 
 let current = 'en';
 let table = en.strings;
-let langs = [{ code: 'en', name: en.name }, { code: 'zh', name: zh.name }];
+let langs = [{ code: 'en', name: en.name }, { code: 'es', name: es.name }, { code: 'zh', name: zh.name }];
 
 /** The active language code. */
 export const getLang = () => current;
@@ -76,12 +77,15 @@ export async function setLang(code, redraw) {
  * from the configuration when the caller already has it, which saves one round trip.
  */
 export async function initLang(redraw, saved) {
-  let code = saved || 'en';
+  // no language chosen yet: the system's, when it is a built-in one (a Spanish Windows opens in Spanish), else English
+  const system = String((typeof navigator !== 'undefined' && navigator.language) || '').toLowerCase().split('-')[0];
+  const fallback = BUILTIN[system] ? system : 'en';
+  let code = saved || fallback;
   if (!saved) {
     try {
-      code = (await invoke('get_config')).lang || 'en';
+      code = (await invoke('get_config')).lang || fallback;
     } catch {
-      code = 'en';
+      code = fallback;
     }
   }
   try {
