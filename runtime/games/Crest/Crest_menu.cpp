@@ -1425,8 +1425,17 @@ void poll_hot_capture(UiHost& host, Menu& m) {
     play::InputId id;
     if (host.capture_result(&id)) {
         const std::string name = play::input_name(id);
-        if (id.kind != play::InKind::Key) {
-            notify(m, "Shortcuts take keyboard keys (and controller buttons below). Press a key, Escape cancels.", true);
+        if (id.kind != play::InKind::Key) {   // a click or the wheel ends the capture, so the mouse works in the menu again
+            notify(m, "Cancelled: shortcuts take a keyboard key here (controller buttons on the row below).", true);
+            m.hot_capture = -1;
+            return;
+        }
+        // SDL scancodes of Enter, Space, the arrows and keypad Enter: the menu's own keys (a shortcut is taken before the menu sees it)
+        constexpr int kMenuKeys[] = {40, 44, 79, 80, 81, 82, 88};
+        bool menu_key = false;
+        for (int k : kMenuKeys) menu_key |= id.code == k;
+        if (menu_key) {
+            notify(m, name + " moves around this menu and cannot be a shortcut. Press another key, Escape cancels.", true);
             host.begin_capture();
             return;
         }
@@ -1475,7 +1484,7 @@ void shortcuts_section(UiHost& host, Menu& m) {
             const std::string key = h.key[i].kind == play::InKind::Key ? play::input_name(h.key[i]) : std::string();
             std::string label = m.hot_capture == i ? std::string(tr("Press a key... (Escape cancels)"))
                                                    : (key.empty() ? std::string(tr("Set key")) : std::string(tr("Key: ")) + key);
-            label += "##key";
+            label += "###key";   // the same id whatever the text, so the gamepad cursor stays on it
             if (ImGui::Button(label.c_str())) {
                 if (m.hot_capture >= 0 && host.capturing()) host.cancel_capture();
                 m.hot_capture = i;
@@ -1490,7 +1499,7 @@ void shortcuts_section(UiHost& host, Menu& m) {
                 }
             }
             row(m, "    on the controller", When::Live,
-                "A controller button for the same function; it no longer reaches the game. Back paddles reach the game only on pads whose paddles "
+                "A controller button for the same function; it no longer reaches the game (a stick click loses its game function). Back paddles reach the game only on pads whose paddles "
                 "Windows shows (Xbox Elite, DualSense Edge, Steam Controller); the Ally's M1 / M2 go through a key (above).");
             int sel = 0;
             for (int b = 0; b < npad; ++b)

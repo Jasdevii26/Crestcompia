@@ -380,7 +380,7 @@ const char* key_alt_sens();
 //              glow_color (off | R,G,B) suit_glow ball_glow gun_glow (auto | off | R,G,B)   (play_tweaks.h)
 //   [fps]      show (1/0) key (a keyboard key, F2) corner (top_left top_right bottom_left bottom_right) detail (0..2) in_screenshots (1/0)
 //   [hotkeys]  fast_forward_hold fast_forward_toggle menu fps_counter screenshot (a keyboard key or none) and each with _pad (a controller button
-//              or none: left_paddle1 right_paddle1 left_paddle2 right_paddle2 misc1 touchpad back left_stick right_stick); fast_forward_speed (0, 2..8)
+//              or none: left_paddle1 right_paddle1 left_paddle2 right_paddle2 misc1 touchpad left_stick right_stick); fast_forward_speed (0, 2..8)
 //   [padmap]   <south east west north left_shoulder right_shoulder left_trigger right_trigger start back left_stick right_stick dpad_up dpad_down
 //              dpad_left dpad_right> = default | none | <Switch buttons joined by '+', e.g. A or ZL+L>   (the pad button presses those Switch buttons)
 //   [switch]   <action> = <output>      e.g.  fire = ZR    beam_1 = X+UP    (missing actions keep the default)

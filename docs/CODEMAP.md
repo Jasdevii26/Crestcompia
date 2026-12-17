@@ -463,7 +463,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `pad_map.h` (45) Play mode: from a gamepad as SDL reports it to the Switch pad the game expects.
 - `pad_orient.cpp` (101) Play mode pad orientation, see pad_orient.h.
 - `pad_orient.h` (20) Play mode: the pad's orientation from its gyro and accelerometer.
-- `play.cpp` (1740) Play mode: the glue. See include/nxrt/play.h for the start-up order and docs/S8.md for the design.
+- `play.cpp` (1757) Play mode: the glue. See include/nxrt/play.h for the start-up order and docs/S8.md for the design.
 - `play_camlook.cpp` (73) Play mode camera look maths, see play_camlook.h.
 - `play_camlook.h` (39) Play mode: mouse look that moves a camera and not the player's body.
 - `play_config.cpp` (1168) Play mode: factory settings and the settings file (reader and writer).
@@ -475,6 +475,8 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `play_fastboot.h` (36) Start-up and menu tweaks (S46, docs/S46.md): the `[tweaks]` keys of controls.ini that skip the opening cutscene, skip the title's intro movie and speed up the front end.
 - `play_game.cpp` (11) Play mode's half of the game boundary: see play_game.h.
 - `play_game.h` (111) Play mode's half of the game boundary (docs/GAME_BOUNDARY.md, nxrt/game.h Info::play).
+- `play_hotkeys.cpp` (133) The [hotkeys] section of controls.ini and the fast-forward state (play_hotkeys.h).
+- `play_hotkeys.h` (60) PC shortcuts: the [hotkeys] section of controls.ini (HotkeySettings in play_types.h) and the fast-forward state.
 - `play_selftest.cpp` (208) Play mode self-test driver, see play_selftest.h.
 - `play_selftest.h` (67) Play mode self-test: a tiny scripted driver for the window, used by the oracles (tools/test/suites/play.toml).
 - `play_tweaks.h` (200) [tweaks] in controls.ini: optional looks the player can change, all off by default (the game's own look).

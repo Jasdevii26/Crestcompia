@@ -9,8 +9,9 @@
 //   menu                = none     opens or closes the F1 menu (the same as F1 or Minus + Plus)
 //   fps_counter         = none     shows or hides the frame rate counter (the same as [fps] key)
 //   screenshot          = none     writes the next frame as a PNG to the screenshots folder next to controls.ini
-//   <name>_pad          = none     the same on a controller button: left_paddle1 right_paddle1 left_paddle2 right_paddle2 misc1 touchpad back
-//                                  left_stick right_stick (SDL's names; a button bound here no longer reaches the game)
+//   <name>_pad          = none     the same on a controller button: left_paddle1 right_paddle1 left_paddle2 right_paddle2 misc1 touchpad
+//                                  left_stick right_stick (SDL's names; a button bound here no longer reaches the game). View / Back is not
+//                                  offered: it is Minus, half of the menu's pad chord.
 //   fast_forward_speed  = 3        2..8 times the game's own frame rate, 0 = as fast as the PC can go
 //
 // Keys are SDL scancode names, as in [bindings.*] ("F9", "Keypad 7"). Fast forward works because the game steps its logic by a fixed amount for
@@ -49,6 +50,7 @@ class FastForward {
 public:
     void hold(bool down) { hold_ = down; }
     void toggle() { toggled_ = !toggled_; }
+    void untoggle() { toggled_ = false; }
     void reset() { hold_ = toggled_ = false; }
     bool active() const { return hold_ || toggled_; }
 private:

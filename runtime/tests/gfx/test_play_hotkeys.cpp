@@ -52,6 +52,7 @@ NXTEST(bad_values) {
     std::string err;
     CHECK(!parse_settings("[hotkeys]\nmenu = Mouse1\n", &s, &err));             // keys only
     CHECK(!parse_settings("[hotkeys]\nmenu_pad = guide\n", &s, &err));           // not offered
+    CHECK(!parse_settings("[hotkeys]\nmenu_pad = back\n", &s, &err));            // half of the menu's pad chord
     CHECK(!parse_settings("[hotkeys]\nfast_forward_speed = 1\n", &s, &err));
     CHECK(!parse_settings("[hotkeys]\nfast_forward_speed = 9\n", &s, &err));
     std::vector<std::string> warnings;
@@ -71,7 +72,7 @@ NXTEST(fast_forward_state) {
     f.hold(true);
     f.hold(false);
     CHECK(f.active());   // a hold does not end a toggle
-    f.toggle();
+    f.untoggle();
     CHECK(!f.active());
     CHECK_EQ(hot_ff_factor(0), 0.0);
     CHECK_EQ(hot_ff_factor(4), 4.0);

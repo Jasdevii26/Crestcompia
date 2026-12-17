@@ -329,8 +329,8 @@ gfx::PresentMode present_mode_for(const DisplaySettings& d) {
 // The present mode in force: present_mode_for, except while fast forward runs with vsync on, when vsync's queue would hold the game at the
 // display's refresh rate: immediate then (tearing while it runs), the vsync mode again when it ends.
 gfx::PresentMode present_mode_now(const DisplaySettings& d) {
-    if (d.vsync && g().ff_on) return gfx::PresentMode::Immediate;
-    return present_mode_for(d);
+    const gfx::PresentMode m = present_mode_for(d);
+    return m == gfx::PresentMode::Fifo && g().ff_on ? gfx::PresentMode::Immediate : m;   // mailbox never holds the game back
 }
 
 const char* window_mode_name(platform::FullscreenMode m) {
@@ -603,7 +603,7 @@ void apply_fast_forward() {
     st.ff_on = on;
     const double factor = on ? hot_ff_factor(st.settings.hotkeys.ff_speed) : 1.0;
     frame_limiter_set_speed(factor);
-    if (st.settings.display.vsync) st.want_present.store(static_cast<int>(present_mode_now(st.settings.display)));   // a change recreates the swapchain
+    if (present_mode_for(st.settings.display) == gfx::PresentMode::Fifo) st.want_present.store(static_cast<int>(present_mode_now(st.settings.display)));   // a change recreates the swapchain
     apply_frame_cap(st.settings);
     st.limiter.reset_schedule();
     if (on && factor == 0.0) NXLOG_I(kTag, "fast forward on: as fast as the PC goes");
@@ -622,6 +622,10 @@ void take_screenshot() {
     std::error_code ec;
     const std::filesystem::path dir = std::filesystem::path(st.path).parent_path() / "screenshots";
     std::filesystem::create_directories(dir, ec);
+    if (ec) {
+        NXLOG_W(kTag, "screenshot: cannot create %s: %s", dir.string().c_str(), ec.message().c_str());
+        return;
+    }
     SYSTEMTIME t;
     GetLocalTime(&t);
     char name[64];
@@ -698,7 +702,7 @@ void hotkey_pads(uint32_t bits) {
 }
 
 // play_hotkeys.cpp names the buttons by SDL3's values without SDL's header (the launcher and the tests share it).
-static_assert(SDL_GAMEPAD_BUTTON_BACK == 4 && SDL_GAMEPAD_BUTTON_LEFT_STICK == 7 && SDL_GAMEPAD_BUTTON_RIGHT_STICK == 8 &&
+static_assert(SDL_GAMEPAD_BUTTON_LEFT_STICK == 7 && SDL_GAMEPAD_BUTTON_RIGHT_STICK == 8 &&
               SDL_GAMEPAD_BUTTON_MISC1 == 15 && SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1 == 16 && SDL_GAMEPAD_BUTTON_LEFT_PADDLE1 == 17 &&
               SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2 == 18 && SDL_GAMEPAD_BUTTON_LEFT_PADDLE2 == 19 && SDL_GAMEPAD_BUTTON_TOUCHPAD == 20,
               "play_hotkeys.cpp kPad holds SDL3's SDL_GamepadButton values");
@@ -717,6 +721,8 @@ void handle_event(const input::Event& e, uint64_t now) {
     using input::EventType;
     st.events++;
     // rebinding capture comes first: the page asked for the next input
+    // A capture belongs to the F1 menu: closed while one waited (B, the pad chord, a shortcut), it ends, so no key is swallowed later
+    if (st.capture_state.load() == 1 && st.overlay && !st.overlay->visible()) st.capture_state.store(0);
     if (st.capture_state.load() == 1) {
         InputId id;
         bool got = false, cancel = false;
@@ -987,6 +993,7 @@ int update_hook(::Ctx*, uint64_t, void*) {
             Settings s = st.pending;
             st.have_pending = false;
             const std::string old_mode = st.settings.display.window_mode;
+            const HotkeySettings old_hot = st.settings.hotkeys;
             const int old_monitor = st.settings.display.monitor;
             const int old_w = st.settings.display.width, old_h = st.settings.display.height;
             st.settings = s;
@@ -999,6 +1006,16 @@ int update_hook(::Ctx*, uint64_t, void*) {
             extras::set_settings(s.extras);
             extras::hdr_refresh_levels();
             apply_fps_counter(s.fps);
+            // [hotkeys]: a shortcut whose key or button changed counts as released; with no way left to turn a fast forward toggle off, it ends
+            for (int i = 0; i < kHotCount; ++i) {
+                if (!(s.hotkeys.key[i] == old_hot.key[i])) st.hot_key_held[i] = false;
+                if (s.hotkeys.pad[i] != old_hot.pad[i]) st.hot_pad_held[i] = false;
+            }
+            {
+                const int t = static_cast<int>(Hot::FastForwardToggle);
+                if (s.hotkeys.key[t].kind != InKind::Key && s.hotkeys.pad[t] == kHotPadNone) st.ff.untoggle();
+                hotkey_changed(Hot::FastForwardHold);   // re-reads the hold and applies the result
+            }
             if (st.ff_on) {   // a new fast_forward_speed applies at once
                 frame_limiter_set_speed(hot_ff_factor(s.hotkeys.ff_speed));
                 apply_frame_cap(s);

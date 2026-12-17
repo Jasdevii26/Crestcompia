@@ -25,7 +25,8 @@ constexpr const char* kLabels[kHotCount] = {"Fast forward (hold)", "Fast forward
                                             "Screenshot"};
 
 // SDL3 SDL_GamepadButton values (play.cpp static_asserts them against SDL's header). The face buttons, shoulders, triggers, Start and the
-// d-pad are left out: the game needs them all. Guide is left out too: Windows and the handheld's software take it.
+// d-pad are left out: the game needs them all. Guide is left out too: Windows and the handheld's software take it. So is View / Back: it is
+// Minus, half of the F1 menu's pad chord (Minus + Plus), the only way into the menu on a handheld without a keyboard.
 constexpr HotPadButton kPad[] = {
     {17, "left_paddle1", "Left back paddle 1 (Elite P3, Edge LB, L4)"},
     {16, "right_paddle1", "Right back paddle 1 (Elite P1, Edge RB, R4)"},
@@ -33,7 +34,6 @@ constexpr HotPadButton kPad[] = {
     {18, "right_paddle2", "Right back paddle 2 (Elite P2, R5)"},
     {15, "misc1", "Share / capture / mic button"},
     {20, "touchpad", "Touchpad click"},
-    {4, "back", "View / Create / Select"},
     {7, "left_stick", "Left stick click"},
     {8, "right_stick", "Right stick click"},
 };
@@ -105,8 +105,8 @@ bool hotkeys_apply(const std::string& key, const std::string& value, HotkeySetti
         if (k == name + "_pad") {
             int b = kHotPadNone;
             if (!parse_hot_pad(value, &b)) {
-                *msg = k + " must be none or a controller button (left_paddle1, right_paddle1, left_paddle2, right_paddle2, misc1, touchpad, back, "
-                       "left_stick, right_stick), got '" + value + "'";
+                *msg = k + " must be none or a controller button (left_paddle1, right_paddle1, left_paddle2, right_paddle2, misc1, touchpad, left_stick, "
+                       "right_stick), got '" + value + "'";
                 return false;
             }
             s->pad[i] = b;

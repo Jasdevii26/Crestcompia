@@ -63,10 +63,10 @@ Functions of the PC port that no Switch button has, each on a keyboard key and /
 | `menu` | `none` | Opens or closes the F1 menu (as F1 or Minus + Plus) |
 | `fps_counter` | `none` | Shows or hides the frame rate counter (as `[fps] key`) |
 | `screenshot` | `none` | Writes the next frame as a PNG to `screenshots\` next to `controls.ini` |
-| `<name>_pad` | `none` | The same function on a controller button: `left_paddle1` `right_paddle1` `left_paddle2` `right_paddle2` `misc1` `touchpad` `back` `left_stick` `right_stick`. A button bound here no longer reaches the game |
+| `<name>_pad` | `none` | The same function on a controller button: `left_paddle1` `right_paddle1` `left_paddle2` `right_paddle2` `misc1` `touchpad` `left_stick` `right_stick`. A button bound here no longer reaches the game (so a stick click loses its game function); View is not offered, since it is half of the menu's Minus + Plus chord |
 | `fast_forward_speed` | `3` | `2` to `8` times the game's own frame rate, or `0` for no limit |
 
-The values of the key rows are SDL key names, as in `[bindings.*]` (`F9`, `Keypad 7`); a shortcut's key never reaches the game, the menu or the button-prompt choice. The keys of the F1 menu, the Mods window and `[fps] key` cannot be shortcuts. While the F1 menu is open only the `menu` shortcut acts.
+The values of the key rows are SDL key names, as in `[bindings.*]` (`F9`, `Keypad 7`); a shortcut's key never reaches the game, the menu or the button-prompt choice. The keys of the F1 menu, the Mods window and `[fps] key` cannot be shortcuts, nor can Enter, Space and the arrow keys (the menu's own keys). A shortcut whose key or button is changed counts as released, and a fast forward toggle with no key or button left ends. While the F1 menu is open only the `menu` shortcut acts.
 
 Fast forward multiplies the frame limiter's rate (`frame_limiter_set_speed`): the game steps its logic by a fixed amount for every frame that comes on time, so k times the frames run it k times as fast, and `[fefw] smooth_step` stands aside while it runs. With vsync on, the swapchain switches to immediate presents while it runs (a tearing picture; one swapchain rebuild when it starts and one when it ends), since vsync's queue would hold it at the display's refresh rate. How fast it really goes depends on the GPU: at `0` it goes as fast as the frames can be made.
 
