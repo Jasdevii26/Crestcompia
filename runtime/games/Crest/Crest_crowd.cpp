@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Fire Emblem: Fortune's Weave: how many townspeople the hubs show ([fefw] npc_distance in Crest.ini or NXRT_FEFW_NPC_DISTANCE, 1 = the
+// Fire Emblem: Fortune's Weave: how many townspeople the hubs show ([fefw] npc_distance in EshmelWeave.ini or NXRT_FEFW_NPC_DISTANCE, 1 = the
 // game's own; the F1 page's "NPC limit" row writes it). From moistman7's hub NPC change (fefw-recomp #76, EmblemWeave #65).
 //
 // The hub crowd update (0x1041880, map::zv crowd) shows and hides the townspeople through 0xd039e0 (chara, mode: 0 shown, 1 hidden,

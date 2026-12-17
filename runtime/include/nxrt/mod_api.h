@@ -26,7 +26,7 @@
  *     Set up lifts the game with main.sites plus the sites of the installed mods, so after installing, updating or removing such a
  *     mod the game is built again (the Play page says the build is out of date). A mod switched off in mod.ini keeps its sites (a
  *     site with no hook attached only passes through), so switching it on or off needs only the next start. Set up writes the list
- *     main was lifted with next to Crest.exe (Crest.sites); the runtime checks hook_inline / hook_mid /
+ *     main was lifted with next to EshmelWeave.exe (EshmelWeave.sites); the runtime checks hook_inline / hook_mid /
  *     hook_entry in main against it (a warning in the log for a site this build lacks) and, at start, the installed mods' .sites
  *     files: a mod whose sites are missing is named on screen and marked "needs Set up" in the game's Mods menu.
  *     The condition flags (NZCV) are kept inside each lifted function, not in the Ctx: a hook must not read or set c->N, c->Z,

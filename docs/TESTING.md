@@ -57,7 +57,7 @@ file.
 mods) is never read; the environment wins over the base ini. A case or A/B side that sets `NXRT_FS_MODS` or `fs.mods` (any letter
 case) is refused; in a suite that case is reported as refused and the other cases still run. Mod-loader DLLs placed next to an exe
 (such as `dinput8.dll`) are loaded by Windows whatever `[fs] mods` says, so test exes come from a clean build folder. A
-game folder whose `Crest.exe` was built by Set up with exefs mods installed has them compiled in: don't test that exe (test
+game folder whose `EshmelWeave.exe` was built by Set up with exefs mods installed has them compiled in: don't test that exe (test
 builds come from the developer build, which applies none).
 
 The game is started with the case's environment (`NXRT_<SECTION>_<KEY>`), its own log, run record, screenshot and script output folders
@@ -220,7 +220,7 @@ pwsh -File game-build\scripts\build_fefw.ps1 -BuildDir <its own folder>
   the game profile: say so when it applies.
 - A new `fefw.profdata` written over the old file doesn't recompile the game code by itself (only the runtime hashes its profile): give
   a new profile a new file name.
-- `build-cache` copies the exe and DLLs only; copy `Crest.sites` and `fonts\` from the build folder too.
+- `build-cache` copies the exe and DLLs only; copy `EshmelWeave.sites` and `fonts\` from the build folder too.
 - Afterwards set `NX_RT_FLAGS=` and `NX_EXTRA_FLAGS=` again: they apply to every later build in that prompt.
 
 ## Measuring by hand

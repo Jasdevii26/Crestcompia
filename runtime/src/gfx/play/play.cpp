@@ -629,7 +629,7 @@ void take_screenshot() {
     SYSTEMTIME t;
     GetLocalTime(&t);
     char name[64];
-    std::snprintf(name, sizeof name, "Crest_%04u-%02u-%02u_%02u-%02u-%02u-%03u.png", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond,
+    std::snprintf(name, sizeof name, "EshmelWeave_%04u-%02u-%02u_%02u-%02u-%02u-%03u.png", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond,
                   t.wMilliseconds);
     const std::string path = (dir / name).string();
     st.renderer->request_screenshot(path);

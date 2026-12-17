@@ -99,7 +99,7 @@ def make(cfg, case_dir, ini_edits=None, saves=True):
         text = ini_set(text, 'play', 'controls', controls_copy(cfg, text, case_dir).replace('\\', '/'))
     if 'play.capture_mouse' not in (ini_edits or {}):   # the same for the camera: a real mouse moved during a walk would turn it
         text = ini_set(text, 'play', 'capture_mouse', 'false')
-    ini = os.path.join(case_dir, 'Crest.ini')
+    ini = os.path.join(case_dir, 'EshmelWeave.ini')
     with open(ini, 'w', encoding='utf-8') as f:
         f.write(text)
     return ini, save_dir

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Packs the Eshmel Weave mods into one zip a player extracts next to Crest-launcher.exe:
+# Packs the Eshmel Weave mods into one zip a player extracts next to EshmelWeave-launcher.exe:
 #   bash tools/release/make_mods_package.sh <version> [output folder, default work/mods-package]
 #   -> EshmelWeave-mods-<version>.zip
 # Holds only files written in this repo: the .pchtxt code patches (addresses and our own instructions), the gift-info and
@@ -53,7 +53,7 @@ cp "$repo/patches/scout_requirements_80/make_ips.py" "$repo/patches/scout_requir
 cp "$repo/tools/release/mods-package/make_ips.cmd" "$repo/tools/release/mods-package/build_patch.py" "$s/"
 modjson scout_requirements_80 "Recruitment requirements -80%" gameplay "Support, fame, gold and item requirements cut by 80%. Run make_ips.cmd once to build it from your own game file."
 
-# own names, so extracting next to Crest-launcher.exe doesn't replace the game package's README.txt
+# own names, so extracting next to EshmelWeave-launcher.exe doesn't replace the game package's README.txt
 cp "$repo/tools/release/mods-package/README.txt" "$stage/EshmelWeave-mods-README.txt"
 cp "$repo/LICENSE" "$stage/EshmelWeave-mods-LICENSE.txt"
 

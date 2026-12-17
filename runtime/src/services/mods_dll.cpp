@@ -166,7 +166,7 @@ uint32_t track(uint32_t id) {
 }
 
 // ---- the sites main was lifted with ---------------------------------------------------------------------------------------------------
-// Whoever builds Crest.exe writes the site list main was lifted with next to it, as <exe>.sites: Set up (fefw_build.py
+// Whoever builds EshmelWeave.exe writes the site list main was lifted with next to it, as <exe>.sites: Set up (fefw_build.py
 // write_lifted_sites, with an @nsobid line) or the developer build (game-build/fefw/CMakeLists.txt, a copy of the list the libraries
 // were lifted with). Without the file the list is unknown: hooks are not checked (a midhook only by the "is a lifted function" test).
 struct SiteList {
@@ -470,7 +470,7 @@ void withdraw(Mod* m) {
 }
 
 // ---- <exe>_mods.json: what became of each code mod, for the launcher ----------------------------------------------------------------
-// Written next to Crest.exe (as <exe>_crash.txt is) when the DLLs are loaded and again once they have started, so a run that
+// Written next to EshmelWeave.exe (as <exe>_crash.txt is) when the DLLs are loaded and again once they have started, so a run that
 // stops in between still leaves the first. The launcher's Mods page reads it after play ([fs] mod_status = false: not written).
 std::string json_str(const std::string& t) {
     std::string out = "\"";

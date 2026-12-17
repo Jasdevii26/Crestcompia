@@ -11,7 +11,7 @@
 // Every change is applied at once and saved at once:
 //   controls.ini (play mode's settings: window, vsync, frame limit, counter, audio, pad, HDR, picture) goes through UiHost::apply, which the
 //   main thread applies at its next frame and writes back (play_config.cpp keeps the file's comments and unknown keys, nxrt::ini_merge);
-//   Crest.ini (the game's [fefw] [dlss] [media] ... keys) is written with nxrt::config_write, which changes the value in place and keeps the
+//   EshmelWeave.ini (the game's [fefw] [dlss] [media] ... keys) is written with nxrt::config_write, which changes the value in place and keeps the
 //   rest of the file as it is.
 // What the runtime can change while running is live. What is read once at start (the game picks its render config once, the upscaler and
 // frame generation are set up once, the frame-rate hooks are installed at start) says "restart", and the row shows the value in force until
@@ -87,7 +87,7 @@ const ImVec4 kAccent(0.42f, 0.78f, 0.96f, 1.0f);
 enum Tab { kTabDisplay, kTabGraphics, kTabFrameRate, kTabAudio, kTabControls, kTabGame, kTabAchievements, kTabMods, kTabExperimental, kTabDebug, kTabCount };
 constexpr const char* kTabNames[kTabCount] = {"Display", "Graphics", "Frame rate", "Audio", "Controls", "Game", "Achievements", "Mods", "Experimental", "Debug"};
 
-// ---- the Crest.ini keys the menu edits -------------------------------------------------------------------------------------------------
+// ---- the EshmelWeave.ini keys the menu edits -------------------------------------------------------------------------------------------------
 // The value read at start is kept (boot) so a restart-only row can show what is in force and the bottom bar can list what waits. A key the
 // running game can take has a `live` function, called after the key is written (ini_put): the same paths Recomp Options uses.
 enum class Norm { Text, Bool, Number };
@@ -427,7 +427,7 @@ bool button(Menu& m, const char* label, const char* help = nullptr) {
     return b;
 }
 
-// A Crest.ini list row: the entries' values in `vals`, the label of the running value when it is pending.
+// A EshmelWeave.ini list row: the entries' values in `vals`, the label of the running value when it is pending.
 void ini_combo_row(Menu& m, const IniKey& k, const char* label, const char* help, const char* const* names, const char* const* vals, int n,
                    const char* other = "Custom (set in the ini)") {
     row(m, label, k.restart ? When::Restart : When::Live, help);
@@ -470,7 +470,7 @@ void refresh_monitors(Menu& m) {
     }
 }
 
-// A Crest.ini factor as a percent slider (1 = 100%). The value is written, and applied to the running game (ini_put calls the key's
+// A EshmelWeave.ini factor as a percent slider (1 = 100%). The value is written, and applied to the running game (ini_put calls the key's
 // live function), when the slider is let go or stepped with left / right; while it is dragged only the slider moves, so a menu closed
 // mid-drag leaves the game and the file agreeing.
 void ini_percent_row(Menu& m, const IniKey& k, const char* id, const char* label, const char* help, int lo, int hi, int step) {
@@ -889,7 +889,7 @@ void upscaler_group(Menu& m) {
             ini_combo_row(m, sk, "Scene shading rate",
                           "Shades the 3D scene's surfaces once per 2 or 4 pixels instead of every pixel; edges, the UI, post effects and shadows "
                           "stay at full resolution. Faster on a GPU-limited picture, with slightly softer surface detail. Changes apply at once, "
-                          "but the first time (Crest.ini had no [nvn] shading_rate line when the game started) needs a restart, and the first "
+                          "but the first time (EshmelWeave.ini had no [nvn] shading_rate line when the game started) needs a restart, and the first "
                           "run after that rebuilds the shader pipelines.",
                           std::array<const char*, 4>{"Off (every pixel)", "2x1 (half, horizontal)", "1x2 (half, vertical)", "2x2 (quarter)"}.data(),
                           std::array<const char*, 4>{"off", "scene:2x1", "scene:1x2", "scene:2x2"}.data(), 4, "Custom rules (set in the ini)");
@@ -1616,7 +1616,7 @@ void game_page(UiHost& host, Menu& m) {
     if (begin_rows("lang")) {
         row(m, "Game language", When::Restart,
             "The language of the game's text and voices. Automatic uses your Windows display language when the game has it, else English. "
-            "It applies the next time the game starts. [tweaks] language in controls.ini; [system] language in Crest.ini wins over it.");
+            "It applies the next time the game starts. [tweaks] language in controls.ini; [system] language in EshmelWeave.ini wins over it.");
         std::string& lang = m.edit.fastboot.language;
         int sel = -1;
         for (int i = 0; i < kLangCount; ++i) {
@@ -1648,7 +1648,7 @@ void game_page(UiHost& host, Menu& m) {
 
 // ---- Experimental -----------------------------------------------------------------------------------------------------------------------
 // Off-by-default features a player may turn on (docs/experimental.json, nxrt/experimental.h; the launcher's Settings > Experimental tab
-// shows the same list). On writes the entry's value into Crest.ini; off takes the key out again (config_remove), so the key's
+// shows the same list). On writes the entry's value into EshmelWeave.ini; off takes the key out again (config_remove), so the key's
 // default applies, `auto` included. Every entry is read once, at start. The first tick of a game session asks first.
 const char* vendor_names(unsigned mask) {
     switch (mask) {
@@ -1738,7 +1738,7 @@ void experimental_page(Menu& m) {
     }
     ImGui::Spacing();
     ImGui::BeginDisabled(!any_on);
-    if (button(m, "Turn all off", "Takes every experimental key out of Crest.ini, so the defaults apply at the next start.")) {
+    if (button(m, "Turn all off", "Takes every experimental key out of EshmelWeave.ini, so the defaults apply at the next start.")) {
         for (size_t i = 0; i < n; ++i)
             if (!fs[i].launcher_only && experimental_on(fs[i]) && std::strcmp(config_source(fs[i].section, fs[i].key), "env") != 0)
                 exp_set(m, fs[i], false);
@@ -1868,7 +1868,7 @@ void cpu_group(Menu& m) {
         ImGui::EndTable();
         ImGui::TextDisabled("%s", tr("A thread near 100% is busy all the time: it sets the frame rate whatever the GPU does."));
     }
-    if (button(m, "Write the CPU details to the log", "Writes the processor details to Crest.log, for a bug report.")) {
+    if (button(m, "Write the CPU details to the log", "Writes the processor details to EshmelWeave.log, for a bug report.")) {
         cpu_log(m);
         notify(m, "CPU details written to the log.");
     }
@@ -1932,7 +1932,7 @@ void debug_page(UiHost& host, Menu& m, gfx::Overlay& ov) {
                             st.input_to_gpu_ms, st.sleep_ms_avg);
     }
     if (const int left = gfx::shader_backlog(); left > 0) ImGui::TextColored(kOrange, tr("Preparing shaders: %d left"), left);
-    if (button(m, "Write the last 30 s of frame times to the log", "Writes the frame times of the last 30 seconds to Crest.log, for a bug report about stutter.")) {
+    if (button(m, "Write the last 30 s of frame times to the log", "Writes the frame times of the last 30 seconds to EshmelWeave.log, for a bug report about stutter.")) {
         NXLOG_I(kTag, "frame times (F1 menu):\n%s", frame_times_summary(30.0).c_str());
         notify(m, "Frame time summary written to the log.");
     }

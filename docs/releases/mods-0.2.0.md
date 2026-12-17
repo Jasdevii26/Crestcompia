@@ -13,9 +13,9 @@ recruitment patch is built on your PC from your own game file.
 | `scout_requirements_80` | Recruitment requirements (support, fame, gold, items) cut by 80%. | Run `make_ips.cmd` once |
 
 ## Install
-1. Extract the zip into the folder with `Crest-launcher.exe`, so the mods land in its `mods\` folder.
+1. Extract the zip into the folder with `EshmelWeave-launcher.exe`, so the mods land in its `mods\` folder.
 2. For the recruitment mod, double-click `mods\scout_requirements_80\make_ips.cmd` once (or drag your `romfs\GameData\Reliance.bin`
-   onto it). It reads the file the game uses (`[fs] romfs` in Crest.ini) and writes `romfs_ext\GameData\Reliance.bin.ips` next to
+   onto it). It reads the file the game uses (`[fs] romfs` in EshmelWeave.ini) and writes `romfs_ext\GameData\Reliance.bin.ips` next to
    itself. On Linux or the Steam Deck: `tools/python/bin/python3 mods/scout_requirements_80/build_patch.py`.
 3. Press Set up in the launcher.
 4. Switch mods on or off on the launcher's Mods page or in the game's DLC / Mods menu.
@@ -39,4 +39,4 @@ Cinco mods en un zip. No contienen archivos del juego.
 - `growth-info`: ritmo de mejora de la unidad en su clase y en la clase del cursor, en las pantallas de cambio de clase y examen (requiere Eshmel Weave 0.2.0 para la tarjeta), y estadísticas coloreadas por la clase en la ventana del personaje (requiere Set up).
 - `scout_requirements_80`: requisitos de reclutamiento -80%. Ejecuta `make_ips.cmd` una vez; genera el parche desde tu propio archivo.
 
-Instalación: extrae el zip en la carpeta de `Crest-launcher.exe`, ejecuta `make_ips.cmd` para el reclutamiento y pulsa Set up.
+Instalación: extrae el zip en la carpeta de `EshmelWeave-launcher.exe`, ejecuta `make_ips.cmd` para el reclutamiento y pulsa Set up.

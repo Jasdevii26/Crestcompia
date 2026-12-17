@@ -162,7 +162,7 @@ class FocusKeeper:
                 continue
 
 
-def game_running(exe_name='Crest.exe'):
+def game_running(exe_name='EshmelWeave.exe'):
     try:
         out = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq %s' % exe_name, '/NH'], capture_output=True, text=True, timeout=20).stdout
         return exe_name.lower() in out.lower()
@@ -177,7 +177,7 @@ CASE_FILES = ('NXRT_DIAG_FRAME_CSV', 'NXRT_PROF_SAMPLE_OUT')
 
 def run(cfg, exe, ini, case_dir, env_extra, timeout_s, run_tag):
     """One launch. Returns a dict: exit code (None when stopped at the timeout), seconds, paths of the log and the run record."""
-    log = os.path.join(case_dir, 'Crest.log')
+    log = os.path.join(case_dir, 'EshmelWeave.log')
     events = os.path.join(case_dir, 'run_events.jsonl')
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith('NXRT_')}   # nothing left over from the shell
     env.update({k: str(v) for k, v in cfg.get('env', {}).items()})

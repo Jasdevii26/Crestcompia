@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Reads and edits the runtime's ini files in the run folder: Crest.ini (every key: runtime/docs/CONFIG.md) and controls.ini (the
+//! Reads and edits the runtime's ini files in the run folder: EshmelWeave.ini (every key: runtime/docs/CONFIG.md) and controls.ini (the
 //! play-mode file the game writes on its first start). The key schema lives in the frontend; this side moves `section.key` values in
 //! and out with the careful line editor in ini.rs, so comments and unknown keys survive.
 
@@ -11,19 +11,26 @@ use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-pub const GAME_INI: &str = "Crest.ini";
-/// The game's settings file before the project was renamed.
+pub const GAME_INI: &str = "EshmelWeave.ini";
+/// The game's settings file before the fork was renamed Eshmel Weave (Crest.ini), and before the project was renamed (fefw.ini).
+const CREST_GAME_INI: &str = "Crest.ini";
 const OLD_GAME_INI: &str = "fefw.ini";
 
-/// The game's settings file in a run folder. A folder that has only the old file (fefw.ini) gets a copy under the new name, its log
-/// path renamed with it, so the player's settings carry over; the old file is left where it is. The game does the same at start.
+/// The game's settings file in a run folder. A folder that has only an old file gets it under the new name, its log path renamed with
+/// it, so the player's settings (the save folder among them) carry over: Crest.ini is moved (one settings file, nothing named Crest
+/// left), fefw.ini is copied and left where it is. The game does the same at start (fefw_main.cpp adopt_old_ini).
 pub fn game_ini(dir: &Path) -> PathBuf {
     let new = dir.join(GAME_INI);
     if matches!(fs::symlink_metadata(&new), Err(e) if e.kind() == ErrorKind::NotFound) {
-        if let Ok(text) = fs::read_to_string(dir.join(OLD_GAME_INI)) {
+        for old in [CREST_GAME_INI, OLD_GAME_INI] {
+            let Ok(text) = fs::read_to_string(dir.join(old)) else { continue };
             if let Ok(mut file) = fs::File::create_new(&new) {
-                let _ = file.write_all(text.replace("fefw.log", "Crest.log").as_bytes());
+                let text = text.replace("fefw.log", "EshmelWeave.log").replace("Crest.log", "EshmelWeave.log");
+                if file.write_all(text.as_bytes()).and_then(|_| file.sync_all()).is_ok() && old == CREST_GAME_INI {
+                    let _ = fs::remove_file(dir.join(old));
+                }
             }
+            break;
         }
     }
     new
@@ -41,7 +48,7 @@ pub struct SettingsDump {
 
 #[derive(Deserialize)]
 pub struct Edit {
-    /// "game" (Crest.ini) or "controls" (controls.ini)
+    /// "game" (EshmelWeave.ini) or "controls" (controls.ini)
     pub file: String,
     pub section: String,
     pub key: String,
@@ -141,7 +148,7 @@ pub fn apply(dir: &Path, edits: &[Edit]) -> Result<(), String> {
 /// The ini values setup owns: where the game code, the romfs, the dumped add-on content, the mods, the shader cache and the texture
 /// cache are. With no dlc/ in the dump, [aoc] dir is empty: no add-on content.
 fn owned(p: &Paths) -> Vec<(&'static str, &'static str, String)> {
-    // Both Linux runners read the same Crest.ini. The native runtime also understands Wine's root drive.
+    // Both Linux runners read the same EshmelWeave.ini. The native runtime also understands Wine's root drive.
     let game_path = |dir: &Path| crate::dump::game_path(dir, false);
     vec![
         ("fs", "exefs", game_path(&p.plain_exefs())),
@@ -156,7 +163,7 @@ fn owned(p: &Paths) -> Vec<(&'static str, &'static str, String)> {
 
 /// The paths setup owns that lie inside the game folder, rewritten relative to it ("exefs", "mods", "shader_cache/spirv", and
 /// "nup_dump/..." for an unpacked .nup), as [fs] save_dir already is. For `--prepare` (prepare.rs): RecompLauncher starts
-/// Crest.exe in the game folder without this launcher, and can move that folder (Manage > Move) without running the
+/// EshmelWeave.exe in the game folder without this launcher, and can move that folder (Manage > Move) without running the
 /// setup step again, so absolute paths there would point at the old place. Paths outside the folder (a dump folder elsewhere) stay
 /// as they are. This launcher writes them absolute again before its own Play (play_paths_ok), which is harmless.
 pub fn relative_play_paths(dir: &Path, p: &Paths) -> Result<(), String> {
@@ -179,7 +186,7 @@ pub fn relative_play_paths(dir: &Path, p: &Paths) -> Result<(), String> {
     Ok(())
 }
 
-/// Crest.ini holds the paths setup owns, absolute as ensure_play_paths writes them or relative to the game folder as
+/// EshmelWeave.ini holds the paths setup owns, absolute as ensure_play_paths writes them or relative to the game folder as
 /// relative_play_paths leaves them after `--prepare` (the game reads both the same way). Accepting the relative form is what lets a
 /// prepared folder count as set up (setup::complete), for `--status` and for the next `--prepare` ("Already built").
 pub fn play_paths_ok(dir: &Path, p: &Paths) -> bool {
@@ -243,13 +250,13 @@ pub fn install_locales(dir: &Path, p: &Paths) {
     }
 }
 
-/// Writes Crest.ini's paths (kept: every other key, and a save folder the player chose). Used by setup and before every Play.
+/// Writes EshmelWeave.ini's paths (kept: every other key, and a save folder the player chose). Used by setup and before every Play.
 pub fn ensure_play_paths(dir: &Path, p: &Paths) -> Result<(), String> {
     let path = game_ini(dir);
     let existing = load_for_write(&path)?;
     let new = existing.is_none();
     let mut ini = existing.unwrap_or_else(|| {
-        Ini::parse(&format!("; Crest.ini: settings of {}. Every key is described in runtime/docs/CONFIG.md. The launcher writes [fs], [aoc] and [nvn] paths.\n", crate::host::game_exe_name(p.native)))
+        Ini::parse(&format!("; EshmelWeave.ini: settings of {}. Every key is described in runtime/docs/CONFIG.md. The launcher writes [fs], [aoc] and [nvn] paths.\n", crate::host::game_exe_name(p.native)))
     });
     let mut changed = new;
     let _ = fs::create_dir_all(p.mods());
@@ -267,7 +274,7 @@ pub fn ensure_play_paths(dir: &Path, p: &Paths) -> Result<(), String> {
     }
     if new {
         // a first ini: the log next to it, the built-in temporal upscaler, the game's own frame rate
-        ini.set("log", "path", "Crest.log");
+        ini.set("log", "path", "EshmelWeave.log");
         ini.set("log", "level", "info");
         ini.set("boot", "gfx", "window");
         ini.set("dlss", "upscaler", "taau");
@@ -308,6 +315,23 @@ fn gpu_status_in(game_dir: &Path) -> Option<GpuStatus> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn crest_ini_moves_to_the_new_name() {
+        let dir = tmp("crest_ini_migrates");
+        fs::write(dir.join("Crest.ini"), "[fs]\nsave_dir = C:/Users/me/OneDrive/save\n[log]\npath = Crest.log\n").unwrap();
+        let ini = game_ini(&dir);
+        assert_eq!(ini, dir.join(GAME_INI));
+        let text = fs::read_to_string(&ini).unwrap();
+        assert!(text.contains("save_dir = C:/Users/me/OneDrive/save"));
+        assert!(text.contains("path = EshmelWeave.log"));
+        assert!(!dir.join("Crest.ini").exists());
+        // a later call leaves the new file alone, even if an old one shows up again
+        fs::write(dir.join("Crest.ini"), "[fs]\nsave_dir = other\n").unwrap();
+        game_ini(&dir);
+        assert!(fs::read_to_string(&ini).unwrap().contains("OneDrive"));
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn prepare_writes_the_paths_inside_the_game_folder_relative() {

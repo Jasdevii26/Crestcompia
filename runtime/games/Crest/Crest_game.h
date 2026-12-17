@@ -3,7 +3,7 @@
 // nxrt::game::Info. Libraries (games/Crest/CMakeLists.txt), each a superset of the one before:
 //   nxrt_game_Crest_data   identity, file names (pure data)        the launcher           nxrt_register_game_Crest_data()
 //   nxrt_game_Crest_core   + title facts (needs nxrt)              the tests              nxrt_register_game_Crest_core()
-//   nxrt_game_Crest        + play-mode hooks (needs nxrt_gfx)      Crest.exe              nxrt_register_game_Crest()
+//   nxrt_game_Crest        + play-mode hooks (needs nxrt_gfx)      EshmelWeave.exe              nxrt_register_game_Crest()
 // Play mode: the 60 fps option and the game clock log (Crest_play.cpp), the button glyphs (Crest_prompts.cpp); no timestep or probes yet. The game exe
 // (game-build/fefw/fefw_main.cpp) calls nxrt_register_game_Crest() before nxrt::init().
 #pragma once
@@ -88,7 +88,7 @@ void play_set_rate(int fps, bool write_now = true);   // 30, 40 (the battery pro
 void play_set_smooth(int mode);      // -1 auto, 0 off, 1 on
 
 // Crest_power.cpp: [power] battery_profile (off by default): unplugged, gameplay at [power] battery_fps and dynamic resolution aiming at it;
-// plugged in, the Crest.ini values again. Applied live, Crest.ini is not written.
+// plugged in, the EshmelWeave.ini values again. Applied live, EshmelWeave.ini is not written.
 struct PowerInfo {
     bool on = false;        // [power] battery_profile
     bool battery = false;   // the battery values are in force now
@@ -97,7 +97,7 @@ struct PowerInfo {
 void power_install();
 void power_remove();
 void power_frame();                  // main thread, once per presented frame: applies a change of the power source
-int power_rate(int ini_rate);        // the gameplay rate to run for the one Crest.ini asks for (lower on battery)
+int power_rate(int ini_rate);        // the gameplay rate to run for the one EshmelWeave.ini asks for (lower on battery)
 PowerInfo power_info();
 // The render-target pool's allocator was given room past the pool ([fefw] rt_pool_overflow_mb): renders above half of a 2160p output fit.
 bool res_rt_pool_extended();

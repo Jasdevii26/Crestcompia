@@ -9,7 +9,7 @@ pub fn native_game(runner: &str) -> bool {
 }
 
 pub fn game_exe_name(native: bool) -> &'static str {
-    if native { "Crest" } else { "Crest.exe" }
+    if native { "EshmelWeave" } else { "EshmelWeave.exe" }
 }
 
 pub const NATIVE_RUNTIME: &str = "libfefw_rt.so";
@@ -31,7 +31,7 @@ mod tests {
             assert!(!native_game(runner));
         }
         assert_eq!(native_game(" native "), cfg!(target_os = "linux"));
-        assert_eq!(game_exe_name(native_game("native")), if cfg!(target_os = "linux") { "Crest" } else { "Crest.exe" });
+        assert_eq!(game_exe_name(native_game("native")), if cfg!(target_os = "linux") { "EshmelWeave" } else { "EshmelWeave.exe" });
     }
 
     #[test]

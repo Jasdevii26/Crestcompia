@@ -12,9 +12,9 @@ WORK = os.path.join(REPO, 'work', 'tests')
 
 DEFAULTS = {
     'name': '',                       # "desktop" / "laptop": shown in reports and history
-    'exe': os.path.join(REPO, 'game-build', 'fefw', 'build', 'release', 'Crest.exe'),
+    'exe': os.path.join(REPO, 'game-build', 'fefw', 'build', 'release', 'EshmelWeave.exe'),
     'run_dir': '',                    # the game's working folder (caches, mods); default: the base ini's folder
-    'base_ini': r'C:\Crest-run\Crest.ini',
+    'base_ini': r'C:\Crest-run\EshmelWeave.ini',
     'saves': os.path.join(WORK, 'saves', 'test_build'),   # a whole [fs] save_dir: account\<title>.meta and the slot folders
     'out_root': '',                   # where runs\ and ab\ output folders go (default work\tests); a drive with room for screenshots
     'routes': [],                     # more folders searched for a case's route (.tt), after tools/test/routes and tools/perf/routes

@@ -2,7 +2,7 @@
 // Fire Emblem: Fortune's Weave: the battery profile ([power] battery_profile, off by default). On a handheld PC (the ROG Ally X) the game
 // follows the power source while it runs: unplugged, gameplay is held at [power] battery_fps (40 by default) at the right speed, dynamic
 // resolution aims at that rate instead of the plugged-in one, and the render scale can drop to [power] battery_render_ratio; plugged in
-// again, the Crest.ini values (fps60 / fps120, dynres_target, render_ratio) are back. Nothing in Crest.ini is written: the battery values
+// again, the EshmelWeave.ini values (fps60 / fps120, dynres_target, render_ratio) are back. Nothing in EshmelWeave.ini is written: the battery values
 // are applied to the running game only, through the same live paths as the F1 menu (play_set_rate, backend_dynres_set, res_live_apply).
 //
 // Why 40: on a 120 Hz panel 40 fps is every third refresh (even frame times, as 30 and 60 are), it looks far closer to 60 than 30 does,
@@ -102,7 +102,7 @@ void power_thread() {
     }
 }
 
-// The gameplay rate Crest.ini asks for (as the menu's live_rate reads it).
+// The gameplay rate EshmelWeave.ini asks for (as the menu's live_rate reads it).
 int ini_rate() {
     return config_get_bool("fefw", "fps240", false) ? 240 : config_get_bool("fefw", "fps120", false) ? 120 : config_get_bool("fefw", "fps60", false) ? 60 : 30;
 }
@@ -136,7 +136,7 @@ void apply(bool battery) {
                 s.ratio_before = now;
                 char v[32];
                 std::snprintf(v, sizeof v, "%.2f", s.battery_ratio);
-                config_set("fefw", "render_ratio", v);   // in memory only: Crest.ini keeps the player's value
+                config_set("fefw", "render_ratio", v);   // in memory only: EshmelWeave.ini keeps the player's value
                 s.ratio_changed = true;
                 res_live_apply(false);
             }
@@ -152,7 +152,7 @@ void apply(bool battery) {
             s.ratio_changed = false;
         }
     }
-    NXLOG_I(kTag, "%s: gameplay at %d fps (Crest.ini %d)%s%s", battery ? "on battery" : "plugged in", r, ini,
+    NXLOG_I(kTag, "%s: gameplay at %d fps (EshmelWeave.ini %d)%s%s", battery ? "on battery" : "plugged in", r, ini,
             target > 0.0 ? (std::string(", dynamic resolution target ") + std::to_string(static_cast<int>(dyn))).c_str() : "", scale_note);
 }
 

@@ -93,13 +93,13 @@ function buildHtml(s, native) {
 
 function reportHtml(s) {
   if (s.state !== 'exited') return '';
-  const files = s.files.filter((f) => s.crashed || f.name === 'Crest.log');
+  const files = s.files.filter((f) => s.crashed || f.name === 'EshmelWeave.log');
   return `
     <div class="card">
       <h2>${icon(s.crashed ? 'circle-alert' : 'file-text')}${esc(t(s.crashed ? 'play.reportCrashed' : 'play.reportClean'))}</h2>
       <p class="dim">${esc(statusMsg(s))}</p>
       ${files.length ? `<div class="row wrap" style="margin-top: var(--space-4)">${files
-        .map((f) => `<button class="btn" data-open="${esc(f.name)}">${icon('file-text')}${esc(f.name)}${f.fresh && f.name !== 'Crest.log' ? esc(t('play.fileNew')) : ''}</button>`)
+        .map((f) => `<button class="btn" data-open="${esc(f.name)}">${icon('file-text')}${esc(f.name)}${f.fresh && f.name !== 'EshmelWeave.log' ? esc(t('play.fileNew')) : ''}</button>`)
         .join('')}</div>` : ''}
       ${s.crashed ? `<div class="row" style="margin-top: var(--space-4)"><button class="btn" id="bug-report" data-help="${esc(t('about.report.text'))}">${icon('archive')}${esc(t('about.report.make'))}</button></div>` : ''}
     </div>`;
@@ -248,7 +248,7 @@ export async function render(el, ctx) {
             <dd>${report && report.dlc && report.dlc.length ? `${esc(t(report.dlc.length === 1 ? 'play.dlcFound' : 'play.dlcFoundMany', { count: report.dlc.length }))}<div class="path">${esc(report.dlc_dir)}</div>` : `<span class="faint">${esc(t('play.dlcNone'))}</span>`}</dd>
             <dt>${esc(t('play.setup'))}</dt>
             <dd>${setup && setup.complete ? esc(t('common.complete')) : `<span class="faint">${esc(left.length ? t('common.todo', { list: left.join(', ') }) : t('common.notStarted'))}</span>`}</dd>
-            <dt>${esc(native ? 'Crest' : t('play.exe'))}</dt>
+            <dt>${esc(native ? 'EshmelWeave' : t('play.exe'))}</dt>
             <dd>${ov.exe_exists ? esc(t('common.built')) : `<span class="faint">${esc(t('common.notBuiltYet'))}</span>`}<div class="path">${esc(ov.exe)}</div></dd>
             <dt>${esc(t('play.runFolder'))}</dt>
             <dd><div class="path">${esc(ov.game_dir)}</div></dd>

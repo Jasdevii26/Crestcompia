@@ -23,7 +23,7 @@ NXTEST(wine_root_is_shared_by_path_settings) {
         out << "[fs]\nexefs = Z:/crest/exefs\nromfs = Z:\\crest\\romfs\nmain = z:/crest/exefs/main\n"
                "save_dir = z:\\crest\\my saves\nmods = mods\n"
                "[nvn]\nshader_cache = Z:/crest/spirv\nbc7_cache = /crest/native\n"
-               "[aoc]\ndir = Z:/crest/dlc\n[album]\ndir = Z:/\n[log]\npath = z:\\crest\\Crest.log\n"
+               "[aoc]\ndir = Z:/crest/dlc\n[album]\ndir = Z:/\n[log]\npath = z:\\crest\\EshmelWeave.log\n"
                "[audio]\nwav_dump = Z:/crest/audio.wav\ndevice = Z:/literal device\n";
     }
     const bool loaded = nxrt::config_load_file(file);
@@ -38,7 +38,7 @@ NXTEST(wine_root_is_shared_by_path_settings) {
         {"FS", "EXEFS", "/crest/exefs"}, {"fs", "romfs", "/crest/romfs"}, {"fs", "main", "/crest/exefs/main"},
         {"fs", "save_dir", "/crest/my saves"}, {"fs", "mods", "mods"},
         {"nvn", "shader_cache", "/crest/spirv"}, {"nvn", "bc7_cache", "/crest/native"},
-        {"aoc", "dir", "/crest/dlc"}, {"album", "dir", "/"}, {"log", "path", "/crest/Crest.log"},
+        {"aoc", "dir", "/crest/dlc"}, {"album", "dir", "/"}, {"log", "path", "/crest/EshmelWeave.log"},
         {"audio", "wav_dump", "/crest/audio.wav"}, {"audio", "device", "Z:/literal device"},
     };
     for (const auto& test : cases) CHECK_EQ(nxrt::config_get_str(test[0], test[1]), std::string(test[2]));
@@ -53,7 +53,7 @@ NXTEST(other_drives_stay_literal_and_warn_once) {
     const int saved = dup(STDERR_FILENO);
     REQUIRE(saved >= 0);
     const bool redirected = dup2(fileno(output.get()), STDERR_FILENO) >= 0;
-    nxrt::config_set("log", "path", "C:\\logs\\Crest.log");
+    nxrt::config_set("log", "path", "C:\\logs\\EshmelWeave.log");
     nxrt::config_set("fs", "mods", "D:/mods");
     const auto first = nxrt::config_get_str("log", "path");
     const auto second = nxrt::config_get_str("fs", "mods");
@@ -62,7 +62,7 @@ NXTEST(other_drives_stay_literal_and_warn_once) {
     close(saved);
     nxrt::config_clear();
     REQUIRE(redirected && restored);
-    CHECK_EQ(first, std::string("C:\\logs\\Crest.log"));
+    CHECK_EQ(first, std::string("C:\\logs\\EshmelWeave.log"));
     CHECK_EQ(second, std::string("D:/mods"));
     rewind(output.get());
     char line[512];

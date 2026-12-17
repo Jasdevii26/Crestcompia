@@ -6,7 +6,7 @@ name: Mods release
 # The version is the launcher's (launcher/src-tauri/tauri.conf.json), so a mods package says which Eshmel Weave it was made with.
 # Run it from Actions. Without "publish" it only builds and keeps the zip as an artifact (any branch); with it, from master only,
 # it makes the release "Eshmel Weave mods <version>" with the tag mods-v<version>. That release is never marked latest: the
-# launcher's update check reads the latest release and looks for the game package (Crest-*-win64.zip), which this one lacks.
+# launcher's update check reads the latest release and looks for the game package (EshmelWeave-*-win64.zip), which this one lacks.
 on:
   workflow_dispatch:
     inputs:

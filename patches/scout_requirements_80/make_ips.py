@@ -10,7 +10,7 @@ Each is multiplied by (100 - percent) / 100 and rounded up, and a requirement th
 level 1 is the starting level, 0 support points). Negotiation difficulty (交渉難易度), the required story flags
 and which item is asked for are not touched.
 
-Usage: python make_ips.py <RomFS the game uses ([fs] romfs in Crest.ini)>/GameData/Reliance.bin [--percent 80] [--out FILE]
+Usage: python make_ips.py <RomFS the game uses ([fs] romfs in EshmelWeave.ini)>/GameData/Reliance.bin [--percent 80] [--out FILE]
 (default output: romfs_ext/GameData/Reliance.bin.ips next to this script)
 
 Table format (GameData/*.bin): string and array pointers are stored as file offset - 0x20; each field descriptor is

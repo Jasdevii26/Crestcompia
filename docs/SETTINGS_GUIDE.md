@@ -14,15 +14,15 @@ This is one of three settings documents:
 
 ## Where settings live
 
-- **`Crest.ini`** (in the game folder) holds most keys, under sections such as `[fefw]`, `[gfx]` and `[nvn]`.
+- **`EshmelWeave.ini`** (in the game folder) holds most keys, under sections such as `[fefw]`, `[gfx]` and `[nvn]`.
 - **`controls.ini`** (in the run folder) holds the keys the menus write for picture and input: `[hdr]`, `[upscale]`, `[latency]`,
   `[picture]`, `[display]`, `[fps]`, `[pad]` and the key bindings. In play, the game reads these sections from `controls.ini`, not
-  from `Crest.ini`.
+  from `EshmelWeave.ini`.
 - **Environment variables** win over both: `NXRT_` + section + `_` + key in capitals, for example `NXRT_NVN_REPLAY_THREADS=1`.
 - A key you set by hand always wins over an `auto` default. If you copied lines from a guide or an old test build, remove them when
   you no longer need them, or they keep overriding newer defaults.
 
-Most `auto` defaults look at your hardware and write what they chose to `Crest.log`, so the log tells you what you got.
+Most `auto` defaults look at your hardware and write what they chose to `EshmelWeave.log`, so the log tells you what you got.
 
 ## Quick picks: who should change what
 
@@ -73,7 +73,7 @@ Being tested (off by default, for mods that behave differently here than on Eden
 Achievements are on by default, an exception to Crest's off-by-default rule. With a rules file, the default check interval costs a few
 hundred guest reads per second. Crest reads the rules from the run folder: `data/achievements.json`, the place for a file that comes
 with a release, or else `achievements/achievements.json`. With a `service` the downloaded copy in `achievements/` goes first. Nothing
-needs a network connection. An explicit `rules` path in `Crest.ini` replaces both and can be absolute or relative to the run folder.
+needs a network connection. An explicit `rules` path in `EshmelWeave.ini` replaces both and can be absolute or relative to the run folder.
 Crest accepts `crest-achievement-rules/2` and `/1`, which uses IDs as display titles.
 
 With rules installed, the F1 menu has an **Achievements** tab. It lists every achievement with its progress (37 / 50) or whether it is
@@ -131,7 +131,7 @@ the seven keys below. If you change one of them yourself, the menus show **Custo
 | `crowd_detail` | reduced | full | full | full |
 | `scenery_detail` | reduced | full | full | full |
 
-## Picture and graphics detail (`[fefw]`, `Crest.ini`)
+## Picture and graphics detail (`[fefw]`, `EshmelWeave.ini`)
 
 | Key | Default | What it does | Change it if... |
 |---|---|---|---|
@@ -177,27 +177,27 @@ Texture filtering (anisotropic filtering) is `[display] anisotropy` in `controls
 | `[fefw] cursor_real_time` | `1` | The map cursor keeps its speed when the game runs below its target | Leave it |
 | `[fefw] real_step` | `move` | Units walking, the map camera and other map movement keep their speed when the game runs below its target (e.g. 80 fps with `fps120`), instead of slowing down. `ui` (fades, timers) and `demo` (cutscenes, combat effects) can be added as a comma list, or `all`. Needs Set up after updating | `off` only to compare; add `ui,demo` to try those too |
 | `[nvn] dynres`, `dynres_target`, `dynres_min` | `false`, `0`, `0.7` | Dynamic resolution: lowers the render size in 10 % steps when the frame rate drops below the target. Needs an output size other than Console. F1 > Display | Slower GPUs that hold the target most of the time but dip in busy areas |
-| `[power] battery_profile`, `battery_fps`, `battery_render_ratio` | `0`, `40`, `0` | Battery profile for handheld PCs (ROG Ally X): unplugged, gameplay drops to `battery_fps` at the right speed, dynamic resolution aims at it and the render scale can drop to `battery_render_ratio`; plugged in, your normal settings come back. Switches live, Crest.ini is not changed. The launcher's Mods > Switches has it as a profile | You play unplugged and want the battery to last. Pair it with a lower TDP (Armoury Crate) for the biggest gain. Use `battery_fps = 30` on a 60 Hz screen without VRR |
+| `[power] battery_profile`, `battery_fps`, `battery_render_ratio` | `0`, `40`, `0` | Battery profile for handheld PCs (ROG Ally X): unplugged, gameplay drops to `battery_fps` at the right speed, dynamic resolution aims at it and the render scale can drop to `battery_render_ratio`; plugged in, your normal settings come back. Switches live, EshmelWeave.ini is not changed. The launcher's Mods > Switches has it as a profile | You play unplugged and want the battery to last. Pair it with a lower TDP (Armoury Crate) for the biggest gain. Use `battery_fps = 30` on a 60 Hz screen without VRR |
 | `[latency] mode` (`controls.ini`) | `off` | NVIDIA Reflex or AMD Anti-Lag 2 | You want lower input delay. Needs a restart |
 
 ## Upscaling and HDR (`controls.ini` unless noted)
 
 | Key | Default | What it does | Change it if... |
 |---|---|---|---|
-| `[dlss] upscaler` (`Crest.ini`) | `taau` | The upscaler behind the game's own DLSS calls: `taau` (built in, no files), `dlss`, `fsr3`, `xess`, `bilinear`, or `auto` (the best one whose files are there). F1 > Upscaler | You have the DLSS, FSR 3 or XeSS files (see the README) |
-| `[upscale] fsr_version` (`Crest.ini`) | `auto` | Which FSR the FSR 3 upscaler asks AMD's library for: `auto` (FSR 4 on RX 9000 cards whose driver has everything it needs, else 3.1), `3.1` or `4`. FSR 4 is AMD only and very slow on older AMD cards. Recomp Options > Graphics > FSR Version on RX 9000 cards (with the FSR 3 or Auto upscaler), applies at once | You have an RX 9000 card and want to compare the two |
-| `[dlss] preset` (`Crest.ini`) | unset | DLSS model: `e`, `f` (lighter), `j`, `k`, `l`, `m` (newer, heavier) | You want a specific look or speed |
+| `[dlss] upscaler` (`EshmelWeave.ini`) | `taau` | The upscaler behind the game's own DLSS calls: `taau` (built in, no files), `dlss`, `fsr3`, `xess`, `bilinear`, or `auto` (the best one whose files are there). F1 > Upscaler | You have the DLSS, FSR 3 or XeSS files (see the README) |
+| `[upscale] fsr_version` (`EshmelWeave.ini`) | `auto` | Which FSR the FSR 3 upscaler asks AMD's library for: `auto` (FSR 4 on RX 9000 cards whose driver has everything it needs, else 3.1), `3.1` or `4`. FSR 4 is AMD only and very slow on older AMD cards. Recomp Options > Graphics > FSR Version on RX 9000 cards (with the FSR 3 or Auto upscaler), applies at once | You have an RX 9000 card and want to compare the two |
+| `[dlss] preset` (`EshmelWeave.ini`) | unset | DLSS model: `e`, `f` (lighter), `j`, `k`, `l`, `m` (newer, heavier) | You want a specific look or speed |
 | `[upscale] dlss_preset_auto` | `true` | With no model chosen, RTX 20 / 30 cards use model E | You'd rather have the library's default model on an RTX 20 / 30 |
 | `[upscale] mode` | `off` | Spatial upscaling of the final picture to the window: `fsr1` or `nis`. Fortune's Weave upscales its own scene, so the temporal modes (`fsr3`, `dlss`, `dlaa`, `xess`) are ignored here | You render below your window size and want it sharper |
 | `[upscale] sharpness` | `0.8` | FSR 1 / NIS / FSR 3 sharpening, 0 to 1 | Taste |
-| `[dlss] frame_gen` (`Crest.ini`) | `0` | Frame generation: `dlss` (RTX 40+) or `fsr3` | You have a 120 Hz+ display and the files |
+| `[dlss] frame_gen` (`EshmelWeave.ini`) | `0` | Frame generation: `dlss` (RTX 40+) or `fsr3` | You have a 120 Hz+ display and the files |
 | `[hdr] mode` | `auto` | `off`; `auto` (the game's SDR picture made into HDR when Windows has HDR on); `on`; `native`, the game's own HDR picture as on a Switch 2 with an HDR TV | You have an HDR display: `native`. The game's own Brightness options then work |
 | `[hdr] peak_nits` / `paper_white_nits` | `0` / `0` | `0` takes your display's peak and Windows' SDR brightness | Your display reports wrong levels. With `native` the game may need a restart to see a change |
 | `[hdr] gt_tonemap` | `0` | `1`: the game's own tone curve, its highlights rolled off up to your display's peak instead of stopping at paper white. Only with `mode = on` or `auto` | Highlights look flat or clipped in `on`/`auto` |
 | `[hdr] sdr_gamma` | `srgb` | `2.2`: the SDR range on a 2.2 power curve (deeper shadows, like a Switch on a TV) instead of sRGB. Only with `mode = on` or `auto` | Dark scenes look washed out in `on`/`auto` |
 | `[hdr] ui_nits` | `0` | Menu, text and HUD brightness in nits (40 to 500), apart from the 3D scene; `0` keeps them at paper white. Only with `mode = on` or `auto` | Menus are too bright or too dim in `on`/`auto` |
 
-## Loading and texture streaming (`[nvn]`, `Crest.ini`)
+## Loading and texture streaming (`[nvn]`, `EshmelWeave.ini`)
 
 These came from Stephen Jayakar's performance fork and later ports. They decide how textures arrive when an area loads. The defaults
 are tuned; change them only if you know what you're testing.
@@ -241,7 +241,7 @@ Measured on an RTX 3090 Ti at 4K DLAA: the lighting pass went from about 1.85 ms
 2 to 3% in frames per second with no visible difference. It used to be an
 experimental box on the Set up page; it is now made for every player (existing installs get it the next time Set up runs, in a few
 seconds; nothing else is rebuilt). It has been measured on NVIDIA only, so by default the game uses it on NVIDIA GPUs only; on AMD and Intel
-it should give the same picture, but the speed gain is not measured (`[nvn] edited_shaders = true` in `Crest.ini` uses it on
+it should give the same picture, but the speed gain is not measured (`[nvn] edited_shaders = true` in `EshmelWeave.ini` uses it on
 any GPU). The edited shader is written to `shader_cache/edited` beside the translated ones, which stay as they are. To go back to the
 translated shader (to compare, or if lighting looks wrong), set `[nvn] edited_shaders = false`. Linux: the step needs native
 `spirv-cross` and `glslang` on the PATH; without them it does nothing.
@@ -275,7 +275,7 @@ Some features are finished but not tested widely enough to be on for everyone. T
 `runtime/docs/experimental.json`). Each row says what it does, how it was tested and which GPUs it is meant for; rows for another GPU maker
 are greyed out in the launcher once the game has run once (it records the GPU in `Crest_gpu.json`).
 
-- Turning a row on writes its key into `Crest.ini`; turning it off removes the key again, so the normal default applies.
+- Turning a row on writes its key into `EshmelWeave.ini`; turning it off removes the key again, so the normal default applies.
   **Turn all off** removes every one of them.
 - Most need a restart of the game; the F1 tab says so on the row. `[sched] pool = fast` (performance cores only, hybrid CPUs) is one of them. `[setup] intel_shaders` needs **Set up** run again, so it is shown in
   the launcher only.
@@ -314,7 +314,7 @@ All of these are on by default on NVIDIA and AMD. On Intel, `[gfx] intel_compat`
 |---|---|---|---|
 | `[gfx] intel_compat` | `auto` | On every Intel GPU: turns off `lean_draws`, `residency`, `batch_ubo_updates`, `feedback_levels` and `depth_ro_sticky`, and uses full barriers. These lost the GPU at the title screen on Arc (issue #81) | Only to test on Intel: `0`. Any of those keys set by hand still wins |
 | `[nvn] pool_slabs` | `auto` | Small memory pools share one 16 MiB import. Off on Intel | Leave it |
-| `[setup] intel_shaders` | `false` | Set up translates the shaders the way Ryujinx does for Intel GPUs: 64-bit float math done in 32-bit, no barriers inside branches (issue #81) | Intel Arc or iGPU testers only: turn it on in the launcher's Experimental tab (or set `true` in `Crest.ini`), then press **Set up** (it translates every shader again). Report whether the game gets further than before |
+| `[setup] intel_shaders` | `false` | Set up translates the shaders the way Ryujinx does for Intel GPUs: 64-bit float math done in 32-bit, no barriers inside branches (issue #81) | Intel Arc or iGPU testers only: turn it on in the launcher's Experimental tab (or set `true` in `EshmelWeave.ini`), then press **Set up** (it translates every shader again). Report whether the game gets further than before |
 
 ## AMD testing (`[gfx]`)
 
@@ -340,8 +340,8 @@ Both keys are off by default, listed in the Experimental tab, and meant for test
 
 ## Menus, sound and quality of life
 
-The `[fefw]` keys are in `Crest.ini`. The F1 menu saves the `[fps]` and `[audio]` choices in `controls.ini`, which is used
-when `Crest.ini` doesn't set the same key.
+The `[fefw]` keys are in `EshmelWeave.ini`. The F1 menu saves the `[fps]` and `[audio]` choices in `controls.ini`, which is used
+when `EshmelWeave.ini` doesn't set the same key.
 
 | Key | Default | What it does | Change it if... |
 |---|---|---|---|
@@ -369,6 +369,6 @@ when `Crest.ini` doesn't set the same key.
 
 ## Logs for bug reports
 
-The game writes `Crest.log` in the game folder. Attach it to a bug report, together with `Crest_crash.txt` or
-`Crest_freeze.txt` when there is one. `[log] level = debug` writes more, if a developer asks for it. The keys for profiling,
+The game writes `EshmelWeave.log` in the game folder. Attach it to a bug report, together with `EshmelWeave_crash.txt` or
+`EshmelWeave_freeze.txt` when there is one. `[log] level = debug` writes more, if a developer asks for it. The keys for profiling,
 tracing and testing are in [runtime/docs/CONFIG_DEV.md](../runtime/docs/CONFIG_DEV.md).

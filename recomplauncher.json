@@ -1,7 +1,7 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "Crest",
+  "name": "Eshmel Weave",
   "repo": "Jasdevii26/Crestcompia",
   "system": {
     "windows": {
@@ -39,8 +39,8 @@
   ],
   "prepare": {
     "program": [
-      "Crest-launcher.exe",
-      "Crest-launcher.AppImage"
+      "EshmelWeave-launcher.exe",
+      "EshmelWeave-launcher.AppImage"
     ],
     "args": [
       "--prepare",
@@ -48,13 +48,13 @@
     ],
     "label": "Building the game from your dump (an hour or more the first time)",
     "done": [
-      "{install}/Crest.exe"
+      "{install}/EshmelWeave.exe"
     ]
   },
   "start": {
     "program": [
-      "Crest-launcher.exe",
-      "Crest-launcher.AppImage"
+      "EshmelWeave-launcher.exe",
+      "EshmelWeave-launcher.AppImage"
     ],
     "args": [
       "--play"
@@ -96,7 +96,7 @@
       "format": "ini",
       "file": [
         {
-          "path": "{install}/Crest.ini"
+          "path": "{install}/EshmelWeave.ini"
         }
       ]
     }

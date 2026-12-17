@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Settings profiles for the Mods page's Switches tab: a named set of existing Crest.ini keys (profiles.json next to Cargo.toml, built
+//! Settings profiles for the Mods page's Switches tab: a named set of existing EshmelWeave.ini keys (profiles.json next to Cargo.toml, built
 //! in) that a player switches on and off as one, like a mod. On writes the profile's values and keeps what those keys held before in
 //! `launcher-profiles.json` in the run folder; off puts those values back (a key that was not there is removed again, so the runtime
 //! default applies). A key the player changed by hand while the profile was on is left as the player set it. Two profiles that write
@@ -64,7 +64,7 @@ pub struct KeyView {
     pub section: String,
     pub key: String,
     pub value: String,
-    /// What Crest.ini holds now (None: not set, the runtime default applies).
+    /// What EshmelWeave.ini holds now (None: not set, the runtime default applies).
     pub current: Option<String>,
 }
 
@@ -79,7 +79,7 @@ pub struct ProfileView {
     pub on: bool,
     /// On, but some keys no longer hold the profile's value (changed by hand, in Settings or in the F1 menu).
     pub changed: Vec<String>,
-    /// Off, but Crest.ini already holds every value of the profile.
+    /// Off, but EshmelWeave.ini already holds every value of the profile.
     pub matches: bool,
     pub keys: Vec<KeyView>,
 }
@@ -265,7 +265,7 @@ mod tests {
     }
 
     fn ini(dir: &Path) -> String {
-        fs::read_to_string(dir.join("Crest.ini")).unwrap()
+        fs::read_to_string(dir.join("EshmelWeave.ini")).unwrap()
     }
 
     #[test]
@@ -285,7 +285,7 @@ mod tests {
     fn on_then_off_puts_the_file_back() {
         let dir = tmp("roundtrip");
         let original = "; mine\n[fs]\nmods = mods\n\n[fefw]\n; 30 fps\nfps60 = 0\noutput = console\n";
-        fs::write(dir.join("Crest.ini"), original).unwrap();
+        fs::write(dir.join("EshmelWeave.ini"), original).unwrap();
         set(&dir, "ally-60fps", true).unwrap();
         let v = list(&dir).unwrap().into_iter().find(|p| p.id == "ally-60fps").unwrap();
         assert!(v.on && v.changed.is_empty());
@@ -303,7 +303,7 @@ mod tests {
     #[test]
     fn a_key_changed_while_on_is_left_as_the_player_set_it() {
         let dir = tmp("changed");
-        fs::write(dir.join("Crest.ini"), "[fefw]\nfps60 = 0\n").unwrap();
+        fs::write(dir.join("EshmelWeave.ini"), "[fefw]\nfps60 = 0\n").unwrap();
         set(&dir, "ally-60fps", true).unwrap();
         settings::apply(&dir, &[settings::Edit { file: "game".into(), section: "nvn".into(), key: "dynres_target".into(), value: "45".into(), remove: false }]).unwrap();
         let v = list(&dir).unwrap().into_iter().find(|p| p.id == "ally-60fps").unwrap();
@@ -317,7 +317,7 @@ mod tests {
     #[test]
     fn on_again_after_a_failed_write_writes_the_values() {
         let dir = tmp("retry");
-        fs::write(dir.join("Crest.ini"), "[fefw]\nfps60 = 0\n").unwrap();
+        fs::write(dir.join("EshmelWeave.ini"), "[fefw]\nfps60 = 0\n").unwrap();
         // the state says on but the ini was never written (a locked file, a crash between the two)
         let st = State { on: [("ally-60fps".to_string(), Saved { before: [("fefw.fps60".to_string(), Some("0".to_string()))].into(), wrote: Default::default() })].into() };
         save_state(&dir, &st).unwrap();
@@ -332,7 +332,7 @@ mod tests {
     #[test]
     fn a_profile_gone_from_this_launcher_can_still_be_switched_off() {
         let dir = tmp("orphan");
-        fs::write(dir.join("Crest.ini"), "[fefw]\noutput = 1440p\n").unwrap();
+        fs::write(dir.join("EshmelWeave.ini"), "[fefw]\noutput = 1440p\n").unwrap();
         let st = State { on: [("old".to_string(), Saved { before: [("fefw.output".to_string(), Some("console".to_string()))].into(), wrote: [("fefw.output".to_string(), "1440p".to_string())].into() })].into() };
         save_state(&dir, &st).unwrap();
         let v = list(&dir).unwrap().into_iter().find(|p| p.id == "old").unwrap();
@@ -356,7 +356,7 @@ mod tests {
         for k in &d.keys {
             text += &format!("[{}]\n{} = {}\n", k.section, k.key, k.value);
         }
-        fs::write(dir.join("Crest.ini"), text).unwrap();
+        fs::write(dir.join("EshmelWeave.ini"), text).unwrap();
         let v = list(&dir).unwrap().into_iter().find(|p| p.id == "ally-60fps").unwrap();
         assert!(!v.on && v.matches);
     }

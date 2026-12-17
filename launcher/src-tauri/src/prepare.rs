@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `Crest-launcher.exe --prepare --game <dump folder or .nup> [--json] [--jobs N]`: Set up without a window, for a launcher that hosts
+//! `EshmelWeave-launcher.exe --prepare --game <dump folder or .nup> [--json] [--jobs N]`: Set up without a window, for a launcher that hosts
 //! Crest (the Dittobyte launcher, RecompLauncher through recomplauncher.json; the contract is docs/HOSTING.md).
 //!
-//! It does what the Setup page's Set up button does, then what Play does before it starts the game (Crest.ini's paths), so the host
-//! can start Crest.exe itself. It never asks anything: everything comes from the arguments. It exits 0 when the game is ready, and 1
+//! It does what the Setup page's Set up button does, then what Play does before it starts the game (EshmelWeave.ini's paths), so the host
+//! can start EshmelWeave.exe itself. It never asks anything: everything comes from the arguments. It exits 0 when the game is ready, and 1
 //! otherwise. What it prints on stdout:
 //! - by default, RecompLauncher's format (https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md): `progress
 //!   <0..1> <text>` lines, the setup's log lines as they are, and on failure the reason as the last line, since that line is what
@@ -323,7 +323,7 @@ pub fn play_wanted(args: &[String]) -> bool {
     args.iter().any(|a| a == "--play")
 }
 
-/// `Crest-launcher --play [game args]`: starts Crest.exe in the package folder as the launcher's Play does (on Linux
+/// `EshmelWeave-launcher --play [game args]`: starts EshmelWeave.exe in the package folder as the launcher's Play does (on Linux
 /// through the runner: the launcher's runner setting, else Steam's Proton, umu-run or wine, with STEAM_COMPAT_MOUNTS for the dump),
 /// waits for it and exits with its code. No window, no save backup (RecompLauncher makes its own), no pipeline build. The arguments
 /// after --play go to the game. Returns the exit code.
@@ -335,7 +335,7 @@ pub fn play(args: &[String]) -> i32 {
     let dir = exe_dir();
     let mut cfg = Config::default();
     launcher_options(&mut cfg);
-    // the native Linux game (runner "native") or Crest.exe, as the launcher's Play picks
+    // the native Linux game (runner "native") or EshmelWeave.exe, as the launcher's Play picks
     let native = crate::host::native_game(&cfg.runner);
     let name = crate::host::game_exe_name(native);
     let exe = dir.join(name);
@@ -402,7 +402,7 @@ fn end_with_us(child: &std::process::Child) {
     }
 }
 
-/// What Play does before it starts Crest.exe (Crest.ini points at the game code, the dump, the mods and the caches),
+/// What Play does before it starts EshmelWeave.exe (EshmelWeave.ini points at the game code, the dump, the mods and the caches),
 /// with the paths inside the game folder written relative to it, so the folder can move (settings.rs relative_play_paths).
 fn play_paths(p: &setup::Paths) -> Result<(), String> {
     settings::ensure_play_paths(&p.game_dir, p)?;

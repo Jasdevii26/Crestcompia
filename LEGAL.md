@@ -16,5 +16,5 @@ with a private channel) or through GitHub's DMCA process.
 When you configure an achievement service, Crest requests rules from that URL using the main module's build identifier. With sharing
 enabled, it also sends a random per-account sharing ID, the Crest version, the build and list identifiers, and your earned achievement
 IDs. Your account ID, name, save data and unlock times stay on your machine. The service receives your connection's IP address as
-part of the request. Crest shows a one-time notice before its first report. Set `[achievements] share = 0` in `Crest.ini` to stop
+part of the request. Crest shows a one-time notice before its first report. Set `[achievements] share = 0` in `EshmelWeave.ini` to stop
 reports, or clear `service` to stop all requests to the achievement service.

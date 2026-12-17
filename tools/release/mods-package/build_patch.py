@@ -3,7 +3,7 @@
 """Builds this folder's romfs_ext/GameData/Reliance.bin.ips (recruitment requirements -80%) from the player's own game file.
 
 Usage: build_patch.py [path to Reliance.bin]  (Windows: double-click make_ips.cmd, or drag Reliance.bin onto it)
-Without a path it uses the RomFS the game reads: [fs] romfs in Crest.ini, two folders up (the folder with Crest-launcher.exe and
+Without a path it uses the RomFS the game reads: [fs] romfs in EshmelWeave.ini, two folders up (the folder with EshmelWeave-launcher.exe and
 mods/), absolute or relative to that folder; else nup_dump/updates/131072/romfs, else nup_dump/base/romfs. Then it runs
 make_ips.py, which checks the table and writes the patch next to itself. No game data is shipped with this mod.
 """
@@ -17,7 +17,9 @@ GAME = os.path.normpath(os.path.join(HERE, "..", ".."))
 
 
 def ini_romfs():
-    ini = os.path.join(GAME, "Crest.ini")
+    ini = os.path.join(GAME, "EshmelWeave.ini")
+    if not os.path.isfile(ini):   # a folder the Eshmel Weave launcher has not opened yet still has Crest.ini
+        ini = os.path.join(GAME, "Crest.ini")
     if not os.path.isfile(ini):
         return None
     cp = configparser.ConfigParser(strict=False, interpolation=None, inline_comment_prefixes=(";", "#"))
@@ -42,7 +44,7 @@ def main():
         print("Reliance.bin was not found. Looked at:")
         for c in candidates:
             print("  " + c)
-        print("Give the path of your game's romfs/GameData/Reliance.bin (the RomFS set in Crest.ini, [fs] romfs).")
+        print("Give the path of your game's romfs/GameData/Reliance.bin (the RomFS set in EshmelWeave.ini, [fs] romfs).")
         return 1
     print("Reading " + src)
     return subprocess.call([sys.executable, os.path.join(HERE, "make_ips.py"), src])

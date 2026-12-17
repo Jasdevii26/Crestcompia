@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Starts the game in the run folder, watches it, and reports how it ended. On Linux an explicit native choice starts Crest
-//! directly. Otherwise Crest.exe runs through the configured runner, Steam's own Proton, umu-run, or Wine.
+//! directly. Otherwise EshmelWeave.exe runs through the configured runner, Steam's own Proton, umu-run, or Wine.
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -10,10 +10,10 @@ use std::time::{Duration, SystemTime};
 use tauri::{AppHandle, Emitter, Manager};
 
 /// Play's explanations of the exit codes for a DLL the game could not load (rusttext.js translates them).
-pub const DLL_MISSING: &str = "Crest.exe could not start: a file it needs (fefw_rt.dll next to it) is missing. An antivirus may have removed it: restore it from the antivirus's quarantine and allow the game's folder, or unpack the release package again.";
-pub const DLL_MISMATCH: &str = "Crest.exe could not start: it and fefw_rt.dll are from different versions. Open Setup: if it asks for a build, press Set up; if not, unpack the release package again.";
+pub const DLL_MISSING: &str = "EshmelWeave.exe could not start: a file it needs (fefw_rt.dll next to it) is missing. An antivirus may have removed it: restore it from the antivirus's quarantine and allow the game's folder, or unpack the release package again.";
+pub const DLL_MISMATCH: &str = "EshmelWeave.exe could not start: it and fefw_rt.dll are from different versions. Open Setup: if it asks for a build, press Set up; if not, unpack the release package again.";
 /// Files the launcher may open for the player, by name, inside the run folder (the runtime writes the reports next to the log).
-pub const REPORT_FILES: [&str; 4] = ["Crest_crash.txt", "Crest_freeze.txt", "Crest_fatal.txt", "Crest.log"];
+pub const REPORT_FILES: [&str; 4] = ["EshmelWeave_crash.txt", "EshmelWeave_freeze.txt", "EshmelWeave_fatal.txt", "EshmelWeave.log"];
 
 #[derive(Serialize, Clone, Default)]
 pub struct ReportFile {
@@ -66,7 +66,7 @@ fn report_files(dir: &Path, started: SystemTime) -> Vec<ReportFile> {
         .collect()
 }
 
-/// The command that starts Crest.exe: the program and its arguments before the exe. On Windows nothing (the exe itself). On Linux
+/// The command that starts EshmelWeave.exe: the program and its arguments before the exe. On Windows nothing (the exe itself). On Linux
 /// `custom` (the runner setting, split into words like a shell does, so `"/path/Proton - Experimental/proton" run` works), else
 /// Steam's Proton (in the Steam Linux Runtime, as Steam starts a game), else umu-run, else wine.
 pub fn runner(custom: &str) -> Result<Vec<String>, String> {
@@ -85,7 +85,7 @@ pub fn runner(custom: &str) -> Result<Vec<String>, String> {
             return Ok(vec![r.to_string()]);
         }
     }
-    Err("Crest.exe is a Windows program: on Linux it runs through Proton or Wine. Install Steam and its Proton (Library, Tools, Proton Experimental), umu-launcher (umu-run) or \
+    Err("EshmelWeave.exe is a Windows program: on Linux it runs through Proton or Wine. Install Steam and its Proton (Library, Tools, Proton Experimental), umu-launcher (umu-run) or \
          Wine, or set the runner in Settings."
         .into())
 }
@@ -275,10 +275,10 @@ pub fn game_command(exe: &Path, dir: &Path, launcher_dir: &Path, runner: &[Strin
     if is_umu(runner) && std::env::var_os("GAMEID").is_none() && !assign.iter().any(|w| w.starts_with("GAMEID=")) {
         cmd.env("GAMEID", "umu-default");
     }
-    // Crest.exe reads Crest.ini from its working directory: every path comes from there
+    // EshmelWeave.exe reads EshmelWeave.ini from its working directory: every path comes from there
     cmd.current_dir(dir);
     // the upscaler DLLs ship next to the launcher (upscalers/fsr, upscalers/streamline), which need not be the run folder
-    // (on Linux as Crest.exe sees it under Wine: Z:/...)
+    // (on Linux as EshmelWeave.exe sees it under Wine: Z:/...)
     if cfg!(windows) {
         cmd.env("NXRT_LAUNCHER_DIR", launcher_dir);
     } else {
@@ -389,24 +389,24 @@ pub fn start(app: &AppHandle, exe: &Path, game_dir: &Path, launcher_dir: &Path, 
     Ok(())
 }
 
-/// How a run of Crest.exe in `dir` that began at `started` ended: the report files, whether it crashed, and the message for the
+/// How a run of EshmelWeave.exe in `dir` that began at `started` ended: the report files, whether it crashed, and the message for the
 /// player (the cause the game wrote, the processor, a missing DLL, or the exit code). Play and `--play` (prepare.rs) both say it.
 pub(crate) fn how_it_ended(dir: &Path, started: SystemTime, code: Option<i32>, wait_err: Option<&str>, name: &str) -> (Vec<ReportFile>, bool, String) {
     let files = report_files(&dir, started);
-    let crash_file = files.iter().any(|f| f.fresh && f.name != "Crest.log");
+    let crash_file = files.iter().any(|f| f.fresh && f.name != "EshmelWeave.log");
     let crashed = crash_file || code.map_or(true, |c| c != 0);
-    // Code 4 is both the CPU check's exit and the crash handler's: only a fresh Crest_fatal.txt means the processor (#82).
-    // Crest_fatal.txt is also written for other problems found before the game starts (the game's files cannot be read, #142):
+    // Code 4 is both the CPU check's exit and the crash handler's: only a fresh EshmelWeave_fatal.txt means the processor (#82).
+    // EshmelWeave_fatal.txt is also written for other problems found before the game starts (the game's files cannot be read, #142):
     // those show its explanation, after its first line
     let fatal_text = files
         .iter()
-        .any(|f| f.fresh && f.name == "Crest_fatal.txt")
-        .then(|| std::fs::read_to_string(dir.join("Crest_fatal.txt")).unwrap_or_default());
+        .any(|f| f.fresh && f.name == "EshmelWeave_fatal.txt")
+        .then(|| std::fs::read_to_string(dir.join("EshmelWeave_fatal.txt")).unwrap_or_default());
     let cpu_fatal = fatal_text.as_deref().is_some_and(|t| t.is_empty() || t.starts_with("fefw cannot start on this processor"));
     let mut other_fatal = fatal_text.filter(|_| !cpu_fatal).map(|t| fatal_message(&t)).filter(|m| !m.is_empty());
     // a crash report that starts with the cause the game found beforehand (an incomplete dump, #64)
-    if other_fatal.is_none() && files.iter().any(|f| f.fresh && f.name == "Crest_crash.txt") {
-        let report = std::fs::read_to_string(dir.join("Crest_crash.txt")).unwrap_or_default();
+    if other_fatal.is_none() && files.iter().any(|f| f.fresh && f.name == "EshmelWeave_crash.txt") {
+        let report = std::fs::read_to_string(dir.join("EshmelWeave_crash.txt")).unwrap_or_default();
         other_fatal = likely_cause(&report);
         // a crash inside a code mod's DLL (the report's "  in <module>+0x" line), by this run's code-mod results
         if other_fatal.is_none() {
@@ -423,13 +423,13 @@ pub(crate) fn how_it_ended(dir: &Path, started: SystemTime, code: Option<i32>, w
         (None, Some(0)) => format!("{name} exited normally."),
         (None, Some(_)) if other_fatal.is_some() => other_fatal.unwrap_or_default(),
         (None, Some(4)) if cpu_fatal => match crate::cpu::build_variant() {
-            // Crest.exe was built for another processor (the folder moved, the processor changed): Set up builds the one for this
-            Some(_) => format!("{name} stopped before the game started: it was built for a processor with features this one lacks (Crest_fatal.txt says which). Run Set up again: it builds the version of the game for this processor."),
-            None => format!("{name} stopped before the game started: this processor lacks CMPXCHG16B, SSE4.2 or POPCNT, which the game needs (an Intel Core i3 / i5 / i7 of 2008 or an AMD FX of 2011, or newer). Crest_fatal.txt says which."),
+            // EshmelWeave.exe was built for another processor (the folder moved, the processor changed): Set up builds the one for this
+            Some(_) => format!("{name} stopped before the game started: it was built for a processor with features this one lacks (EshmelWeave_fatal.txt says which). Run Set up again: it builds the version of the game for this processor."),
+            None => format!("{name} stopped before the game started: this processor lacks CMPXCHG16B, SSE4.2 or POPCNT, which the game needs (an Intel Core i3 / i5 / i7 of 2008 or an AMD FX of 2011, or newer). EshmelWeave_fatal.txt says which."),
         },
         // Windows could not load a DLL the game needs (STATUS_DLL_NOT_FOUND), or one is from another version
         // (STATUS_ENTRYPOINT_NOT_FOUND / STATUS_ORDINAL_NOT_FOUND): most often an antivirus took fefw_rt.dll away, or an update
-        // replaced it while Crest.exe stayed the older build. Crest.exe only: the native Linux game has no such codes.
+        // replaced it while EshmelWeave.exe stayed the older build. EshmelWeave.exe only: the native Linux game has no such codes.
         (None, Some(c)) if name.ends_with(".exe") && c as u32 == 0xC000_0135 => DLL_MISSING.to_string(),
         (None, Some(c)) if name.ends_with(".exe") && matches!(c as u32, 0xC000_0139 | 0xC000_0138) => DLL_MISMATCH.to_string(),
         (None, Some(c)) => format!("{name} exited with code {} (0x{:08X}).", c, c as u32),
@@ -458,7 +458,7 @@ pub fn container_mounts(dirs: &[PathBuf], home: Option<&Path>) -> Option<String>
     (!out.is_empty()).then(|| out.iter().map(|d| d.to_string_lossy().into_owned()).collect::<Vec<_>>().join(":"))
 }
 
-/// The Linux folders Crest.ini in `dir` points the game at ([fs] romfs, exefs, mods, [aoc] dir; Z:/x is /x) and the run folder.
+/// The Linux folders EshmelWeave.ini in `dir` points the game at ([fs] romfs, exefs, mods, [aoc] dir; Z:/x is /x) and the run folder.
 fn ini_dirs(dir: &Path) -> Vec<PathBuf> {
     let ini = crate::ini::Ini::parse(&std::fs::read_to_string(crate::settings::game_ini(dir)).unwrap_or_default());
     let mut v = vec![dir.to_path_buf()];
@@ -479,7 +479,7 @@ fn likely_cause(report: &str) -> Option<String> {
     (!cause.is_empty()).then(|| format!("The game stopped: {cause}"))
 }
 
-/// The explanation in Crest_fatal.txt: the text after its first line (a heading), on one line.
+/// The explanation in EshmelWeave_fatal.txt: the text after its first line (a heading), on one line.
 fn fatal_message(text: &str) -> String {
     let body = text.split_once('\n').map_or(text, |(_, rest)| rest);
     body.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -503,7 +503,7 @@ mod tests {
         let custom = "WINEPREFIX=/prefix GAMEID=123 STEAM_COMPAT_MOUNTS=/srv /opt/umu-run --flag";
         assert!(runner("native").unwrap().is_empty());
         let compat = runner(custom).unwrap();
-        for (setting, name) in [("native", "Crest"), (custom, "Crest.exe")] {
+        for (setting, name) in [("native", "EshmelWeave"), (custom, "EshmelWeave.exe")] {
             let native = crate::host::native_game(setting);
             let exe = dir.join(name);
             let cmd = game_command(&exe, dir, launcher, &compat, native);

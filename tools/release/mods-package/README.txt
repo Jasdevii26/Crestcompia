@@ -8,11 +8,11 @@ recruitment patch is built on your PC from your own game file.
 
 Install
 -------
-1. Extract this zip into the folder that has Crest-launcher.exe, so the mods land in its
+1. Extract this zip into the folder that has EshmelWeave-launcher.exe, so the mods land in its
    mods\ folder (Play > Open mods folder; if you set another game folder, use that one).
 2. Recruitment -80%: open mods\scout_requirements_80 and double-click make_ips.cmd once
    (or drag your romfs\GameData\Reliance.bin onto it). It finds the file the game reads
-   (Crest.ini, [fs] romfs) and writes the patch next to itself.
+   (EshmelWeave.ini, [fs] romfs) and writes the patch next to itself.
    Linux / Steam Deck: tools/python/bin/python3 mods/scout_requirements_80/build_patch.py
 3. Press Set up in the launcher (the two code patches and growth-info's hook sites are applied
    when the game is built).
@@ -47,11 +47,11 @@ propias, y el parche de reclutamiento se genera en tu PC a partir de tu propio a
 
 Instalacion
 -----------
-1. Extrae este zip en la carpeta donde esta Crest-launcher.exe, para que los mods queden en
+1. Extrae este zip en la carpeta donde esta EshmelWeave-launcher.exe, para que los mods queden en
    su carpeta mods\ (Play > Open mods folder; si elegiste otra carpeta de juego, usa esa).
 2. Reclutamiento -80%: abre mods\scout_requirements_80 y haz doble clic en make_ips.cmd una
    vez (o arrastra tu romfs\GameData\Reliance.bin encima). Busca el archivo que lee el
-   juego (Crest.ini, [fs] romfs) y crea el parche ahi mismo.
+   juego (EshmelWeave.ini, [fs] romfs) y crea el parche ahi mismo.
    Linux / Steam Deck: tools/python/bin/python3 mods/scout_requirements_80/build_patch.py
 3. Pulsa Set up en el launcher (los dos parches de codigo y los puntos de enganche de growth-info
    se aplican al construir el juego).

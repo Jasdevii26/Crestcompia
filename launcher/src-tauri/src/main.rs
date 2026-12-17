@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Launcher for the fefw recomp (Crest.exe). It works on a checkout of this repository: it reads the player's own dump, runs the
-//! repository's own lift and build scripts on this PC, writes Crest.ini in a run folder and starts the game. It ships no game files.
+//! Launcher for the fefw recomp (EshmelWeave.exe). It works on a checkout of this repository: it reads the player's own dump, runs the
+//! repository's own lift and build scripts on this PC, writes EshmelWeave.ini in a run folder and starts the game. It ships no game files.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cli;
@@ -39,7 +39,7 @@ use tauri::Emitter;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-const EXE_GONE: &str = "Crest.exe was built but is no longer there. An antivirus may have removed it (it is built on this PC, so it is not signed): restore it from the antivirus's quarantine and allow the game's folder, or open Setup and press Set up to build it again.";
+const EXE_GONE: &str = "EshmelWeave.exe was built but is no longer there. An antivirus may have removed it (it is built on this PC, so it is not signed): restore it from the antivirus's quarantine and allow the game's folder, or open Setup and press Set up to build it again.";
 
 /// The launcher's own options, in the user's app config folder.
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -49,14 +49,14 @@ struct Config {
     repo_dir: String,
     /// The dump folder the player picked (exefs/ and romfs/, or base/ and updates/).
     dump_dir: String,
-    /// Where Crest.ini, controls.ini, the log and the saves live. Empty: <repo>/work/play.
+    /// Where EshmelWeave.ini, controls.ini, the log and the saves live. Empty: <repo>/work/play.
     game_dir: String,
     /// Build processes. 0: one fewer than the CPU threads.
     jobs: u32,
     minimize_on_play: bool,
     /// do not ask GitHub for a newer release when the launcher starts
     skip_update_check: bool,
-    /// Linux: "native" starts Crest directly. Otherwise this is the command that starts Crest.exe (e.g. `umu-run` or `wine`).
+    /// Linux: "native" starts Crest directly. Otherwise this is the command that starts EshmelWeave.exe (e.g. `umu-run` or `wine`).
     /// Empty: Steam's own Proton if it is installed, else umu-run, else wine. Unused on Windows.
     runner: String,
     /// The last custom command, kept even when Automatic or Native is selected.
@@ -71,7 +71,7 @@ struct Config {
     /// The graphics drivers the last pipeline build that ended ran with (pipelines::driver_fingerprint; Windows only). Kept after a build
     /// that failed too, so a failing build is not started again at every Play until something changes.
     pipelines_driver: String,
-    /// pipelines::log_stamp of the Crest.log a build was last started for (one build per cold session).
+    /// pipelines::log_stamp of the EshmelWeave.log a build was last started for (one build per cold session).
     pipelines_cold_log: u64,
     /// The Mods page's Browse tab (mod_browse.rs: GameBanana, on the player's request). Off unless ticked.
     mods_browse: bool,
@@ -222,7 +222,7 @@ struct Overview {
     not_writable: bool,
     /// Free space on the run folder's drive, in bytes (None: cannot tell).
     free_bytes: Option<u64>,
-    /// A finished build whose Crest.exe is gone: most often an antivirus quarantined it (EXE_GONE).
+    /// A finished build whose EshmelWeave.exe is gone: most often an antivirus quarantined it (EXE_GONE).
     exe_gone: bool,
 }
 
@@ -749,7 +749,7 @@ async fn add_to_steam(app: AppHandle) -> Result<String, String> {
     }
     let game_dir = p.game_dir.clone();
     let launcher_dir = exe_dir();
-    // what Crest.ini points the game at, for Flatpak Steam's sandbox
+    // what EshmelWeave.ini points the game at, for Flatpak Steam's sandbox
     let mut reads = vec![p.game_dir.clone(), p.romfs.clone(), p.plain_exefs(), exe_dir()];
     reads.extend(p.dlc.clone());
     tauri::async_runtime::spawn_blocking(move || steam::add(&exe, &game_dir, &launcher_dir, &reads, close, p.native)).await.map_err(|e| e.to_string())?
@@ -809,7 +809,7 @@ async fn make_bug_report(app: AppHandle) -> Result<diag::Report, String> {
         for f in play::REPORT_FILES {
             add(f, game_dir.join(f));
         }
-        add("Crest.ini", settings::game_ini(&game_dir));
+        add("EshmelWeave.ini", settings::game_ini(&game_dir));
         add("controls.ini", game_dir.join(settings::CONTROLS_INI));
         add("Crest_mods.json", game_dir.join("Crest_mods.json"));
         add(settings::GPU_FILE, game_dir.join(settings::GPU_FILE));
@@ -831,7 +831,7 @@ async fn make_bug_report(app: AppHandle) -> Result<diag::Report, String> {
 fn report_info(game_dir: &Path, p: Option<&setup::Paths>) -> String {
     use std::fmt::Write;
     let mut s = String::new();
-    let _ = writeln!(s, "Crest bug report");
+    let _ = writeln!(s, "Eshmel Weave bug report");
     let _ = writeln!(s, "launcher {} ({}){}", env!("CARGO_PKG_VERSION"), update::BUILD_ID.unwrap_or("no build id"), if package_tools().is_some() { ", release package" } else { ", checkout" });
     let _ = writeln!(s, "system {} {}{}", std::env::consts::OS, std::env::consts::ARCH, if under_recomplauncher() { ", under RecompLauncher" } else { "" });
     #[cfg(windows)]
@@ -1002,14 +1002,14 @@ async fn mods_list(app: AppHandle) -> Result<mods::Snapshot, String> {
 
 // ---- the Mods page's Switches tab: settings profiles (profiles.rs) ----
 
-// Off the main thread, as the mods commands: a slow Crest.ini (an online-only OneDrive file) must not freeze the window.
+// Off the main thread, as the mods commands: a slow EshmelWeave.ini (an online-only OneDrive file) must not freeze the window.
 #[tauri::command]
 async fn profiles_list(app: AppHandle) -> Result<Vec<profiles::ProfileView>, String> {
     let dir = mods_game_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || profiles::list(&dir)).await.map_err(|e| e.to_string())?
 }
 
-/// Waits, as the mods do, while the game (it reads Crest.ini at its start and the F1 menu writes it) or Set up runs.
+/// Waits, as the mods do, while the game (it reads EshmelWeave.ini at its start and the F1 menu writes it) or Set up runs.
 #[tauri::command]
 async fn profiles_set(app: AppHandle, state: State<'_, Arc<setup::Shared>>, id: String, on: bool) -> Result<Vec<String>, String> {
     mods_may_change(&app, &state)?;
@@ -1170,7 +1170,7 @@ fn open_setup_log(app: AppHandle) -> Result<(), String> {
 }
 
 /// What the update check and Update answer under RecompLauncher.
-const RECOMPLAUNCHER_UPDATES: &str = "RecompLauncher keeps Crest up to date: update it there.";
+const RECOMPLAUNCHER_UPDATES: &str = "RecompLauncher keeps Eshmel Weave up to date: update it there.";
 
 #[tauri::command]
 async fn check_update(app: AppHandle) -> Result<update::Check, String> {
@@ -1258,7 +1258,7 @@ fn restart_launcher(app: AppHandle) -> Result<(), String> {
         // the launcher in the install folder
         _ => {
             let ext = if cfg!(windows) { ".exe" } else { "" };
-            exe_dir().join(format!("Crest-launcher{ext}"))
+            exe_dir().join(format!("EshmelWeave-launcher{ext}"))
         }
     };
     let mut c = std::process::Command::new(&exe);

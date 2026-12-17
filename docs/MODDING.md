@@ -21,7 +21,7 @@ The game must be at update 131072 (main build ID `DB93B0125F4850601D61C3EDDE012F
 ## 1. How Crest runs the game
 
 Crest is not an emulator. The game's ARM64 code is translated to C++ ahead of time and compiled into
-`Crest.exe` on the player's PC when they press **Set up** in the launcher. A runtime (`fefw_rt.dll`) provides the
+`EshmelWeave.exe` on the player's PC when they press **Set up** in the launcher. A runtime (`fefw_rt.dll`) provides the
 console's system services and turns the game's graphics into Vulkan.
 
 What that means for mods:
@@ -91,7 +91,7 @@ When a change takes effect:
 
 The launcher's **Mods** page opens on its **Switches** tab: every installed mod with one switch (all its parts on or off, written
 to `mod.ini` as above; a mod off by its name gets its name back when switched on), and the launcher's settings profiles. A
-settings profile is a named set of existing `Crest.ini` keys switched as one, such as *60 FPS for ROG Ally*; switching it off
+settings profile is a named set of existing `EshmelWeave.ini` keys switched as one, such as *60 FPS for ROG Ally*; switching it off
 puts back what those keys held before (kept in `launcher-profiles.json` in the run folder), except keys changed by hand meanwhile.
 Profiles are built into the launcher from `launcher/src-tauri/profiles.json`: add one there (format at the top of the file; a
 profile never writes the keys Set up owns, `[fs]`, `[aoc]` and the cache paths).
@@ -415,7 +415,7 @@ directly rather than through `NxModApi`.
 
 ## 8. Testing and troubleshooting
 
-- **The log:** `Crest.log` next to the launcher. Lines tagged `mods` show your `log` lines and each DLL loading, starting with its
+- **The log:** `EshmelWeave.log` next to the launcher. Lines tagged `mods` show your `log` lines and each DLL loading, starting with its
   hook count, declining, missing sites, file edits (`<mod>: <path> edited (a -> b bytes)`) and data-file clashes
   (`romfs: <path> is in two mods: <folder> is used`). Set up's notes about code patches are in its output and in the log.
 - **The launcher's Mods page** shows, after each run, what happened to each DLL: started (with its hooks), declined (with your
@@ -431,7 +431,7 @@ directly rather than through `NxModApi`.
 - **Crashes:** when the game stops inside your DLL's code, the launcher names your mod and suggests switching it off.
 - **Version checks:** test `api->version` and `api->size` for every member past version 1, and decline cleanly on a game version
   you don't support.
-- **Ruling mods out:** `[fs] dll_mods = false` in `Crest.ini` loads no DLLs.
+- **Ruling mods out:** `[fs] dll_mods = false` in `EshmelWeave.ini` loads no DLLs.
 
 ## 9. What mods can't do yet
 
@@ -447,7 +447,7 @@ directly rather than through `NxModApi`.
 
 ## 10. Settings that affect mods
 
-These go in `Crest.ini`. The defaults suit almost every mod.
+These go in `EshmelWeave.ini`. The defaults suit almost every mod.
 
 | Setting | Default | What it does |
 |---|---|---|

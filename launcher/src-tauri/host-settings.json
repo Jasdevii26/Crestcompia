@@ -7,7 +7,7 @@
   ],
   "files": {
     "game": {
-      "name": "Crest.ini"
+      "name": "EshmelWeave.ini"
     },
     "controls": {
       "name": "controls.ini",
@@ -366,8 +366,8 @@
           },
           "help": {
             "key": "settings.renderRatio.hint",
-            "en": "3D render size per side, as a share of the output. The upscaler fills in the rest. The F1 menu (Display, Resolution) offers the same steps; a [fefw] render size written in Crest.ini takes priority over this.",
-            "zh": "每边 3D 渲染尺寸占输出画面的比例，其余部分由放大器补齐。F1 菜单（显示 → 分辨率）里是同一套档位；Crest.ini 里若写死了 [fefw] render 尺寸，则以该尺寸为准。"
+            "en": "3D render size per side, as a share of the output. The upscaler fills in the rest. The F1 menu (Display, Resolution) offers the same steps; a [fefw] render size written in EshmelWeave.ini takes priority over this.",
+            "zh": "每边 3D 渲染尺寸占输出画面的比例，其余部分由放大器补齐。F1 菜单（显示 → 分辨率）里是同一套档位；EshmelWeave.ini 里若写死了 [fefw] render 尺寸，则以该尺寸为准。"
           },
           "type": "select",
           "key": "fefw.render_ratio",
@@ -891,7 +891,7 @@
           },
           "help": {
             "key": "settings.upscaler.hint",
-            "en": "Stands in for the console's DLSS. TAAU needs no extra files. FSR 3 needs AMD's files in upscalers/fsr; XeSS needs Intel's libxess.dll in upscalers/xess and the Visual C++ 2015-2022 runtime; DLSS needs NVIDIA's (see the README). If a file is missing the game says which in Crest.log and uses TAAU. Applies at the next start.",
+            "en": "Stands in for the console's DLSS. TAAU needs no extra files. FSR 3 needs AMD's files in upscalers/fsr; XeSS needs Intel's libxess.dll in upscalers/xess and the Visual C++ 2015-2022 runtime; DLSS needs NVIDIA's (see the README). If a file is missing the game says which in EshmelWeave.log and uses TAAU. Applies at the next start.",
             "zh": "替代主机上的 DLSS。TAAU 无需额外文件；DLSS、XeSS 与 FSR 3 需要各自的 DLL，改动在下次启动生效。"
           },
           "type": "select",
