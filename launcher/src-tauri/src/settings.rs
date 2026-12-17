@@ -37,7 +37,10 @@ pub fn game_ini(dir: &Path) -> PathBuf {
                     return if old == CREST_GAME_INI { from } else { new };
                 };
                 let text = String::from_utf8_lossy(&bytes).into_owned();
-                let text = text.replace("fefw.log", "EshmelWeave.log").replace("Crest.log", "EshmelWeave.log");
+                let text = text
+                    .replace("fefw.log", "EshmelWeave.log")
+                    .replace("Crest.log", "EshmelWeave.log")
+                    .replace("Crest.ini: settings of Crest", "EshmelWeave.ini: settings of EshmelWeave");   // the header line the launcher wrote
                 // written whole under another name, then linked to the new name only if nothing made it meanwhile (the game may migrate
                 // at the same time): a half-written settings file never takes the new name
                 let tmp = dir.join(format!(".{GAME_INI}.migrate-{}", std::process::id()));
@@ -339,12 +342,13 @@ mod tests {
     #[test]
     fn crest_ini_moves_to_the_new_name() {
         let dir = tmp("crest_ini_migrates");
-        fs::write(dir.join("Crest.ini"), "[fs]\nsave_dir = C:/Users/me/OneDrive/save\n[log]\npath = Crest.log\n").unwrap();
+        fs::write(dir.join("Crest.ini"), "; Crest.ini: settings of Crest.exe. Every key\n[fs]\nsave_dir = C:/Users/me/OneDrive/save\n[log]\npath = Crest.log\n").unwrap();
         let ini = game_ini(&dir);
         assert_eq!(ini, dir.join(GAME_INI));
         let text = fs::read_to_string(&ini).unwrap();
         assert!(text.contains("save_dir = C:/Users/me/OneDrive/save"));
         assert!(text.contains("path = EshmelWeave.log"));
+        assert!(text.starts_with("; EshmelWeave.ini: settings of EshmelWeave.exe."));
         assert!(!dir.join("Crest.ini").exists());
         // a later call leaves the new file alone, even if an old one shows up again
         fs::write(dir.join("Crest.ini"), "[fs]\nsave_dir = other\n").unwrap();

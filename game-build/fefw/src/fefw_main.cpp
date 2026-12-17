@@ -485,6 +485,7 @@ void adopt_old_ini(const char* new_name) {
     std::fclose(in);
     replace_all(text, "fefw.log", "EshmelWeave.log");
     replace_all(text, "Crest.log", "EshmelWeave.log");
+    replace_all(text, "Crest.ini: settings of Crest", "EshmelWeave.ini: settings of EshmelWeave");   // the header line the launcher wrote
     // written whole under another name, then given the new name only if nothing made it meanwhile (the launcher may migrate at the same
     // time): a half-written settings file never takes the new name, and Crest.ini goes only once the new one is in place
     const std::string tmp = std::string(".") + new_name + ".migrate-" + std::to_string(static_cast<unsigned long long>(
