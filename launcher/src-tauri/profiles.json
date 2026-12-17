@@ -1,0 +1,34 @@
+{
+  "_comment": "Settings profiles of the Mods page's Switches tab (profiles.rs). Each one is a set of existing Crest.ini keys (runtime/docs/config/) switched on and off as one. Add one by adding an entry: id (letters, digits, - and _), name and description by language code (en is required and is the fallback), optional device and note (same shape), and the keys it writes. A profile never owns the keys Set up writes ([fs], [aoc], [nvn] shader_cache / bc7_cache).",
+  "profiles": [
+    {
+      "id": "ally-60fps",
+      "device": { "en": "ROG Ally / Ally X", "es": "ROG Ally / Ally X" },
+      "name": { "en": "60 FPS for ROG Ally", "es": "60 FPS para ROG Ally" },
+      "description": {
+        "en": "60 fps with the frame fixes, 1080p output (the Ally's screen), 720p render upscaled by FSR 3, dynamic resolution aiming at 60 fps (at most 75% per side lower), reduced reflections and crowds, and smooth talk portraits. Switching it off puts back the values these keys had before.",
+        "es": "60 fps con las correcciones de velocidad, salida 1080p (la pantalla de la Ally), render interno 720p reescalado con FSR 3, resolución dinámica hacia 60 fps (como mucho un 75% por lado), reflejos y multitudes reducidos y retratos de diálogo fluidos. Al apagarlo vuelven los valores que tenían estas claves antes."
+      },
+      "note": {
+        "en": "FSR 3 needs AMD's files in upscalers\\fsr; without them the game keeps TAAU. Applies at the next start of the game.",
+        "es": "FSR 3 necesita los archivos de AMD en upscalers\\fsr; sin ellos el juego sigue con TAAU. Se aplica la próxima vez que arranque el juego."
+      },
+      "keys": [
+        { "section": "fefw", "key": "fps60", "value": "1" },
+        { "section": "fefw", "key": "output", "value": "1080p" },
+        { "section": "fefw", "key": "render_ratio", "value": "0.67" },
+        { "section": "fefw", "key": "shadow_size", "value": "0" },
+        { "section": "fefw", "key": "quality", "value": "console" },
+        { "section": "fefw", "key": "reflections", "value": "reduced" },
+        { "section": "fefw", "key": "ambient_occlusion", "value": "1" },
+        { "section": "fefw", "key": "crowd_detail", "value": "reduced" },
+        { "section": "fefw", "key": "scenery_detail", "value": "full" },
+        { "section": "fefw", "key": "portrait_smooth", "value": "1" },
+        { "section": "nvn", "key": "dynres", "value": "true" },
+        { "section": "nvn", "key": "dynres_target", "value": "60" },
+        { "section": "nvn", "key": "dynres_min", "value": "0.75" },
+        { "section": "dlss", "key": "upscaler", "value": "fsr3" }
+      ]
+    }
+  ]
+}

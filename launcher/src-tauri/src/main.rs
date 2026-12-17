@@ -20,6 +20,7 @@ mod pad;
 mod pipelines;
 mod play;
 mod prepare;
+mod profiles;
 mod saves;
 mod settings;
 mod setup;
@@ -987,6 +988,20 @@ async fn mods_list(app: AppHandle) -> Result<mods::Snapshot, String> {
     tauri::async_runtime::spawn_blocking(move || mods::list(&dir)).await.map_err(|e| e.to_string())
 }
 
+// ---- the Mods page's Switches tab: settings profiles (profiles.rs) ----
+
+#[tauri::command]
+fn profiles_list(app: AppHandle) -> Result<Vec<profiles::ProfileView>, String> {
+    profiles::list(&mods_game_dir(&app)?)
+}
+
+/// Waits, as the mods do, while the game (it reads Crest.ini at its start and the F1 menu writes it) or Set up runs.
+#[tauri::command]
+fn profiles_set(app: AppHandle, state: State<'_, Arc<setup::Shared>>, id: String, on: bool) -> Result<Vec<String>, String> {
+    mods_may_change(&app, &state)?;
+    profiles::set(&mods_game_dir(&app)?, &id, on)
+}
+
 // The changes run off the main thread: a rename or a delete of a large mod must not freeze the window.
 #[tauri::command]
 async fn mods_set_parts(app: AppHandle, state: State<'_, Arc<setup::Shared>>, folder: String, romfs: bool, exefs: bool) -> Result<String, String> {
@@ -1360,6 +1375,8 @@ fn main() {
             saves_import,
             saves_open_backups,
             mods_list,
+            profiles_list,
+            profiles_set,
             mods_set_parts,
             mods_reorder,
             mods_delete,

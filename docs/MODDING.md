@@ -89,6 +89,13 @@ When a change takes effect:
 | Adding a `.sites` file or a new site to one | After Set up |
 | Removing a `.sites` mod or site, or switching the mod off | Next start (sites left in the build do nothing without a hook) |
 
+The launcher's **Mods** page opens on its **Switches** tab: every installed mod with one switch (all its parts on or off, written
+to `mod.ini` as above; a mod off by its name gets its name back when switched on), and the launcher's settings profiles. A
+settings profile is a named set of existing `Crest.ini` keys switched as one, such as *60 FPS for ROG Ally*; switching it off
+puts back what those keys held before (kept in `launcher-profiles.json` in the run folder), except keys changed by hand meanwhile.
+Profiles are built into the launcher from `launcher/src-tauri/profiles.json`: add one there (format at the top of the file; a
+profile never writes the keys Set up owns, `[fs]`, `[aoc]` and the cache paths).
+
 ### Load order
 - **Data files:** when two mods have the same file, the mod whose name sorts first by name bytes wins, as on Eden (a mod in a title ID folder, `mods/contents/<title id>/X`, sorts by its own name `X`, as in Eden's `load/<title id>/X`). Upper
   case comes before lower case (`A` before `a`). Players can control the order with prefixes such as `01-`, `02-`. The
