@@ -2,7 +2,7 @@
 
 This guide covers the settings a player might want to change, says what each one does, and says **who gains from changing it**.
 For most people the defaults are right. The launcher's **Settings**, the **F1** menu and **+ > System > Recomp Options** in the
-game cover the common ones, so you rarely need to edit a file by hand.
+game (hidden by default in Eshmel Weave: `[fefw] system_menu_entry`) cover the common ones, so you rarely need to edit a file by hand.
 
 This is one of three settings documents:
 
@@ -177,7 +177,7 @@ Texture filtering (anisotropic filtering) is `[display] anisotropy` in `controls
 | `[fefw] cursor_real_time` | `1` | The map cursor keeps its speed when the game runs below its target | Leave it |
 | `[fefw] real_step` | `move` | Units walking, the map camera and other map movement keep their speed when the game runs below its target (e.g. 80 fps with `fps120`), instead of slowing down. `ui` (fades, timers) and `demo` (cutscenes, combat effects) can be added as a comma list, or `all`. Needs Set up after updating | `off` only to compare; add `ui,demo` to try those too |
 | `[nvn] dynres`, `dynres_target`, `dynres_min` | `false`, `0`, `0.7` | Dynamic resolution: lowers the render size in 10 % steps when the frame rate drops below the target. Needs an output size other than Console. F1 > Display | Slower GPUs that hold the target most of the time but dip in busy areas |
-| `[power] battery_profile`, `battery_fps`, `battery_render_ratio` | `0`, `40`, `0` | Battery profile for handheld PCs (ROG Ally X): unplugged, gameplay drops to `battery_fps` at the right speed, dynamic resolution aims at it and the render scale can drop to `battery_render_ratio`; plugged in, your normal settings come back. Switches live, EshmelWeave.ini is not changed. The launcher's Mods > Switches has it as a profile | You play unplugged and want the battery to last. Pair it with a lower TDP (Armoury Crate) for the biggest gain. Use `battery_fps = 30` on a 60 Hz screen without VRR |
+| `[power] battery_profile`, `battery_fps`, `battery_render_ratio` | `0`, `40`, `0` | Battery profile for handheld PCs (ROG Ally X): unplugged, gameplay drops to `battery_fps` at the right speed, dynamic resolution aims at it and the render scale can drop to `battery_render_ratio`; plugged in, your normal settings come back. Switches live, EshmelWeave.ini is not changed. `battery_profile = always` keeps the battery values plugged in too. The launcher's Game settings > Profile sets these (High: on, Medium: always) | You play unplugged and want the battery to last. Pair it with a lower TDP (Armoury Crate) for the biggest gain. Use `battery_fps = 30` on a 60 Hz screen without VRR |
 | `[latency] mode` (`controls.ini`) | `off` | NVIDIA Reflex or AMD Anti-Lag 2 | You want lower input delay. Needs a restart |
 
 ## Upscaling and HDR (`controls.ini` unless noted)
@@ -328,7 +328,7 @@ Both keys are off by default, listed in the Experimental tab, and meant for test
 
 ## Accessibility
 
-**Recomp Options > Accessibility** (and Mono Audio under **Audio**). The colour filter and mono apply at once; motion blur at the next start.
+**Recomp Options > Accessibility** (and Mono Audio under **Audio**); in Eshmel Weave show Recomp Options first (launcher: Game settings > Profile > Recomp Options in the game's menu), or set the keys below in EshmelWeave.ini. The colour filter and mono apply at once; motion blur at the next start.
 
 | Key | Default | What it does | Change it if... |
 |---|---|---|---|
@@ -345,7 +345,7 @@ when `EshmelWeave.ini` doesn't set the same key.
 
 | Key | Default | What it does | Change it if... |
 |---|---|---|---|
-| `[fefw] system_menu_entry` | `true` | **Recomp Options** under **+ > System** | `false` to hide it |
+| `[fefw] system_menu_entry` | `false` | **Recomp Options** under **+ > System** (off in Eshmel Weave: the launcher's Game settings set these) | `true` to show it (the launcher's Game settings > Profile has the switch) |
 | `[fefw] native_options` | `true` | Recomp Options is a screen in the game's own style. `false` opens the F1 menu instead | You prefer the F1 menu |
 | `[fefw] system_menu_quit` | `true` | **Quit Game** under **+ > System**, after the game's own yes / no prompt (cursor on No) | `false` to hide it |
 | `[fefw] save_slots` / `save_slot` | `true` / `000` | Several save slots, picked on the title screen | `false` for the game's single save |

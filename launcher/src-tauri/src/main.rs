@@ -83,6 +83,9 @@ struct Config {
     shared_saves: bool,
     /// The player has confirmed once that experimental features (Settings > Experimental) are untested and off by default.
     experimental_ack: bool,
+    /// Game settings > Profile: the player's own (Custom) values of the fields a profile sets, by field id as the Settings page holds them
+    /// (src/settings-schema.js PROFILES). Kept whenever a profile is picked over them, so Custom brings them back.
+    custom_profile: serde_json::Map<String, serde_json::Value>,
 }
 
 fn config_path(app: &AppHandle) -> Result<PathBuf, String> {

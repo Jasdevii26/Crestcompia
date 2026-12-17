@@ -17,6 +17,33 @@ export const NATIVE_UPSCALERS = ['taau', 'bilinear'];
 
 export const SECTIONS = [
   {
+    // The profiles (PROFILES below): Ultra, High, Medium as tuned on the ROG Ally X, or Custom, the player's own values. Every setting a
+    // profile sets is listed under it and stays editable: a change shows Custom, and the Custom values are kept by the launcher
+    // (launcher.json custom_profile) so picking a profile never loses them. `refs`: fields of other tabs shown here too (this launcher only).
+    title: 'settings.sec.profile', tab: 'settings.tab.profile', icon: 'sliders-horizontal', file: 'game',
+    refs: ['fps_target', 'upscaler', 'render_ratio', 'quality', 'shadow_size', 'reflections', 'ambient_occlusion', 'crowd_detail', 'scenery_detail'],
+    fields: [
+      { id: 'profile', type: 'profile', label: 'settings.profile.label', hint: 'settings.profile.hint', note: 'profile' },
+      { id: 'dynres', type: 'toggle', label: 'settings.dynres.label', sec: 'nvn', key: 'dynres', def: 'false', on: 'true', off: 'false', hint: 'settings.dynres.hint' },
+      { id: 'dynres_target', type: 'select', label: 'settings.dynresTarget.label', sec: 'nvn', key: 'dynres_target', def: '0',
+        options: [['0', 'settings.dynresTarget.paused'], ['30', '30 fps'], ['40', '40 fps'], ['60', '60 fps'], ['120', '120 fps']], hint: 'settings.dynresTarget.hint' },
+      { id: 'dynres_min', type: 'select', label: 'settings.dynresMin.label', sec: 'nvn', key: 'dynres_min', def: '0.7',
+        options: [['0.5', '50%'], ['0.6', '60%'], ['0.7', '70%'], ['0.75', '75%'], ['0.85', '85%'], ['1', '100%']], hint: 'settings.dynresMin.hint' },
+      // [power] battery_profile: false, true (follows the charger) or always (runtime games/Crest/Crest_power.cpp); 1 / 0 read as true / false
+      { id: 'battery_profile', type: 'select', label: 'settings.batteryProfile.label', sec: 'power', key: 'battery_profile', def: 'false', bool: true,
+        options: [['false', 'settings.batteryProfile.off'], ['true', 'settings.batteryProfile.on'], ['always', 'settings.batteryProfile.always']],
+        hint: 'settings.batteryProfile.hint' },
+      { id: 'battery_fps', type: 'select', label: 'settings.batteryFps.label', sec: 'power', key: 'battery_fps', def: '40',
+        options: [['30', '30 fps'], ['40', '40 fps'], ['60', '60 fps']], hint: 'settings.batteryFps.hint' },
+      { id: 'battery_render_ratio', type: 'select', label: 'settings.batteryRatio.label', sec: 'power', key: 'battery_render_ratio', def: '0',
+        options: [['0', 'settings.batteryRatio.keep'], ['0.5', '50%'], ['0.6', '60%'], ['0.67', '67%'], ['0.75', '75%']], hint: 'settings.batteryRatio.hint' },
+      // [fefw] system_menu_entry (runtime games/Crest/Crest_sysmenu.cpp): the game's own Recomp Options screen writes EshmelWeave.ini at once
+      // and has Restore Defaults, so it is off unless the player wants it (Dec 2026: a reset there wiped an Ally player's settings)
+      { id: 'system_menu_entry', type: 'toggle', label: 'settings.systemMenuEntry.label', sec: 'fefw', key: 'system_menu_entry', def: 'false', on: 'true', off: 'false',
+        hint: 'settings.systemMenuEntry.hint' },
+    ],
+  },
+  {
     title: 'settings.sec.picture', tab: 'settings.tab.picture', icon: 'monitor', file: 'game',
     fields: [
       // Low / Medium / High / Ultra: render scale, shadow map size, quality and the four detail keys together (PRESETS below). Not a key of its
@@ -194,3 +221,19 @@ export const PRESETS = [
   ['ultra', 'settings.preset.ultra', { render_ratio: '1.0', shadow_size: '8192', quality: 'docked', ...DETAIL_FULL }],
 ];
 export const DETAIL_KEYS = ['reflections', 'crowd_detail', 'scenery_detail'];
+
+// The profiles of the Profile tab, by field id (the values as the fields hold them). Tuned on the ROG Ally X (1080p output,
+// FSR 3), measured on battery on a chapter 8 battle map: Ultra is the 60 fps picture at full power (Armoury Crate Turbo); High is
+// the same plugged in and 40 fps at a 60% render scale on battery (Performance: about 29 W plugged in at 60, 20-23 W on battery at
+// 40); Medium is 40 fps at 60% all the time (Silent, which can't hold 60: about 18-20 W). Output resolution is not part of a
+// profile (it is the screen's), nor are the upscaler files. Custom is the player's own values.
+const PROFILE_BASE = {
+  fps_target: '60', upscaler: 'fsr3', render_ratio: '0.67', quality: 'console', shadow_size: '0', reflections: 'reduced',
+  ambient_occlusion: '1', crowd_detail: 'reduced', scenery_detail: 'full', dynres: true, dynres_target: '60', dynres_min: '0.75',
+  battery_fps: '40', battery_render_ratio: '0.6',
+};
+export const PROFILES = [
+  ['ultra', 'settings.profile.ultra', { ...PROFILE_BASE, battery_profile: 'false' }],
+  ['high', 'settings.profile.high', { ...PROFILE_BASE, battery_profile: 'true' }],
+  ['medium', 'settings.profile.medium', { ...PROFILE_BASE, battery_profile: 'always' }],
+];

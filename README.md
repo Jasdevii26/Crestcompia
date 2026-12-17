@@ -63,13 +63,15 @@ Everything Crest has (below), plus:
 
 - **A new launcher look**: a rail on the left, tabs along the top (Home, What's New, Mods, Game settings, Settings), a Home page with
   a big Play or Set up button and your own background picture, and a partial Spanish translation (English stays the default).
-- **Mods > Switches**: one switch per installed mod, grouped as Gameplay, Interface and Performance, and settings profiles. The
-  first, **60 FPS for ROG Ally**, applies tuned ROG Ally X settings and puts your own back when switched off.
+- **Mods > Switches**: one switch per installed mod, grouped as Gameplay, Interface and Performance.
+- **Game settings > Profile**: **Ultra** (Armoury Crate Turbo), **High** (Performance) and **Medium** (Silent), tuned and measured on
+  the ROG Ally X, or **Custom**, your own values. Every setting under the profile stays editable, and your Custom values are kept
+  when you pick a profile.
 - **Saves shared between PCs** (Settings > Launcher, off by default): keep the save folder in OneDrive or Google Drive and play on
   a desktop, a laptop and a handheld. Play is refused while another PC is playing, and a backup is made before every Play.
 - **Shortcuts and back buttons** (F1 > Controls): fast forward (hold or toggle, 2x to unlimited), the menu, the frame rate counter
   and a screenshot, each on a key or a spare controller button. Nothing is bound by default.
-- **Automatic battery profile** (Mods > Switches, off by default): on a handheld PC such as the ROG Ally X the game follows the
+- **Automatic battery profile** (Game settings > Profile, off by default; on in High): on a handheld PC such as the ROG Ally X the game follows the
   charger while it runs. Unplugged, gameplay drops to 40 fps (every third refresh of a 120 Hz screen) and the render scale drops;
   plugged in, your normal settings come back. Your other EshmelWeave.ini values stay as they are (`[power]` keys, [docs/SETTINGS_GUIDE.md](docs/SETTINGS_GUIDE.md)).
 - **On-screen info cards for code mods** (`crest.hud`, see [runtime/docs/MOD_INTERFACES.md](runtime/docs/MOD_INTERFACES.md)).
@@ -114,7 +116,8 @@ the launcher (or the game) moves `Crest.ini` to `EshmelWeave.ini` with your sett
 
 ### In the game's own menus
 - **Recomp Options** under **+ > System**, built from the game's own Settings widgets, with Display, Graphics, Frame Rate and Audio
-  tabs; most settings apply to the running game
+  tabs; most settings apply to the running game. Hidden by default in Eshmel Weave (it saves every change at once and has Restore
+  Defaults); turn it on in the launcher's Game settings > Profile
 - **Quit Game** under **+ > System**
 - **Save slots** chosen from the title's Continue, New Game and Delete Save entries, and **Save and Load lists** in the + menu
 - **DLC / Mods** on the title screen to switch every mod on or off
@@ -163,7 +166,7 @@ on the Play page. After an update, run Set up in the launcher (Desktop Mode on a
 ### Settings
 
 The launcher's **Settings** page covers resolution, frame rate, upscaling, window mode, sound and controls. Press **F1** in game for
-the overlay, or open **+ > System > Recomp Options**. [docs/SETTINGS_GUIDE.md](docs/SETTINGS_GUIDE.md) lists the settings worth
+the overlay, or open **+ > System > Recomp Options** (once shown from Game settings > Profile). [docs/SETTINGS_GUIDE.md](docs/SETTINGS_GUIDE.md) lists the settings worth
 changing, what each does and who gains from changing it (slower GPUs, small CPUs, Intel, ultrawide, HDR). Every option is described in
 [runtime/docs/CONFIG.md](runtime/docs/CONFIG.md).
 

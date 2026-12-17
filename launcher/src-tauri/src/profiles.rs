@@ -13,7 +13,18 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+#[cfg(not(test))]
 const PROFILES_JSON: &str = include_str!("../profiles.json");
+/// The tests run on a profile of their own (the built-in list may be empty); the built-in file is still checked (the_built_in_profiles_are_valid).
+#[cfg(test)]
+const PROFILES_JSON: &str = r#"{ "profiles": [ { "id": "test-60fps", "name": { "en": "60 FPS test" }, "keys": [
+  { "section": "fefw", "key": "fps60", "value": "1" }, { "section": "fefw", "key": "output", "value": "1080p" },
+  { "section": "nvn", "key": "dynres", "value": "true" }, { "section": "nvn", "key": "dynres_target", "value": "60" }, { "section": "dlss", "key": "upscaler", "value": "fsr3" } ] } ] }"#;
+
+/// Profiles of earlier launchers that moved elsewhere: an entry of theirs in the state file is forgotten when it is read, and
+/// EshmelWeave.ini is left as it is. Switching "60 FPS for ROG Ally" off put back what its keys held when it was switched on, often
+/// nothing, so a player who had set those values since lost them all; Game settings > Profile now holds these settings (0.2.2).
+const RETIRED: &[&str] = &["ally-60fps", "ally-battery"];
 pub const STATE_FILE: &str = "launcher-profiles.json";
 
 /// Sections Set up owns (settings.rs `owned`): a profile never writes them.
@@ -131,11 +142,17 @@ fn state_path(dir: &Path) -> PathBuf {
 }
 
 fn load_state(dir: &Path) -> Result<State, String> {
-    match fs::read_to_string(state_path(dir)) {
-        Ok(t) => serde_json::from_str(&t).map_err(|e| format!("{STATE_FILE}: {e}")),
-        Err(e) if e.kind() == ErrorKind::NotFound => Ok(State::default()),
-        Err(e) => Err(format!("cannot read {STATE_FILE}: {e}")),
+    let mut st: State = match fs::read_to_string(state_path(dir)) {
+        Ok(t) => serde_json::from_str(&t).map_err(|e| format!("{STATE_FILE}: {e}"))?,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(State::default()),
+        Err(e) => return Err(format!("cannot read {STATE_FILE}: {e}")),
+    };
+    let before = st.on.len();
+    st.on.retain(|id, _| !RETIRED.contains(&id.as_str()));
+    if st.on.len() != before {
+        let _ = save_state(dir, &st);   // best effort: a file that can't be written now is cleaned up the next time
     }
+    Ok(st)
 }
 
 fn save_state(dir: &Path, st: &State) -> Result<(), String> {
@@ -270,8 +287,8 @@ mod tests {
 
     #[test]
     fn the_built_in_profiles_are_valid() {
-        let d = defs().unwrap();
-        assert!(!d.is_empty());
+        let d: Defs = serde_json::from_str(include_str!("../profiles.json")).unwrap();
+        let d = d.profiles;
         for p in &d {
             valid(p).unwrap();
         }
@@ -286,13 +303,13 @@ mod tests {
         let dir = tmp("roundtrip");
         let original = "; mine\n[fs]\nmods = mods\n\n[fefw]\n; 30 fps\nfps60 = 0\noutput = console\n";
         fs::write(dir.join("EshmelWeave.ini"), original).unwrap();
-        set(&dir, "ally-60fps", true).unwrap();
-        let v = list(&dir).unwrap().into_iter().find(|p| p.id == "ally-60fps").unwrap();
+        set(&dir, "test-60fps", true).unwrap();
+        let v = list(&dir).unwrap().into_iter().find(|p| p.id == "test-60fps").unwrap();
         assert!(v.on && v.changed.is_empty());
         let text = ini(&dir);
         assert!(text.contains("fps60 = 1") && text.contains("[dlss]") && text.contains("; mine"));
         assert!(dir.join(STATE_FILE).exists());
-        let kept = set(&dir, "ally-60fps", false).unwrap();
+        let kept = set(&dir, "test-60fps", false).unwrap();
         assert!(kept.is_empty());
         let text = ini(&dir);
         assert!(text.contains("fps60 = 0") && text.contains("output = console") && text.contains("; 30 fps"));
@@ -304,11 +321,11 @@ mod tests {
     fn a_key_changed_while_on_is_left_as_the_player_set_it() {
         let dir = tmp("changed");
         fs::write(dir.join("EshmelWeave.ini"), "[fefw]\nfps60 = 0\n").unwrap();
-        set(&dir, "ally-60fps", true).unwrap();
+        set(&dir, "test-60fps", true).unwrap();
         settings::apply(&dir, &[settings::Edit { file: "game".into(), section: "nvn".into(), key: "dynres_target".into(), value: "45".into(), remove: false }]).unwrap();
-        let v = list(&dir).unwrap().into_iter().find(|p| p.id == "ally-60fps").unwrap();
+        let v = list(&dir).unwrap().into_iter().find(|p| p.id == "test-60fps").unwrap();
         assert_eq!(v.changed, vec!["[nvn] dynres_target".to_string()]);
-        let kept = set(&dir, "ally-60fps", false).unwrap();
+        let kept = set(&dir, "test-60fps", false).unwrap();
         assert_eq!(kept, vec!["[nvn] dynres_target".to_string()]);
         let text = ini(&dir);
         assert!(text.contains("dynres_target = 45") && text.contains("fps60 = 0"));
@@ -319,13 +336,13 @@ mod tests {
         let dir = tmp("retry");
         fs::write(dir.join("EshmelWeave.ini"), "[fefw]\nfps60 = 0\n").unwrap();
         // the state says on but the ini was never written (a locked file, a crash between the two)
-        let st = State { on: [("ally-60fps".to_string(), Saved { before: [("fefw.fps60".to_string(), Some("0".to_string()))].into(), wrote: Default::default() })].into() };
+        let st = State { on: [("test-60fps".to_string(), Saved { before: [("fefw.fps60".to_string(), Some("0".to_string()))].into(), wrote: Default::default() })].into() };
         save_state(&dir, &st).unwrap();
-        set(&dir, "ally-60fps", true).unwrap();
+        set(&dir, "test-60fps", true).unwrap();
         assert!(ini(&dir).contains("fps60 = 1"));
-        let v = list(&dir).unwrap().into_iter().find(|p| p.id == "ally-60fps").unwrap();
+        let v = list(&dir).unwrap().into_iter().find(|p| p.id == "test-60fps").unwrap();
         assert!(v.on && v.changed.is_empty());
-        set(&dir, "ally-60fps", false).unwrap();
+        set(&dir, "test-60fps", false).unwrap();
         assert!(ini(&dir).contains("fps60 = 0"));
     }
 
@@ -343,6 +360,20 @@ mod tests {
     }
 
     #[test]
+    fn a_retired_profile_is_forgotten_and_the_file_kept() {
+        let dir = tmp("retired");
+        let original = "[fefw]\nfps60 = 1\n[dlss]\nupscaler = fsr3\n";
+        fs::write(dir.join("EshmelWeave.ini"), original).unwrap();
+        // switched on when these keys were not there: switching it off would have taken them out
+        let st = State { on: [("ally-60fps".to_string(), Saved { before: [("fefw.fps60".to_string(), None), ("dlss.upscaler".to_string(), None)].into(), wrote: [("fefw.fps60".to_string(), "1".to_string()), ("dlss.upscaler".to_string(), "fsr3".to_string())].into() })].into() };
+        save_state(&dir, &st).unwrap();
+        assert!(list(&dir).unwrap().iter().all(|p| p.id != "ally-60fps"));
+        assert!(!dir.join(STATE_FILE).exists());
+        assert!(set(&dir, "ally-60fps", false).unwrap().is_empty());
+        assert_eq!(ini(&dir), original);
+    }
+
+    #[test]
     fn values_compare_as_the_runtime_reads_them() {
         assert!(same("true", "1") && same(" ON ", "yes") && same("0", "false") && same("FSR3", "fsr3"));
         assert!(!same("1", "0"));
@@ -351,13 +382,13 @@ mod tests {
     #[test]
     fn a_profile_matching_by_hand_shows_as_matching_not_on() {
         let dir = tmp("matches");
-        let d = defs().unwrap().into_iter().find(|p| p.id == "ally-60fps").unwrap();
+        let d = defs().unwrap().into_iter().find(|p| p.id == "test-60fps").unwrap();
         let mut text = String::new();
         for k in &d.keys {
             text += &format!("[{}]\n{} = {}\n", k.section, k.key, k.value);
         }
         fs::write(dir.join("EshmelWeave.ini"), text).unwrap();
-        let v = list(&dir).unwrap().into_iter().find(|p| p.id == "ally-60fps").unwrap();
+        let v = list(&dir).unwrap().into_iter().find(|p| p.id == "test-60fps").unwrap();
         assert!(!v.on && v.matches);
     }
 

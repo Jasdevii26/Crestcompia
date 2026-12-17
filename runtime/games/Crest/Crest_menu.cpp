@@ -1154,7 +1154,9 @@ void framerate_page(UiHost& host, Menu& m, const play::LiveStatus& live, gfx::Ov
                     if (is_on(k120)) ini_put(m, k120, "0");
                 }
             }
-            if (const PowerInfo pw = power_info(); pw.battery) {   // [power] battery_profile, unplugged: its rate holds until plugged in
+            if (const PowerInfo pw = power_info(); pw.always) {   // [power] battery_profile = always: held plugged in too
+                ImGui::TextColored(kAccent, tr("Gameplay is held at %d fps (battery profile: always)."), ck.rate_fps);
+            } else if (pw.battery) {   // [power] battery_profile, unplugged: its rate holds until plugged in
                 ImGui::TextColored(kAccent, tr("On battery: gameplay is held at %d fps (battery profile). Plugged in, the rate above comes back."),
                                    ck.rate_fps);
             } else if (!ck.fps240) {

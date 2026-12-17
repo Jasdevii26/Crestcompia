@@ -8,7 +8,7 @@
 //   node scripts/gen-host-settings.mjs --check  exit 1 when the file differs from what the schema gives
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SECTIONS, PRESETS, WINDOWS_PICTURE, NATIVE_UPSCALERS } from '../src/settings-schema.js';
+import { SECTIONS, PRESETS, PROFILES, WINDOWS_PICTURE, NATIVE_UPSCALERS } from '../src/settings-schema.js';
 import { en } from '../src/locales/en.js';
 import { zh } from '../src/locales/zh.js';
 
@@ -71,6 +71,26 @@ function field(f, all) {
       return {
         ...base, type: 'select', stored: false, defaults: Object.fromEntries(ids.map((id) => [keyOf(id), byId[id].def])),
         options: PRESETS.map(([value, label, set]) => ({ value, label: text(label), set: Object.fromEntries(ids.map((id) => [keyOf(id), set[id]])) })),
+      };
+    }
+    case 'profile': {
+      // not a key of its own either: Ultra, High and Medium set these fields together (a field of another tab included); none shown
+      // when the file holds other values (this launcher's Custom keeps those in its own launcher.json, which a host does not have)
+      const byId = Object.fromEntries(all.map((x) => [x.id, x]));
+      const ids = Object.keys(PROFILES[0][2]);
+      const keysOf = (id, v) => {
+        const x = byId[id];
+        if (x.type === 'rate') return { [k(x.sec, x.keys[0])]: v === '60' ? '1' : '0', [k(x.sec, x.keys[1])]: v === '120' ? '1' : '0', [k(x.sec, 'fps240')]: '0' };
+        if (x.type === 'toggle') return { [k(x.sec, x.key)]: v ? (x.on ?? '1') : (x.off ?? '0') };
+        return { [k(x.sec, x.key)]: v };
+      };
+      const defaultsOf = (id) => {
+        const x = byId[id];
+        return x.type === 'rate' ? { [k(x.sec, x.keys[0])]: '0', [k(x.sec, x.keys[1])]: '0', [k(x.sec, 'fps240')]: '0' } : { [k(x.sec, x.key)]: x.def };
+      };
+      return {
+        ...base, type: 'select', stored: false, defaults: Object.assign({}, ...ids.map(defaultsOf)),
+        options: PROFILES.map(([value, label, set]) => ({ value, label: text(label), set: Object.assign({}, ...ids.map((id) => keysOf(id, set[id]))) })),
       };
     }
     case 'toggle':
