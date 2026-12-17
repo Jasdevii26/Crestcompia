@@ -10,6 +10,8 @@ Install
 -------
 1. Extract this zip into the folder that has EshmelWeave-launcher.exe, so the mods land in its
    mods\ folder (Play > Open mods folder; if you set another game folder, use that one).
+   If you installed these mods before under other folder names (for example "Exam No Level
+   Penalty"), delete those old folders so no mod is loaded twice.
 2. Recruitment -80%: open mods\scout_requirements_80 and double-click make_ips.cmd once
    (or drag your romfs\GameData\Reliance.bin onto it). It finds the file the game reads
    (EshmelWeave.ini, [fs] romfs) and writes the patch next to itself.
@@ -49,6 +51,8 @@ Instalacion
 -----------
 1. Extrae este zip en la carpeta donde esta EshmelWeave-launcher.exe, para que los mods queden en
    su carpeta mods\ (Play > Open mods folder; si elegiste otra carpeta de juego, usa esa).
+   Si ya tenias estos mods en carpetas con otro nombre (por ejemplo "Exam No Level Penalty"),
+   borra esas carpetas viejas para que ningun mod se cargue dos veces.
 2. Reclutamiento -80%: abre mods\scout_requirements_80 y haz doble clic en make_ips.cmd una
    vez (o arrastra tu romfs\GameData\Reliance.bin encima). Busca el archivo que lee el
    juego (EshmelWeave.ini, [fs] romfs) y crea el parche ahi mismo.

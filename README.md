@@ -25,7 +25,7 @@
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87_Download-latest_for_Windows-d9ac3f?style=for-the-badge&labelColor=14161c" alt="Download the latest release for Windows"></a>
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87_Download-latest_for_Linux-e95420?style=for-the-badge&labelColor=14161c" alt="Download the latest release for Linux"></a>
-  <a href="../../releases/tag/mods-v0.2.0"><img src="https://img.shields.io/badge/%E2%AC%87_Download-mods-5fb3a1?style=for-the-badge&labelColor=14161c" alt="Download the Eshmel Weave mods"></a>
+  <a href="../../releases/tag/mods-v0.2.1"><img src="https://img.shields.io/badge/%E2%AC%87_Download-mods-5fb3a1?style=for-the-badge&labelColor=14161c" alt="Download the Eshmel Weave mods"></a>
 </p>
 
 <p align="center">
@@ -291,7 +291,7 @@ page lists the DLC it found.
 
 ### Eshmel Weave mods
 
-Download `EshmelWeave-mods-<version>.zip` from the [mods release](../../releases/tag/mods-v0.2.0) and extract it into the folder
+Download `EshmelWeave-mods-<version>.zip` from the [mods release](../../releases/tag/mods-v0.2.1) and extract it into the folder
 with `EshmelWeave-launcher.exe`. It holds no game files; the recruitment patch is built on your PC from your own file.
 
 | Mod | What it does | After installing |

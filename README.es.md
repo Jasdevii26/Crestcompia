@@ -16,7 +16,7 @@
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87_Descargar-Windows-d9ac3f?style=for-the-badge&labelColor=14161c" alt="Descargar para Windows"></a>
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87_Descargar-Linux-e95420?style=for-the-badge&labelColor=14161c" alt="Descargar para Linux"></a>
-  <a href="../../releases/tag/mods-v0.2.0"><img src="https://img.shields.io/badge/%E2%AC%87_Descargar-mods-5fb3a1?style=for-the-badge&labelColor=14161c" alt="Descargar los mods de Eshmel Weave"></a>
+  <a href="../../releases/tag/mods-v0.2.1"><img src="https://img.shields.io/badge/%E2%AC%87_Descargar-mods-5fb3a1?style=for-the-badge&labelColor=14161c" alt="Descargar los mods de Eshmel Weave"></a>
 </p>
 
 > [!IMPORTANT]
@@ -83,7 +83,7 @@ Para actualizar: extrae la nueva versión en otra carpeta, copia `save\` (y `mod
 
 ## Mods de Eshmel Weave
 
-Descarga `EshmelWeave-mods-<versión>.zip` de la [versión de mods](../../releases/tag/mods-v0.2.0) y extráelo en la carpeta de
+Descarga `EshmelWeave-mods-<versión>.zip` de la [versión de mods](../../releases/tag/mods-v0.2.1) y extráelo en la carpeta de
 `EshmelWeave-launcher.exe`. No contiene archivos del juego; el parche de reclutamiento se genera en tu PC desde tu propio archivo.
 
 | Mod | Qué hace | Después de instalar |
