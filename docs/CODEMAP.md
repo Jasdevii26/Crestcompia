@@ -648,6 +648,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `input_source.cpp` (46) The input source the hid service reads (include/nxrt/input_source.h), and the vibration sink the hid service forwards to.
 - `logfault.cpp` (474) Log and fatal services (S3c): lm (ILogService / ILogger), fatal:u (fatal service) and fatal:p (private fatal service).
 - `misc.cpp` (1011) Small Horizon services of the title's Service Access Control list (S3c): csrng, ldr:ro, mm:u, hwopus, aoc:u, caps:u, caps:su, mii:u, irs, nfc:user, nfc:mf:u, nfp:user, ectx:aw, ...
+- `mod_hud.cpp` (79) The code mods' info cards, "crest.hud" version 1 (nxrt/mod_api.h NxModHudApi, docs/MOD_INTERFACES.md): each mod keeps one card, identified by its own NxModApi table, and the ove...
 - `mod_interfaces.cpp` (106) Named interface tables for NxModApi version 6: contract in nxrt/mod_interfaces.h, rules in docs/MOD_INTERFACES.md.
 - `mods_dll.cpp` (903) Code mods as DLLs (nxrt/mod_api.h): every *.dll in the exefs/ folder of an installed mod (installed_mods(), common.cpp) is loaded when play mode starts;
 - `network.cpp` (1312) Offline network services (S3c): nifm, bsd, bsdcfg, ssl, nim:eca, friend, prepo, pctl, bcat, ldn, nsd, sfdnsres, ntc, ngct, ngc, notif.

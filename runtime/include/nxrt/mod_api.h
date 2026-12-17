@@ -61,8 +61,8 @@
  *   - (version 6) ask for a named interface table (get_interface): a lookup by name and version, so a feature is discovered
  *     instead of inferred from the API version. Interface tables start with size and version and grow only at the end; names are
  *     ASCII, case-sensitive and owned by a project prefix. This runtime answers "nxp.nxmod" (version 1: this table itself, so a
- *     plugin built on a shared layer such as Trinity reaches hooks, guest calls, memory and file edits) and "crest.list"
- *     (version 1, NxModListApi: open_list). Version 6 is the one the three ports agreed in fefw-recomp issue #165, with the same
+ *     plugin built on a shared layer such as Trinity reaches hooks, guest calls, memory and file edits), "crest.list"
+ *     (version 1, NxModListApi: open_list) and "crest.hud" (version 1, NxModHudApi: an info card on screen). Version 6 is the one the three ports agreed in fefw-recomp issue #165, with the same
  *     member at the same place as EmblemWeave's version 6. Rules: docs/MOD_INTERFACES.md.
  *
  * Two version 4s. EmblemWeave's runtime (the same lineage) also has a version 4, whose first new member, add_panel, sits where ours has
@@ -268,6 +268,27 @@ typedef struct NxModListApi {
     uint32_t version;
     int (*open_list)(Ctx* c, uint64_t item, const struct NxModList* list);   /* as NxModApi::open_list (version 4) */
 } NxModListApi;
+
+/* "crest.hud" (version 1): an info card on the game's screen, outside any menu: a heading, up to 16 rows of a label and a value,
+ * and a muted last line, drawn by the overlay in the style of the achievement messages (a dark plate with gold rules) on the left of
+ * the screen. Each mod has one card: show() replaces it (everything is copied, any thread), hide() takes it away. It stays up until
+ * hidden, and is left out of screenshots. Texts are UTF-8; a row's value may be NULL. Without an overlay nothing is drawn. Rules:
+ * docs/MOD_INTERFACES.md. */
+#define NXMOD_HUD_INTERFACE "crest.hud"
+typedef struct NxModHudCard {
+    uint32_t size;               /* sizeof(NxModHudCard) of the mod */
+    const char* title;           /* the heading; NULL or "" draws none */
+    int rows;                    /* 0 to 16; more are left out */
+    const char* const* labels;   /* rows entries, the left column */
+    const char* const* values;   /* rows entries or NULL, the right column (gold) */
+    const char* footer;          /* a muted line at the bottom, or NULL */
+} NxModHudCard;
+typedef struct NxModHudApi {
+    uint32_t size;
+    uint32_t version;
+    int (*show)(const struct NxModApi* api, const NxModHudCard* card);   /* 1 shown, 0 bad arguments; api = the mod's own table */
+    void (*hide)(const struct NxModApi* api);
+} NxModHudApi;
 
 typedef int (*NxModInitFn)(const NxModApi* api, const char* mod_dir);
 typedef int (*NxModEarlyFn)(const NxModApi* api, const char* mod_dir);   /* optional export nxmod_early (version 3) */

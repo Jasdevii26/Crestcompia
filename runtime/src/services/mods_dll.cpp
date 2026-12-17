@@ -455,10 +455,11 @@ void file_replace(const NxModFile* file, const void* data, uint64_t size) {
     call->replaced = true;
 }
 
-// Takes back what a declining mod registered: its hooks, frame callbacks, functions and file edits.
+// Takes back what a declining mod registered: its hooks, frame callbacks, functions, file edits and info card.
 void withdraw(Mod* m) {
     for (uint32_t id : m->hooks) hook_remove(id);
     m->hooks.clear();
+    hud_forget(&m->api);
     std::lock_guard<std::mutex> lk(st().mu);
     std::erase_if(st().frame, [m](const FrameFn& f) { return f.owner == m; });
     std::erase_if(st().editors, [m](const Editor& e) { return e.owner == m; });
@@ -817,8 +818,11 @@ void register_interfaces() {
     static const bool added = nxrt::nxmod::interfaces().add(NXMOD_LIST_INTERFACE, 1, &kList);
     // legacy name, kept so mods built for the older host name still find the list screen
     static const bool added_legacy = nxrt::nxmod::interfaces().add("obeliskchamber.list", 1, &kList);
+    // crest.hud (version 1): an info card on screen (services/mod_hud.cpp)
+    static const bool added_hud = nxrt::nxmod::interfaces().add(NXMOD_HUD_INTERFACE, 1, hud_api());
     (void)added;
     (void)added_legacy;
+    (void)added_hud;
 }
 
 void load_dll_mods(uint64_t base, uint64_t frame_update) {

@@ -284,7 +284,7 @@ with `get_interface` ([5.5](#55-named-interfaces)).
 | 3 | `alloc`, `free_mem` | Memory for mods built without a C runtime |
 | 4 | `open_list(c, item, list)` | Opens a list screen in the game's own style from a game menu item's confirm handler: up to 3 tabs, a label, value and help line per row, callbacks for left/right/confirm/back. Your confirm callback answers 3 to close the list or 13 to keep it open and redraw; the menu item's own handler then answers the game 9 ("opened a screen") |
 | 5 | `add_panel(title, fn, user)`, `panel_visible()` | A settings panel in the Mods window (F8) and the in-game menu's Mods tab, drawn with `NxModUi` widgets: text, checkbox, sliders, button, separator, tree, tooltip |
-| 6 | `get_interface(api, name, version)` | Named interface tables ([5.5](#55-named-interfaces)) |
+| 6 | `get_interface(api, name, version)` | Named interface tables ([5.5](#55-named-interfaces)): `crest.list` (the list screen) and `crest.hud` (an info card on the game's screen: a heading, rows of a label and a value, a last line; one per mod, shown and hidden by the mod) |
 
 `open_list` and `add_panel` share one slot in the table. The runtime tells them apart by the first argument, so panels written for
 EmblemWeave work here too.
