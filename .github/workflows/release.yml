@@ -40,6 +40,9 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
   VULKAN_SDK_VERSION: 1.4.363.1                               # Set up's lighting shader step ships its spirv-cross and glslang
+  # Eshmel Weave: the launcher built here follows this repository's releases (update.rs REPO), not upstream Crest's, so its
+  # update check never replaces an Eshmel Weave install with a Crest package that lacks this fork's changes.
+  FEFW_UPDATE_REPO: ${{ github.repository }}
 
 jobs:
   version:
@@ -270,7 +273,7 @@ jobs:
           V: ${{ needs.version.outputs.version }}
         run: |
           ls -l assets
-          gh release create "v$V" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "Crest $V" --notes-file "docs/releases/$V.md" assets/*
+          gh release create "v$V" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "Eshmel Weave $V" --notes-file "docs/releases/$V.md" assets/*
           for f in assets/*; do
             n=$(basename "$f"); want=$(stat -c %s "$f")
             got=$(gh release view "v$V" -R "$GITHUB_REPOSITORY" --json assets --jq ".assets[] | select(.name == \"$n\") | .size")

@@ -1,0 +1,60 @@
+Eshmel Weave mods
+=================
+(Espanol abajo)
+
+Mods for Fire Emblem: Fortune's Weave (update 131072) running on Eshmel Weave or Crest.
+They contain no game files: code patches are addresses plus our own instructions, and the
+recruitment patch is built on your PC from your own game file.
+
+Install
+-------
+1. Extract this zip into the folder that has Crest-launcher.exe, so the mods land in its
+   mods\ folder (Play > Open mods folder).
+2. Recruitment -80%: open mods\scout_requirements_80 and double-click make_ips.cmd once
+   (or drag your romfs\GameData\Reliance.bin onto it). It writes the patch next to itself.
+3. Press Set up in the launcher (the two code patches are applied when the game is built).
+4. Turn any mod on or off on the launcher's Mods page (Switches tab) or in the game's
+   DLC / Mods menu.
+
+What is included
+----------------
+- levelup_min_stats       At least 5 stats rise on every level-up.        Needs Set up.
+- exam_no_level_penalty   Class exams ignore the unit's level.            Needs Set up.
+- gift-info               Favourite gifts and support gain for the character you talk to,
+                          on an on-screen card. Needs the Eshmel Weave runtime (0.2.0 or
+                          newer); on plain Crest it only shows in the F8 Mods panel.
+- scout_requirements_80   Recruitment requirements (support, fame, gold, items) cut by 80%.
+                          Built from your own file with make_ips.cmd. No Set up needed.
+
+Source code: https://github.com/Jasdevii26/Crestcompia (mods/ and patches/). GPL-3.0, see
+LICENSE.txt. A DLL mod runs with the same rights as the game: get it only from the link above.
+
+
+Mods de Eshmel Weave
+====================
+Mods para Fire Emblem: Fortune's Weave (actualizacion 131072) con Eshmel Weave o Crest.
+No contienen archivos del juego: los parches de codigo son direcciones e instrucciones
+propias, y el parche de reclutamiento se genera en tu PC a partir de tu propio archivo.
+
+Instalacion
+-----------
+1. Extrae este zip en la carpeta donde esta Crest-launcher.exe, para que los mods queden en
+   su carpeta mods\ (Play > Open mods folder).
+2. Reclutamiento -80%: abre mods\scout_requirements_80 y haz doble clic en make_ips.cmd una
+   vez (o arrastra tu romfs\GameData\Reliance.bin encima). Crea el parche ahi mismo.
+3. Pulsa Set up en el launcher (los dos parches de codigo se aplican al construir el juego).
+4. Activa o desactiva cada mod en la pagina Mods del launcher (pestana Switches) o en el
+   menu DLC / Mods del juego.
+
+Que incluye
+-----------
+- levelup_min_stats       Al menos 5 estadisticas suben en cada subida de nivel. Requiere Set up.
+- exam_no_level_penalty   Los examenes de clase ignoran el nivel de la unidad. Requiere Set up.
+- gift-info               Regalos favoritos y apoyo ganado del personaje con el que hablas, en
+                          una tarjeta en pantalla. Requiere el runtime de Eshmel Weave (0.2.0
+                          o posterior); en Crest normal solo se ve en el panel Mods (F8).
+- scout_requirements_80   Requisitos de reclutamiento (apoyo, fama, oro, objetos) -80%. Se
+                          genera desde tu propio archivo con make_ips.cmd. Sin Set up.
+
+Codigo fuente: https://github.com/Jasdevii26/Crestcompia (mods/ y patches/). GPL-3.0, ver
+LICENSE.txt. Un mod DLL corre con los mismos permisos que el juego: descargalo solo de ese enlace.

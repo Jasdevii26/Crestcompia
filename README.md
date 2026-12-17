@@ -1,17 +1,20 @@
-<h1 align="center">
-  <img src="docs/assets/logo.png" alt="Crest" width="460">
-</h1>
+<p align="center">
+  <img src="launcher/icon/eshmel-weave.png" alt="Eshmel Weave" width="160">
+</p>
+
+<h1 align="center">Eshmel Weave</h1>
 
 <p align="center">
   <b>A static recompilation of <i>Fire Emblem: Fortune's Weave</i> (Nintendo Switch 2) into a native Windows game, with Linux and the Steam Deck through Proton. Native code, not emulation.</b>
 </p>
 
 <p align="center">
-  <i>This is a fork of <a href="https://github.com/xinthefreefallxai/ObeliskChamber">ObeliskChamber</a> with some personal changes.</i>
+  <i>A fork of <a href="https://github.com/Dittobyte/Crest">Crest</a> (itself a fork of <a href="https://github.com/xinthefreefallxai/ObeliskChamber">ObeliskChamber</a>) with a new launcher, shortcut buttons, saves shared between PCs and its own mods.</i><br>
+  <b>English</b> · <a href="README.es.md">Español</a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.3.4-d9ac3f?labelColor=14161c" alt="Version 0.3.4">
+  <img src="https://img.shields.io/badge/version-0.2.0-d9ac3f?labelColor=14161c" alt="Version 0.2.0">
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078d6?logo=windows&logoColor=white&labelColor=14161c" alt="Platform: Windows 10/11">
   <img src="https://img.shields.io/badge/platform-Linux%20(Proton)-e95420?logo=linux&logoColor=white&labelColor=14161c" alt="Platform: Linux through Proton">
   <img src="https://img.shields.io/badge/Steam%20Deck-Proton-1a9fff?logo=steamdeck&logoColor=white&labelColor=14161c" alt="Steam Deck: through Proton">
@@ -22,10 +25,12 @@
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87_Download-latest_for_Windows-d9ac3f?style=for-the-badge&labelColor=14161c" alt="Download the latest release for Windows"></a>
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87_Download-latest_for_Linux-e95420?style=for-the-badge&labelColor=14161c" alt="Download the latest release for Linux"></a>
+  <a href="../../releases/tag/mods-v0.2.0"><img src="https://img.shields.io/badge/%E2%AC%87_Download-mods-5fb3a1?style=for-the-badge&labelColor=14161c" alt="Download the Eshmel Weave mods"></a>
 </p>
 
 <p align="center">
   <b><a href="../../releases">Releases</a></b> ·
+  <a href="#what-eshmel-weave-adds">What Eshmel Weave adds</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="docs/SETTINGS_GUIDE.md">Settings guide</a> ·
   <a href="#mods">Mods</a> ·
@@ -52,6 +57,25 @@ Playable from start to finish on Windows; Linux and the Steam Deck run it throug
 testing, so report problems as [issues](../../issues). The program, settings and package files still carry their earlier names
 (`Crest.exe`, `Crest.ini`, `Crest-launcher.exe`, the runtime `fefw_rt.dll` and the `[fefw]` settings
 section), so existing installs, mods and settings keep working.
+
+## What Eshmel Weave adds
+
+Everything Crest has (below), plus:
+
+- **A new launcher look**: a rail on the left, tabs along the top (Home, What's New, Mods, Game settings, Settings), a Home page with
+  a big Play or Set up button and your own background picture, and a partial Spanish translation (English stays the default).
+- **Mods > Switches**: one switch per installed mod, grouped as Gameplay, Interface and Performance, and settings profiles. The
+  first, **60 FPS for ROG Ally**, applies tuned ROG Ally X settings and puts your own back when switched off.
+- **Saves shared between PCs** (Settings > Launcher, off by default): keep the save folder in OneDrive or Google Drive and play on
+  a desktop, a laptop and a handheld. Play is refused while another PC is playing, and a backup is made before every Play.
+- **Shortcuts and back buttons** (F1 > Controls): fast forward (hold or toggle, 2x to unlimited), the menu, the frame rate counter
+  and a screenshot, each on a key or a spare controller button. Nothing is bound by default.
+- **On-screen info cards for code mods** (`crest.hud`, see [runtime/docs/MOD_INTERFACES.md](runtime/docs/MOD_INTERFACES.md)).
+- **The Eshmel Weave mods**, a separate download ([Mods](#eshmel-weave-mods)): at least 5 stats per level-up, class exams that
+  ignore level, gift info for the character you talk to, and recruitment requirements cut by 80%.
+
+The launcher's update check follows this repository's releases. Files keep Crest's names (`Crest-launcher.exe`, `Crest.ini`,
+`fefw_rt.dll`), so a Crest install's `save\`, `mods\` and `Crest.ini` carry over.
 
 ## Features
 
@@ -261,6 +285,21 @@ DLC is used when you dump it from your own copy, like the game. Put each add-on 
 to `exefs\` and `romfs\`, or next to `base\` and `updates\`). A `.nup` with add-ons is unpacked that way on its own. The **Play**
 page lists the DLC it found.
 
+### Eshmel Weave mods
+
+Download `EshmelWeave-mods-<version>.zip` from the [mods release](../../releases/tag/mods-v0.2.0) and extract it into the folder
+with `Crest-launcher.exe`. It holds no game files; the recruitment patch is built on your PC from your own file.
+
+| Mod | What it does | After installing |
+|---|---|---|
+| `levelup_min_stats` | At least 5 stats rise on every level-up | Set up |
+| `exam_no_level_penalty` | Class exams ignore the unit's level | Set up |
+| `gift-info` | Favourite gifts and support gain for the character you talk to, on an on-screen card | Restart the game |
+| `scout_requirements_80` | Recruitment requirements (support, fame, gold, items) cut by 80% | Run `make_ips.cmd` in its folder once |
+
+Sources: [patches/](patches/README.md) and [mods/gift-info](mods/gift-info/README.md). The package is made by
+`tools/release/make_mods_package.sh` (the **Mods release** workflow).
+
 ### Mods
 
 RomFS mods go in the `mods\` folder next to the launcher (**Play** > **Open mods folder**), in the layout emulators use:
@@ -335,6 +374,10 @@ Contributions are welcome: open a pull request against `master`, or an [issue](.
 
 ## Credits
 
+Eshmel Weave is a fork of **[Crest](https://github.com/Dittobyte/Crest)** by Dittobyte and its contributors, which is a fork of
+**[ObeliskChamber](https://github.com/xinthefreefallxai/ObeliskChamber)** by xinthefreefallxai. Almost all of this project is their
+work; the changes made here are listed under [What Eshmel Weave adds](#what-eshmel-weave-adds).
+
 Crest builds on the projects below. Thank you.
 
 **Contributors**
@@ -393,7 +436,8 @@ Sister projects: [Zonith](https://github.com/Dittobyte/Zonith) and [Recompia](ht
 
 ## License
 
-GPL-3.0 ([LICENSE](LICENSE)). Third-party code keeps its own licence. The licence grants nothing for Nintendo's game.
+GPL-3.0 ([LICENSE](LICENSE)), as Crest and ObeliskChamber. The source of every release is the tag it was built from. Third-party
+code keeps its own licence. The licence grants nothing for Nintendo's game.
 
-Crest is an independent, non-commercial fan project, not affiliated with or endorsed by Nintendo or Intelligent Systems. *Fire Emblem*
+Eshmel Weave, like Crest, is an independent, non-commercial fan project, not affiliated with or endorsed by Nintendo or Intelligent Systems. *Fire Emblem*
 and *Nintendo Switch* are trademarks of Nintendo.

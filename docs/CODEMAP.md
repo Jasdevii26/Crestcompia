@@ -933,6 +933,10 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `submit_timeline.py` (275)
 - `sync_route.py` (103) Makes a recorded route (record_to_route.py) start its gameplay when the save has finished loading, not at a fixed time from launch.
 
+## tools/release
+
+- `make_mods_package.sh` (56)
+
 ## tools/shaders
 
 - `fp16_census.py` (167)
