@@ -6,7 +6,7 @@
  * Markup it reads:
  *   .field            a settings row: up / down move between rows, left / right change a list or a switch in it
  *   .row              a line of buttons: left / right move along it
- *   .tab              a tab button; .tab.active is the open one (tabs are turned, never focused); a page without any turns
+ *   .tab              a tab button; .tab.active is the open one (tabs are turned, never focused); a page with one or none turns
  *                     the tabs along the top (#nav .nav-item) instead
  *   [data-help]       text for the help box while the focus is inside
  */
@@ -124,7 +124,7 @@ function changeValue(el, dir) {
 function turnTab(dir) {
   // a page with tabs of its own turns those; any other page turns the tabs along the top
   const inPage = [...view().querySelectorAll('.tab')];
-  const tabs = inPage.length ? inPage : [...nav().querySelectorAll('.nav-item:not(.update-pill)')];
+  const tabs = inPage.length > 1 ? inPage : [...nav().querySelectorAll('.nav-item:not(.update-pill)')];
   if (!tabs.length) return;
   const i = tabs.findIndex((x) => x.classList.contains('active'));
   tabs[(i + dir + tabs.length) % tabs.length].click();
@@ -432,7 +432,8 @@ export function initMenu(options) {
   // a page that draws itself again drops the focus: put it back, and keep the cursor on its row
   const again = new MutationObserver(() => queueMicrotask(() => restoreFocus()));
   again.observe(view(), { childList: true, subtree: true });
-  again.observe(nav(), { childList: true });
+  // the tabs along the top are drawn anew on update news: a focus that was on them stays there
+  new MutationObserver(() => queueMicrotask(() => restoreFocus('nav'))).observe(nav(), { childList: true });
 }
 
 /** Forgets where the cursor was on the page (a new page starts at its first row). */

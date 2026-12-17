@@ -521,7 +521,7 @@ export async function render(el, ctx) {
       <button class="btn quiet" id="mods-to-setup">${esc(t('mods.openSetup'))}</button></span></div>`;
   }
 
-  // The Switches tab in three groups (the CrestCompia look): Gameplay, Interface and Performance. A mod's group is its mod.json
+  // The Switches tab in three groups (the Eshmel Weave look): Gameplay, Interface and Performance. A mod's group is its mod.json
   // "category" (mods.rs ModEntry.category: gameplay, interface or performance); the settings profiles are Performance.
   const GROUPS = [
     ['gameplay', 'swords', 'mods.group.gameplay'],
@@ -545,7 +545,7 @@ export async function render(el, ctx) {
     return `
       ${switchesBuildBanner()}
       ${dllWarn}
-      ${snap.mods.length || profiles.length ? groups : ''}
+      ${groups}
       ${snap.mods.length ? '' : `<p class="dim">${esc(t('mods.none', { dir: snap.mods_dir }))}</p>`}
       <p class="faint">${esc(t('mods.sw.groupsNote'))}</p>`;
   }

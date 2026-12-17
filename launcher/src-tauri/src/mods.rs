@@ -203,7 +203,8 @@ struct Manifest {
     author: Option<String>,
     description: Option<String>,
     /// Optional: `gameplay`, `interface` (also `ui`) or `performance` (also `graphics`). Anything else is guessed (category_of).
-    category: Option<String>,
+    /// Read as any JSON value, so a category of the wrong type does not throw away the rest of mod.json.
+    category: Option<serde_json::Value>,
 }
 
 /// The Switches tab's group for a mod: mod.json "category" when it names one, else a guess from its parts: a mod that is only
@@ -561,7 +562,7 @@ pub fn list(game_dir: &Path) -> Snapshot {
             version: manifest.version.filter(|s| !s.trim().is_empty()),
             author: manifest.author.filter(|s| !s.trim().is_empty()),
             description: manifest.description.filter(|s| !s.trim().is_empty()),
-            category: category_of(manifest.category.as_deref(), has_romfs, patches, sites, dlls),
+            category: category_of(manifest.category.as_ref().and_then(|v| v.as_str()), has_romfs, patches, sites, dlls),
             thumb: thumb_of(&f.dir),
             off_by_parent: f.off_by_name && !leaf_off(&f.folder),
             off_by_name: f.off_by_name,
@@ -770,6 +771,13 @@ mod tests {
         assert_eq!(category_of(None, true, 0, 0, 1), "gameplay");
         assert_eq!(category_of(None, false, 0, 1, 1), "gameplay");
         assert_eq!(category_of(None, false, 2, 0, 0), "gameplay");
+    }
+
+    #[test]
+    fn mod_json_with_an_odd_category_keeps_its_name() {
+        let m: Manifest = serde_json::from_str(r#"{"name": "Gift info", "category": ["ui"]}"#).unwrap();
+        assert_eq!(m.name.as_deref(), Some("Gift info"));
+        assert_eq!(m.category.as_ref().and_then(|v| v.as_str()), None);
     }
 
     fn mk(root: &Path, rel: &str, files: &[&str]) {

@@ -16,14 +16,14 @@ export const en = {
     'nav.about': 'About',
     'nav.restartUpdate': 'Restart to update',
     'nav.updateTo': 'Update to {version}',
-    'window.title': 'CrestCompia',
-    'brand.title': 'CrestCompia',
+    'window.title': 'Eshmel Weave',
+    'brand.title': 'Eshmel Weave',
     'nav.playHelp': 'Start the game.',
     'nav.setupHelp': 'Choose your game files and build the game for this PC.',
-    'nav.settingsHelp': 'Picture, frame rate, window, sound and the launcher\'s own options.',
+    'nav.settingsHelp': 'Picture, frame rate, window, sound and controls of the game.',
     'nav.aboutHelp': 'Version, updates and credits.',
     'nav.mods': 'Mods',
-    // the tabs along the top (CrestCompia look)
+    // the tabs along the top (Eshmel Weave look)
     'nav.home': 'Home',
     'nav.news': "What's New",
     'nav.gameSettings': 'Game settings',

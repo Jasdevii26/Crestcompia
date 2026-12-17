@@ -46,9 +46,9 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `experimental.js` (34) Experimental features: the off-by-default switches of runtime/docs/experimental.json, imported at build time, so the launcher's Settings > Experimental tab, the Play page's chip...
 - `gameart.js` (349) The launcher drawn with the game's own menu art, read from the player's own game files when the launcher starts (Settings, Launcher, "Use the game's assets").
 - `host.js` (6) The WebKitGTK launcher on Linux (the Windows one is WebView2).
-- `i18n.js` (102)
+- `i18n.js` (99)
 - `main.js` (173)
-- `menu.js` (449) Game-menu behaviour for the launcher: a cursor that follows the focus, the arrow keys and a controller to move it, confirm and back, tabs on Q / E (L / R on a pad), the help box...
+- `menu.js` (450) Game-menu behaviour for the launcher: a cursor that follows the focus, the arrow keys and a controller to move it, confirm and back, tabs on Q / E (L / R on a pad), the help box...
 - `rusttext.js` (168)
 - `settings-schema.js` (196) Settings schema. Every key is described in runtime/docs/CONFIG.md.
 - `update.js` (29)
@@ -72,7 +72,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `main.rs` (1447) Launcher for the fefw recomp (Crest.exe).
 - `mod_browse.rs` (872) The Mods page's Browse tab: mods from GameBanana's public apiv11 for Fire Emblem: Fortune's Weave (game 26274), and optionally a curated JSON list (the launcher's `mods_registry...
 - `mod_install.rs` (1681) Installing a mod from an archive (.zip, .7z) or a folder into mods/, for the Mods page.
-- `mods.rs` (1028) The launcher's Mods page: the installed mods as the game finds them, their parts, their RomFS clashes, and the changes a player makes to them (switch a part on or off, change wh...
+- `mods.rs` (1036) The launcher's Mods page: the installed mods as the game finds them, their parts, their RomFS clashes, and the changes a player makes to them (switch a part on or off, change wh...
 - `nup.rs` (288) Reads a `.nup` package (https://github.com/a55uka/nup, format 1) and unpacks it into the folder layout the rest of the launcher expects: `<out>/base/{exefs,romfs}`, `<out>/updat...
 - `pad.rs` (157) From Recompia (same author, GPL-3.0-or-later): launcher/src-tauri/src/pad.rs.
 - `pipelines.rs` (395) The pipeline build before play (S1). `Crest.exe --build-pipelines` builds every pipeline the player's own earlier sessions recorded (pipeline_keys.bin in the run folder) into th...
@@ -91,13 +91,14 @@ Start here before searching the tree. The lifted game code is not in the repo an
 ## launcher/src/locales
 
 - `en.js` (751) English: the source text. Every key here is the fallback for the other packs.
-- `zh.js` (692) 简体中文。键与 en.js 一一对应；缺的键回退英文，不会显示原始 key。
+- `es.js` (363) Español. Lo que falta aquí sale en inglés (en.js es la tabla de origen): el inicio, los mods, las cuentas de guardado, el Set up y los nombres de los ajustes están traducidos;
+- `zh.js` (708) 简体中文。键与 en.js 一一对应；缺的键回退英文，不会显示原始 key。
 
 ## launcher/src/pages
 
 - `about.js` (161)
 - `mods.js` (908)
-- `play.js` (336)
+- `play.js` (344)
 - `settings.js` (560)
 - `setup.js` (340)
 

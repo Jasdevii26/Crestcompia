@@ -14,7 +14,7 @@ import { upd, notify, checkNow, available } from './update.js';
 import { initMenu, setKeys, setHelp, confirmBox, focusStart, resetViewFocus } from './menu.js';
 
 /*
- * The screens, as tabs along the top (the CrestCompia look): Home, What's New, Mods, Game settings, Settings. Setup has no tab
+ * The screens, as tabs along the top (the Eshmel Weave look): Home, What's New, Mods, Game settings, Settings. Setup has no tab
  * of its own: Home's Set up button and the Mods page's Build now open it, and Home's tab stays lit while it is open.
  * Game settings and Settings are the one Settings page (pages/settings.js) showing the game's sections or the launcher's own.
  * Back (Esc, B) returns to Home.
@@ -163,7 +163,7 @@ async function boot() {
   drawShell();
   // first run: no game files chosen yet
   go(cfg.dump_dir ? 'play' : 'setup', { firstRun: !cfg.dump_dir });
-  // The game's own menu art (gameart.js, Settings > "Use the game's assets") dressed the earlier look; the CrestCompia look has its
+  // The game's own menu art (gameart.js, Settings > "Use the game's assets") dressed the earlier look; the Eshmel Weave look has its
   // own picture slot on Home instead, so it is not read here and the option is not shown.
   if (!cfg.skip_update_check) checkNow(); // quietly: a failure only shows on the About page
 }

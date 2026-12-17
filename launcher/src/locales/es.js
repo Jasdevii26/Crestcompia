@@ -17,7 +17,7 @@ export const es = {
     'nav.updateTo': 'Actualizar a {version}',
     'nav.playHelp': 'Inicia el juego.',
     'nav.setupHelp': 'Elige los archivos de tu juego y compílalo para este PC.',
-    'nav.settingsHelp': 'Imagen, fps, ventana, sonido y mandos del juego.',
+    'nav.settingsHelp': 'Imagen, fps, ventana, sonido y controles del juego.',
     'nav.aboutHelp': 'Versión, actualizaciones y créditos.',
     'nav.mods': 'Mods',
     'nav.modsHelp': 'Los mods de tu carpeta mods: actívalos o desactívalos, elige cuál gana y quítalos.',
@@ -147,7 +147,7 @@ export const es = {
 
     // ----- Novedades -----
     'about.title': 'Novedades',
-    'about.intro': 'CrestCompia: Crest (recompilación estática de Fire Emblem: Fortune\'s Weave para PC) con tus mods y ajustes. Este es su launcher.',
+    'about.intro': 'Eshmel Weave: Crest (recompilación estática de Fire Emblem: Fortune\'s Weave para PC) con tus mods y ajustes. Este es su launcher.',
     'about.updates': 'Actualizaciones',
     'about.launcherWord': 'launcher',
     'about.report.title': 'Reporte de fallo',

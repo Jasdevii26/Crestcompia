@@ -3,7 +3,7 @@
  * is defined here and nowhere else. layout.css and components.css only reference var(--...).
  * To re-theme, edit this file (or add a [data-theme="name"] block and set it on <html>).
  *
- * The CrestCompia look: a dark rail on the left, tabs along the top, a large picture behind the Home page, a mint
+ * The Eshmel Weave look: a dark rail on the left, tabs along the top, a large picture behind the Home page, a mint
  * Play / Set up button and glassy cards. Every shape here is CSS or an SVG drawn for the launcher, and the fonts are the
  * system's. Nothing in this folder comes from the game or from another launcher.
  *

@@ -8,14 +8,14 @@ import { getVersion } from '@tauri-apps/api/app';
 import { upd, available } from '../update.js';
 
 /*
- * Home (the CrestCompia look): the player's picture behind the page, the launcher's name, the big Play button (Set up while the
+ * Home (the Eshmel Weave look): the player's picture behind the page, the launcher's name, the big Play button (Set up while the
  * game is not ready, which opens Setup), the folder buttons, what is missing, the game files, and three cards: the version
  * installed, the mods switched on, and What's New. The install and saves cards follow below the picture.
  *
  * The picture is the player's own: picked here with the picture button, scaled down to the screen and kept in the webview's local
  * storage under HERO_KEY (nothing is written next to the game, and the launcher ships no picture of its own).
  */
-const HERO_KEY = 'crestcompia.hero';
+const HERO_KEY = 'eshmelweave.hero';
 const HERO_MAX = 1920;
 
 /** Shows the saved picture behind Home, or the drawn gradient of theme.css when there is none. */
@@ -31,24 +31,32 @@ export function applyHero() {
   bg.style.setProperty('--hero-image', url ? `url("${url}")` : 'none');
 }
 
-/** A picked picture file as a JPEG data URL at most HERO_MAX wide (a phone photo would not fit in local storage as it is). */
-function shrink(file) {
+/** A picked picture file as a JPEG data URL at most HERO_MAX on its long side (a phone photo would not fit in local storage as it is). */
+// Read as a data: URL first: the launcher's content policy allows data: pictures, not blob: ones (tauri.conf.json img-src).
+function readAsData(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(new Error(t('home.pictureBad')));
+    r.readAsDataURL(file);
+  });
+}
+
+async function shrink(file) {
+  const src = await readAsData(file);
   return new Promise((resolve, reject) => {
     const img = new Image();
-    const src = URL.createObjectURL(file);
     img.onload = () => {
-      const k = Math.min(1, HERO_MAX / img.naturalWidth);
+      if (!img.naturalWidth || !img.naturalHeight) return reject(new Error(t('home.pictureBad')));
+      // at most HERO_MAX on the long side, so a tall photo stays small too
+      const k = Math.min(1, HERO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.naturalWidth * k));
       c.height = Math.max(1, Math.round(img.naturalHeight * k));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(src);
       resolve(c.toDataURL('image/jpeg', 0.86));
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(src);
-      reject(new Error(t('home.pictureBad')));
-    };
+    img.onerror = () => reject(new Error(t('home.pictureBad')));
     img.src = src;
   });
 }
@@ -193,7 +201,7 @@ export async function render(el, ctx) {
       <div class="page home">
         <section class="home-hero">
           <div class="wordmark">
-            <h1>Crest<span class="accent">Compia</span></h1>
+            <h1>Eshmel <span class="accent">Weave</span></h1>
             <p>${esc(t('home.subtitle'))}</p>
           </div>
           <div class="hero-actions row">
@@ -208,7 +216,7 @@ export async function render(el, ctx) {
           <p class="hero-status ${problems.length ? 'bad' : ''}">${esc(statusLine)}${problems.length > 1 ? ` ${esc(problems.slice(1).join(' '))}` : ''}</p>
           ${ov.not_writable ? `<p class="hero-status bad">${esc(t('common.notWritable', { path: ov.game_dir }))}</p>` : ''}
           <p class="hero-files">${esc(t('home.gameFiles'))} ${chosen ? esc(chosen.path) : esc(t('common.notSet'))}</p>
-          <div class="vcards">
+          <div class="vcards row">
             <button class="vcard" id="card-version" data-help="${esc(t('nav.aboutHelp'))}">
               <span class="vtag">${esc(t('home.installed'))}</span>
               <span class="vtitle">${esc(t('brand.title'))} ${esc(version)}</span>

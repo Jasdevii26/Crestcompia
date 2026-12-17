@@ -60,7 +60,7 @@ function monitorSize() {
 // the tab that was open, kept while the launcher runs (the page is rendered anew after a save)
 // one per scope: Game settings (the game's sections) and Settings (the launcher's own), two tabs of the top bar (main.js)
 const openTabs = { game: -1, launcher: -1 };
-// The launcher's "Use the game's assets" dressed the earlier look (gameart.js); the CrestCompia look does not read it, so it is not shown.
+// The launcher's "Use the game's assets" dressed the earlier look (gameart.js); the Eshmel Weave look does not read it, so it is not shown.
 const HIDDEN = new Set(['game_art']);
 
 const truthy = (v) => ['1', 'true', 'yes', 'on'].includes(String(v).trim().toLowerCase());

@@ -77,15 +77,12 @@ export async function setLang(code, redraw) {
  * from the configuration when the caller already has it, which saves one round trip.
  */
 export async function initLang(redraw, saved) {
-  // no language chosen yet: the system's, when it is a built-in one (a Spanish Windows opens in Spanish), else English
-  const system = String((typeof navigator !== 'undefined' && navigator.language) || '').toLowerCase().split('-')[0];
-  const fallback = BUILTIN[system] ? system : 'en';
-  let code = saved || fallback;
+  let code = saved || 'en';
   if (!saved) {
     try {
-      code = (await invoke('get_config')).lang || fallback;
+      code = (await invoke('get_config')).lang || 'en';
     } catch {
-      code = fallback;
+      code = 'en';
     }
   }
   try {
