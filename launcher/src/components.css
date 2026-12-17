@@ -30,8 +30,9 @@ code, .mono { font-family: var(--font-mono); font-size: var(--font-size-sm); let
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   transition: box-shadow var(--transition), transform var(--transition);
 }
-.rail-tile svg { width: 40px; height: 40px; }
-.rail-game.active .rail-tile { box-shadow: inset 0 0 0 2px var(--color-accent), 0 0 18px rgba(111, 224, 180, 0.35); }
+.rail-tile { overflow: hidden; }
+.rail-tile img { display: block; width: 100%; height: 100%; transform: scale(1.07); }
+.rail-game.active .rail-tile { box-shadow: 0 0 0 2px var(--color-accent), 0 0 18px rgba(111, 224, 180, 0.35); }
 .rail-game.active::before { content: ""; position: absolute; left: calc(var(--rail-width) / -2 + 2px); top: 18px; width: 4px; height: 22px; border-radius: 0 4px 4px 0; background: var(--color-accent); }
 .rail-game:hover .rail-tile { transform: translateY(-1px); }
 .rail-label { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); max-width: calc(var(--rail-width) - 8px); text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
