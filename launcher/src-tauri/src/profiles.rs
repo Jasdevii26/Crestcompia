@@ -44,10 +44,13 @@ struct Defs {
     profiles: Vec<Def>,
 }
 
-/// What `launcher-profiles.json` keeps for a profile that is on: each key's value before it (`None`: the key was not there).
+/// What `launcher-profiles.json` keeps for a profile that is on: each key's value before it (`None`: the key was not there), and the
+/// value the profile wrote, so off works on what was written even after a launcher update changed or dropped the profile.
 #[derive(Deserialize, Serialize, Default, Clone)]
 struct Saved {
     before: BTreeMap<String, Option<String>>,
+    #[serde(default)]
+    wrote: BTreeMap<String, String>,
 }
 
 #[derive(Deserialize, Serialize, Default)]
@@ -172,27 +175,44 @@ pub fn list(dir: &Path) -> Result<Vec<ProfileView>, String> {
         let matches = !on && keys.iter().all(holds);
         out.push(ProfileView { id: d.id, name: d.name, description: d.description, device: d.device, note: d.note, on, changed, matches, keys });
     }
+    // on, but no longer in this launcher's profiles.json: listed by its id so it can still be switched off
+    let known: Vec<String> = out.iter().map(|p| p.id.clone()).collect();
+    for (id, saved) in st.on.iter().filter(|(id, _)| !known.contains(id)) {
+        let keys: Vec<KeyView> = saved
+            .wrote
+            .iter()
+            .map(|(full, v)| {
+                let (section, key) = full.split_once('.').unwrap_or(("", full));
+                KeyView { section: section.into(), key: key.into(), value: v.clone(), current: ini.get(full).cloned() }
+            })
+            .collect();
+        let changed = keys.iter().filter(|k| !k.current.as_deref().is_some_and(|c| same(c, &k.value))).map(|k| format!("[{}] {}", k.section, k.key)).collect();
+        let name = [("en".to_string(), id.clone())].into();
+        out.push(ProfileView { id: id.clone(), name, description: Default::default(), device: Default::default(), note: Default::default(), on: true, changed, matches: false, keys });
+    }
     Ok(out)
 }
 
 /// Switches a profile on or off. Returns the keys left as the player set them when switching off (changed while it was on).
 pub fn set(dir: &Path, id: &str, on: bool) -> Result<Vec<String>, String> {
     let all = defs()?;
-    let d = all.iter().find(|d| d.id == id).ok_or_else(|| format!("no profile '{id}'"))?;
-    valid(d)?;
     let mut st = load_state(dir)?;
     let ini = read_ini(dir)?;
-    let edit = |k: &Key, value: Option<&str>| settings::Edit {
+    let edit = |section: &str, key: &str, value: Option<&str>| settings::Edit {
         file: "game".into(),
-        section: k.section.clone(),
-        key: k.key.clone(),
+        section: section.to_string(),
+        key: key.to_string(),
         value: value.unwrap_or_default().to_string(),
         remove: value.is_none(),
     };
     let mut kept = Vec::new();
     if on {
+        let d = all.iter().find(|d| d.id == id).ok_or_else(|| format!("no profile '{id}'"))?;
+        valid(d)?;
+        // already on (an earlier write may have failed after the state was saved): write the values again, keep what was before
         if st.on.contains_key(id) {
-            return Ok(kept);
+            let edits: Vec<_> = d.keys.iter().map(|k| edit(&k.section, &k.key, Some(&k.value))).collect();
+            return settings::apply(dir, &edits).map(|_| kept);
         }
         // another profile that is on and writes one of these keys: putting both back in the right order can't be promised
         for other in all.iter().filter(|o| o.id != id && st.on.contains_key(&o.id)) {
@@ -202,22 +222,29 @@ pub fn set(dir: &Path, id: &str, on: bool) -> Result<Vec<String>, String> {
             }
         }
         let before = d.keys.iter().map(|k| (full(k), ini.get(&full(k)).cloned())).collect();
-        // the state goes first: should the ini write fail, off still knows what to put back
-        st.on.insert(id.to_string(), Saved { before });
+        let wrote = d.keys.iter().map(|k| (full(k), k.value.clone())).collect();
+        // the state goes first: should the ini write fail, off still knows what to put back (and on again writes again)
+        st.on.insert(id.to_string(), Saved { before, wrote });
         save_state(dir, &st)?;
-        let edits: Vec<_> = d.keys.iter().map(|k| edit(k, Some(&k.value))).collect();
+        let edits: Vec<_> = d.keys.iter().map(|k| edit(&k.section, &k.key, Some(&k.value))).collect();
         settings::apply(dir, &edits)?;
     } else {
         let Some(saved) = st.on.get(id).cloned() else { return Ok(kept) };
+        // what was written; a state file from before `wrote` was kept falls back to the profile's keys
+        let wrote: BTreeMap<String, String> = if saved.wrote.is_empty() {
+            all.iter().find(|d| d.id == id).map(|d| d.keys.iter().map(|k| (full(k), k.value.clone())).collect()).unwrap_or_default()
+        } else {
+            saved.wrote.clone()
+        };
         let mut edits = Vec::new();
-        for k in &d.keys {
-            let now = ini.get(&full(k));
-            if !now.is_some_and(|c| same(c, &k.value)) {
-                kept.push(format!("[{}] {}", k.section, k.key));
+        for (f, value) in &wrote {
+            let (section, key) = f.split_once('.').unwrap_or(("", f));
+            if !ini.get(f).is_some_and(|c| same(c, value)) {
+                kept.push(format!("[{section}] {key}"));
                 continue;
             }
-            let was = saved.before.get(&full(k)).cloned().flatten();
-            edits.push(edit(k, was.as_deref()));
+            let was = saved.before.get(f).cloned().flatten();
+            edits.push(edit(section, key, was.as_deref()));
         }
         settings::apply(dir, &edits)?;
         st.on.remove(id);
@@ -285,6 +312,34 @@ mod tests {
         assert_eq!(kept, vec!["[nvn] dynres_target".to_string()]);
         let text = ini(&dir);
         assert!(text.contains("dynres_target = 45") && text.contains("fps60 = 0"));
+    }
+
+    #[test]
+    fn on_again_after_a_failed_write_writes_the_values() {
+        let dir = tmp("retry");
+        fs::write(dir.join("Crest.ini"), "[fefw]\nfps60 = 0\n").unwrap();
+        // the state says on but the ini was never written (a locked file, a crash between the two)
+        let st = State { on: [("ally-60fps".to_string(), Saved { before: [("fefw.fps60".to_string(), Some("0".to_string()))].into(), wrote: Default::default() })].into() };
+        save_state(&dir, &st).unwrap();
+        set(&dir, "ally-60fps", true).unwrap();
+        assert!(ini(&dir).contains("fps60 = 1"));
+        let v = list(&dir).unwrap().into_iter().find(|p| p.id == "ally-60fps").unwrap();
+        assert!(v.on && v.changed.is_empty());
+        set(&dir, "ally-60fps", false).unwrap();
+        assert!(ini(&dir).contains("fps60 = 0"));
+    }
+
+    #[test]
+    fn a_profile_gone_from_this_launcher_can_still_be_switched_off() {
+        let dir = tmp("orphan");
+        fs::write(dir.join("Crest.ini"), "[fefw]\noutput = 1440p\n").unwrap();
+        let st = State { on: [("old".to_string(), Saved { before: [("fefw.output".to_string(), Some("console".to_string()))].into(), wrote: [("fefw.output".to_string(), "1440p".to_string())].into() })].into() };
+        save_state(&dir, &st).unwrap();
+        let v = list(&dir).unwrap().into_iter().find(|p| p.id == "old").unwrap();
+        assert!(v.on && v.changed.is_empty());
+        set(&dir, "old", false).unwrap();
+        assert!(ini(&dir).contains("output = console"));
+        assert!(!dir.join(STATE_FILE).exists());
     }
 
     #[test]

@@ -466,6 +466,13 @@ export async function render(el, ctx) {
   // a mod is on when the game uses one of its parts; the switch turns every part it has on or off at once
   const modOn = (m) => !m.off_by_name && ((m.has_romfs && m.romfs_on) || (m.has_exefs && m.exefs_on));
   const modPartly = (m) => modOn(m) && m.has_romfs && m.has_exefs && m.romfs_on !== m.exefs_on;
+  // as profiles.rs `same`: case and spaces ignored, the spellings of on and off taken as one
+  const normValue = (v) => {
+    const s = String(v).trim().toLowerCase();
+    return ['1', 'true', 'on', 'yes'].includes(s) ? '1' : ['0', 'false', 'off', 'no'].includes(s) ? '0' : s;
+  };
+  const sameValue = (a, b) => normValue(a) === normValue(b);
+  let patchSwitched = false; // a mod with code patches was switched here since the last build
   const switchCtl = (attr, on, dis) =>
     `<label class="switch"><input type="checkbox" ${attr} ${on ? 'checked' : ''} ${dis}>${esc(t(on ? 'common.on' : 'common.off'))}</label>`;
 
@@ -479,7 +486,7 @@ export async function render(el, ctx) {
     if (p.note && pick(p.note)) hints.push(esc(pick(p.note)));
     if (p.on && p.changed.length) hints.push(`<span class="status-warn">${esc(t('mods.sw.changed', { list: p.changed.join(', ') }))}</span>`);
     if (p.matches) hints.push(esc(t('mods.sw.matches')));
-    const list = p.keys.map((k) => `<li><code>[${esc(k.section)}] ${esc(k.key)} = ${esc(k.value)}</code>${k.current != null && k.current !== k.value ? ` <span class="faint">${esc(t('mods.sw.now', { value: k.current }))}</span>` : ''}</li>`).join('');
+    const list = p.keys.map((k) => `<li><code>[${esc(k.section)}] ${esc(k.key)} = ${esc(k.value)}</code>${k.current != null && !sameValue(k.current, k.value) ? ` <span class="faint">${esc(t('mods.sw.now', { value: k.current }))}</span>` : ''}</li>`).join('');
     return `
       <div class="field" data-help="${esc(pick(p.description))}">
         <label class="name">${esc(pick(p.name))}<span class="hint">${esc(pick(p.description))}</span>${hints.map((h) => `<span class="hint">${h}</span>`).join('')}
@@ -508,7 +515,7 @@ export async function render(el, ctx) {
   // after a switch of a mod with code patches: the game has to be built again (Setup), whether the mod went on or off
   function switchesBuildBanner() {
     if (building) return buildBanner();
-    if (buildCurrent() || !snap.mods.some((m) => m.patches || m.sites)) return '';
+    if (buildCurrent() || !(patchSwitched || setupNeeded || snap.mods.some(needsBuild))) return '';
     return `<div class="banner warn">${icon('hammer')}<div><strong>${esc(t('mods.buildNeeded'))}</strong> ${esc(t('mods.sw.buildRest'))}</div>
       <span class="row"><button class="btn primary" id="mods-build" ${running() || busy ? 'disabled' : ''}>${icon('hammer')}${esc(t('mods.buildNow'))}</button>
       <button class="btn quiet" id="mods-to-setup">${esc(t('mods.openSetup'))}</button></span></div>`;
@@ -551,6 +558,7 @@ export async function render(el, ctx) {
         const on = c.checked;
         act(async () => {
           await api('mods_set_parts', { folder: m.folder, romfs: on && m.has_romfs, exefs: on && m.has_exefs });
+          if (m.patches || m.sites) patchSwitched = true;
           toast(t(on ? 'mods.sw.modOn' : 'mods.sw.modOff', { name: m.name }), 'ok');
         });
       }),
@@ -859,6 +867,7 @@ export async function render(el, ctx) {
     building = null;
     if (p.state === 'done') {
       setupNeeded = false;
+      patchSwitched = false;
       toast(t('mods.buildDone'), 'ok');
     } else if (p.state === 'error') toast(p.message || t('mods.buildFailed'), 'error');
     await load();

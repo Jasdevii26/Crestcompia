@@ -990,16 +990,24 @@ async fn mods_list(app: AppHandle) -> Result<mods::Snapshot, String> {
 
 // ---- the Mods page's Switches tab: settings profiles (profiles.rs) ----
 
+// Off the main thread, as the mods commands: a slow Crest.ini (an online-only OneDrive file) must not freeze the window.
 #[tauri::command]
-fn profiles_list(app: AppHandle) -> Result<Vec<profiles::ProfileView>, String> {
-    profiles::list(&mods_game_dir(&app)?)
+async fn profiles_list(app: AppHandle) -> Result<Vec<profiles::ProfileView>, String> {
+    let dir = mods_game_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || profiles::list(&dir)).await.map_err(|e| e.to_string())?
 }
 
 /// Waits, as the mods do, while the game (it reads Crest.ini at its start and the F1 menu writes it) or Set up runs.
 #[tauri::command]
-fn profiles_set(app: AppHandle, state: State<'_, Arc<setup::Shared>>, id: String, on: bool) -> Result<Vec<String>, String> {
+async fn profiles_set(app: AppHandle, state: State<'_, Arc<setup::Shared>>, id: String, on: bool) -> Result<Vec<String>, String> {
     mods_may_change(&app, &state)?;
-    profiles::set(&mods_game_dir(&app)?, &id, on)
+    let dir = mods_game_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _g = mods::write_lock();
+        profiles::set(&dir, &id, on)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 // The changes run off the main thread: a rename or a delete of a large mod must not freeze the window.
