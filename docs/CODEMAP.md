@@ -46,11 +46,11 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `experimental.js` (34) Experimental features: the off-by-default switches of runtime/docs/experimental.json, imported at build time, so the launcher's Settings > Experimental tab, the Play page's chip...
 - `gameart.js` (349) The launcher drawn with the game's own menu art, read from the player's own game files when the launcher starts (Settings, Launcher, "Use the game's assets").
 - `host.js` (6) The WebKitGTK launcher on Linux (the Windows one is WebView2).
-- `i18n.js` (98)
-- `main.js` (167)
-- `menu.js` (443) Game-menu behaviour for the launcher: a cursor that follows the focus, the arrow keys and a controller to move it, confirm and back, tabs on Q / E (L / R on a pad), the help box...
+- `i18n.js` (99)
+- `main.js` (173)
+- `menu.js` (450) Game-menu behaviour for the launcher: a cursor that follows the focus, the arrow keys and a controller to move it, confirm and back, tabs on Q / E (L / R on a pad), the help box...
 - `rusttext.js` (168)
-- `settings-schema.js` (194) Settings schema. Every key is described in runtime/docs/CONFIG.md.
+- `settings-schema.js` (196) Settings schema. Every key is described in runtime/docs/CONFIG.md.
 - `update.js` (29)
 - `util.js` (44)
 
@@ -69,16 +69,18 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `host_settings.rs` (36) `Crest-launcher.exe --describe-settings`: prints the settings of Crest.ini and controls.ini a launcher that hosts Crest can offer, as one JSON document (the format is in docs/HO...
 - `ini.rs` (281) A careful line editor for the runtime's ini files (Crest.ini, controls.ini).
 - `locale.rs` (112) Language packs: plain data files next to the launcher, `<launcher folder>/locales/<code>.json`.
-- `main.rs` (1418) Launcher for the fefw recomp (Crest.exe).
+- `main.rs` (1447) Launcher for the fefw recomp (Crest.exe).
 - `mod_browse.rs` (872) The Mods page's Browse tab: mods from GameBanana's public apiv11 for Fire Emblem: Fortune's Weave (game 26274), and optionally a curated JSON list (the launcher's `mods_registry...
 - `mod_install.rs` (1681) Installing a mod from an archive (.zip, .7z) or a folder into mods/, for the Mods page.
-- `mods.rs` (996) The launcher's Mods page: the installed mods as the game finds them, their parts, their RomFS clashes, and the changes a player makes to them (switch a part on or off, change wh...
+- `mods.rs` (1036) The launcher's Mods page: the installed mods as the game finds them, their parts, their RomFS clashes, and the changes a player makes to them (switch a part on or off, change wh...
 - `nup.rs` (288) Reads a `.nup` package (https://github.com/a55uka/nup, format 1) and unpacks it into the folder layout the rest of the launcher expects: `<out>/base/{exefs,romfs}`, `<out>/updat...
 - `pad.rs` (157) From Recompia (same author, GPL-3.0-or-later): launcher/src-tauri/src/pad.rs.
 - `pipelines.rs` (395) The pipeline build before play (S1). `Crest.exe --build-pipelines` builds every pipeline the player's own earlier sessions recorded (pipeline_keys.bin in the run folder) into th...
-- `play.rs` (535) Starts the game in the run folder, watches it, and reports how it ended.
+- `play.rs` (566) Starts the game in the run folder, watches it, and reports how it ended.
 - `prepare.rs` (454) `Crest-launcher.exe --prepare --game <dump folder or .nup> [--json] [--jobs N]`: Set up without a window, for a launcher that hosts Crest (the Dittobyte launcher, RecompLauncher...
-- `saves.rs` (584) Save backups: copies of the game's save folder in `save-backups/` of the run folder, made by the launcher before Play when something changed (the first Play, a new launcher vers...
+- `profiles.rs` (369) Settings profiles for the Mods page's Switches tab: a named set of existing Crest.ini keys (profiles.json next to Cargo.toml, built in) that a player switches on and off as one,...
+- `save_lock.rs` (288) Shared saves: a save folder ([fs] save_dir) that a cloud folder (Google Drive, OneDrive, Dropbox, Syncthing ...) keeps the same on several PCs.
+- `saves.rs` (628) Save backups: copies of the game's save folder in `save-backups/` of the run folder, made by the launcher before Play when something changed (the first Play, a new launcher vers...
 - `settings.rs` (489) Reads and edits the runtime's ini files in the run folder: Crest.ini (every key: runtime/docs/CONFIG.md) and controls.ini (the play-mode file the game writes on its first start).
 - `setup.rs` (1503) First-run setup from a source checkout. The repository ships no game code: every step runs one of the repository's own scripts on the player's PC, against the player's own dump,...
 - `status.rs` (174) `Crest-launcher.exe --status --game <dump folder or .nup>`: whether the game in the folder is set up and current for this release, and where its files are, for a launcher that h...
@@ -88,15 +90,16 @@ Start here before searching the tree. The lifted game code is not in the repo an
 
 ## launcher/src/locales
 
-- `en.js` (695) English: the source text. Every key here is the fallback for the other packs.
-- `zh.js` (690) 简体中文。键与 en.js 一一对应；缺的键回退英文，不会显示原始 key。
+- `en.js` (751) English: the source text. Every key here is the fallback for the other packs.
+- `es.js` (363) Español. Lo que falta aquí sale en inglés (en.js es la tabla de origen): el inicio, los mods, las cuentas de guardado, el Set up y los nombres de los ajustes están traducidos;
+- `zh.js` (708) 简体中文。键与 en.js 一一对应；缺的键回退英文，不会显示原始 key。
 
 ## launcher/src/pages
 
 - `about.js` (161)
-- `mods.js` (773)
-- `play.js` (212)
-- `settings.js` (553)
+- `mods.js` (908)
+- `play.js` (344)
+- `settings.js` (560)
 - `setup.js` (340)
 
 ## recomp/include/nxrecomp
@@ -186,9 +189,9 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `memguard.h` (43) Memory guard: a background thread polls the process's private commit (PrivateUsage);
 - `memory.h` (133) Guest address space on the host. Guest pointers are host pointers (identity map): the loader reserves each module's image at the address it was lifted for;
 - `menu_i18n.h` (15) Runtime menu translation (F1 overlay). Load a key = value table once and translate strings through nxrt::gfx::tr().
-- `mod_api.h` (279) Code mods as DLLs: the interface between the runtime and a mod (services/mods_dll.cpp loads them).
+- `mod_api.h` (300) Code mods as DLLs: the interface between the runtime and a mod (services/mods_dll.cpp loads them).
 - `mod_interfaces.h` (77) Named interface tables for code mods (NxModApi version 6, nxrt/mod_api.h).
-- `mod_panels.h` (34) The code mods' panels (mod API version 5, nxrt/mod_api.h add_panel;
+- `mod_panels.h` (47) The code mods' panels (mod API version 5, nxrt/mod_api.h add_panel;
 - `module.h` (159) Module loader and linker: maps an AArch64 ELF64 image (what nx2elf produces from an NSO, or any ET_DYN/ET_EXEC AArch64 ELF) at its base address, applies its dynamic relocations,...
 - `movie.h` (41) Host implementation of Nintendo's multimedia library (the `movie::` API of the SDK, a port of Android's stagefright) on Windows Media Foundation.
 - `movie_vdec.h` (20) movie::VideoDecoder of the Switch 2 movie library on the host (src/media/movie_vdec.cpp): AV1 through dav1d into the player's CPU frames, for a title with game::Info::movie_vide...
@@ -305,7 +308,7 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `haptic.cpp` (849) Haptic feedback (declarations in include/nxrt/haptic.h).
 - `input.cpp` (157) Input event queue, raw mouse accumulator and gamepad info table (declarations in include/nxrt/input.h).
 - `menu_i18n.cpp` (186) The F1 menu's translation table (declarations in include/nxrt/menu_i18n.h).
-- `overlay.cpp` (1620) Dear ImGui overlay (declarations in include/nxrt/overlay.h).
+- `overlay.cpp` (1710) Dear ImGui overlay (declarations in include/nxrt/overlay.h).
 - `pad_diag.cpp` (153) Controller diagnostics for the log (declarations in pad_diag.h).
 - `pad_diag.h` (17) What the log says about controllers beyond the pads that were opened, for "no controller connected" reports.
 - `platform.cpp` (795) SDL3 platform layer (declarations in include/nxrt/platform.h): window, fullscreen, raw relative mouse, gamepad hot-plug, Vulkan surface, and the translation of SDL events into n...
@@ -648,9 +651,9 @@ Start here before searching the tree. The lifted game code is not in the repo an
 - `input_source.cpp` (46) The input source the hid service reads (include/nxrt/input_source.h), and the vibration sink the hid service forwards to.
 - `logfault.cpp` (474) Log and fatal services (S3c): lm (ILogService / ILogger), fatal:u (fatal service) and fatal:p (private fatal service).
 - `misc.cpp` (1011) Small Horizon services of the title's Service Access Control list (S3c): csrng, ldr:ro, mm:u, hwopus, aoc:u, caps:u, caps:su, mii:u, irs, nfc:user, nfc:mf:u, nfp:user, ectx:aw, ...
-- `mod_hud.cpp` (79) The code mods' info cards, "crest.hud" version 1 (nxrt/mod_api.h NxModHudApi, docs/MOD_INTERFACES.md): each mod keeps one card, identified by its own NxModApi table, and the ove...
+- `mod_hud.cpp` (88) The code mods' info cards, "crest.hud" version 1 (nxrt/mod_api.h NxModHudApi, docs/MOD_INTERFACES.md): each mod keeps one card, identified by its own NxModApi table, and the ove...
 - `mod_interfaces.cpp` (106) Named interface tables for NxModApi version 6: contract in nxrt/mod_interfaces.h, rules in docs/MOD_INTERFACES.md.
-- `mods_dll.cpp` (903) Code mods as DLLs (nxrt/mod_api.h): every *.dll in the exefs/ folder of an installed mod (installed_mods(), common.cpp) is loaded when play mode starts;
+- `mods_dll.cpp` (907) Code mods as DLLs (nxrt/mod_api.h): every *.dll in the exefs/ folder of an installed mod (installed_mods(), common.cpp) is loaded when play mode starts;
 - `network.cpp` (1312) Offline network services (S3c): nifm, bsd, bsdcfg, ssl, nim:eca, friend, prepo, pctl, bcat, ldn, nsd, sfdnsres, ntc, ngct, ngc, notif.
 - `pl.cpp` (324) nn::pl:u and pl:s (S3c): the six shared system fonts in the 0x1100000-byte shared memory.
 - `power.cpp` (255) Power services (S3c): apm (IManager), apm:am (IManager, 8.0+), apm:p (IManagerPrivileged, 1.0-7.0.1), apm:sys (ISystemManager), psm (IPsmServer) with its IPsmSession, and the ap...

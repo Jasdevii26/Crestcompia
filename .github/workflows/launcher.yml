@@ -53,3 +53,16 @@ jobs:
       - name: Unit tests (cargo test)
         working-directory: launcher/src-tauri
         run: cargo test --locked
+
+      # A launcher to try from a pull request: the Windows build as make-release.ps1 makes it (no installer), kept as the run's
+      # artifact for 14 days. Put it in place of Crest-launcher.exe in an installed package to try the change.
+      - name: Launcher for testing (Windows, pull requests)
+        if: runner.os == 'Windows' && github.event_name != 'push'
+        run: npm run tauri build -- --no-bundle
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows' && github.event_name != 'push'
+        with:
+          name: Crest-launcher-pr
+          path: launcher/src-tauri/target/release/Crest-launcher.exe
+          retention-days: 14

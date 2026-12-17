@@ -1,5 +1,5 @@
 import { api, esc, icon, refreshIcons, toast, errText } from '../util.js';
-import { t } from '../i18n.js';
+import { t, getLang } from '../i18n.js';
 import { nativeGame } from '../host.js';
 
 /*
@@ -9,9 +9,13 @@ import { nativeGame } from '../host.js';
  * Layout and features after metrist38/fefw-recomp #272 (launcher mod manager, GPL-3), in this launcher's look and with the game's rules.
  * The Browse tab (off unless Settings > Launcher > Browse mods is on) after metrist38/fefw-recomp #275, #289 and #291 (mod browser,
  * GPL-3): GameBanana, plus a mod list of the player's choosing; a download goes through the same install panel as an archive.
+ * The Switches tab (the first one): every installed mod with one switch (all its parts on or off), and the settings profiles of
+ * profiles.rs (a named set of Crest.ini keys, such as 60 FPS for ROG Ally) switched the same way. A mod with code patches still needs
+ * Setup to build the game again after a switch; the tab says so and offers the build.
  */
 
 const SORTS = ['likes', 'downloads', 'updated', 'newest'];
+const HELP = { switches: 'mods.helpSwitches', installed: 'mods.help', browse: 'mods.helpBrowse' };
 const day = (s) => (s ? new Date(s * 1000).toLocaleDateString() : '');
 const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
 
@@ -33,7 +37,12 @@ export async function render(el, ctx) {
   const native = nativeGame(cfg.runner);
   const browseOn = !!cfg.mods_browse;
   const registry = !!(cfg.mods_registry || '').trim();
-  let tab = 0; // 0 installed, 1 browse
+  const TABS = ['switches', 'installed', ...(browseOn ? ['browse'] : [])];
+  let tab = 'switches';
+  let profiles = []; // profiles.rs: settings profiles for the Switches tab
+  let profilesErr = '';
+  // a text of profiles.json in the launcher's language, else English
+  const pick = (m) => (m && (m[getLang()] || m[getLang().split('-')[0]] || m.en)) || '';
   let previewFrom = ''; // the mod a downloaded preview came from (its source is a temporary folder)
   // the Browse tab: one list of results, and the details of one mod over it
   const br = { source: registry ? 'all' : 'gamebanana', sort: 'likes', query: '', items: [], page: 0, more: false, loading: false, loaded: false, regErr: '', gbErr: '' };
@@ -50,6 +59,12 @@ export async function render(el, ctx) {
       error = '';
     } catch (e) {
       error = errText(e);
+    }
+    try {
+      profiles = await api('profiles_list');
+      profilesErr = '';
+    } catch (e) {
+      profilesErr = errText(e);
     }
   }
 
@@ -137,7 +152,7 @@ export async function render(el, ctx) {
       // several files (versions, variants, optional parts): the player picks on the details page
       busy = false;
       endOp();
-      tab = 1;
+      tab = 'browse';
       toast(t('mods.updatePick', { name: m.name }), 'ok');
       detail = { item: d.item, data: d, loading: false, error: '' };
       return draw();
@@ -332,20 +347,21 @@ export async function render(el, ctx) {
     lastView = view;
     el.innerHTML = `
       <div class="page">
-        ${browseOn ? tabsBar() : ''}
+        ${tabsBar()}
         <div class="page-scroll">
           ${error ? `<div class="banner danger">${icon('circle-x')}<div>${esc(error)}</div></div>` : ''}
           ${native ? `<div class="banner info">${icon('info')}<div>${esc(t('mods.nativeDllNote'))}</div></div>` : ''}
           ${running() ? `<div class="banner warn">${icon('triangle-alert')}<div>${esc(t('mods.gameRunning'))}</div></div>` : ''}
           ${workCard()}
-          ${tab === 1 ? browseView() : installedView(tops)}
+          ${tab === 'browse' ? browseView() : tab === 'switches' ? switchesView() : installedView(tops)}
         </div>
       </div>`;
     refreshIcons();
     const sc = el.querySelector('.page-scroll');
     if (sc && keep) sc.scrollTop = keep;
     wire(tops);
-    if (tab === 1) wireBrowse();
+    if (tab === 'browse') wireBrowse();
+    if (tab === 'switches') wireSwitches();
     if (op) el.querySelector('.work-card')?.scrollIntoView({ block: 'nearest' });
     if (op && !opTimer) opTimer = setInterval(pollProgress, 300);
     if (!op && opTimer) {
@@ -400,11 +416,12 @@ export async function render(el, ctx) {
   }
 
   function tabsBar() {
-    const names = [t('mods.tabInstalled'), t('mods.tabBrowse')];
+    const NAMES = { switches: 'mods.tabSwitches', installed: 'mods.tabInstalled', browse: 'mods.tabBrowse' };
+    const names = TABS.map((id) => t(NAMES[id]));
     return `<div class="tabs">
       <button class="turn" tabindex="-1" data-turn="-1" aria-hidden="true">« <span class="key kbd">Q</span><span class="key pad">L</span></button>
       <div class="tablist" role="tablist">${names
-        .map((n, i) => `<button class="tab ${i === tab ? 'active' : ''}" role="tab" tabindex="-1" data-tab="${i}" aria-selected="${i === tab}">${esc(n)}</button>`)
+        .map((n, i) => `<button class="tab ${TABS[i] === tab ? 'active' : ''}" role="tab" tabindex="-1" data-tab="${i}" aria-selected="${TABS[i] === tab}">${esc(n)}</button>`)
         .join('')}</div>
       <button class="turn" tabindex="-1" data-turn="1" aria-hidden="true"><span class="key kbd">E</span><span class="key pad">R</span> »</button>
     </div>`;
@@ -442,6 +459,122 @@ export async function render(el, ctx) {
         ${installCard()}
         ${clashesCard()}
         ${snap.mods.length ? modCards(tops) : `<div class="card"><p class="dim">${esc(t('mods.none', { dir: snap.mods_dir }))}</p></div>`}`;
+  }
+
+  // ---- Switches ----
+
+  // a mod is on when the game uses one of its parts; the switch turns every part it has on or off at once
+  const modOn = (m) => !m.off_by_name && ((m.has_romfs && m.romfs_on) || (m.has_exefs && m.exefs_on));
+  const modPartly = (m) => modOn(m) && m.has_romfs && m.has_exefs && m.romfs_on !== m.exefs_on;
+  // as profiles.rs `same`: case and spaces ignored, the spellings of on and off taken as one
+  const normValue = (v) => {
+    const s = String(v).trim().toLowerCase();
+    return ['1', 'true', 'on', 'yes'].includes(s) ? '1' : ['0', 'false', 'off', 'no'].includes(s) ? '0' : s;
+  };
+  const sameValue = (a, b) => normValue(a) === normValue(b);
+  let patchSwitched = false; // a mod with code patches was switched here since the last build
+  const switchCtl = (attr, on, dis) =>
+    `<label class="switch"><input type="checkbox" ${attr} ${on ? 'checked' : ''} ${dis}>${esc(t(on ? 'common.on' : 'common.off'))}</label>`;
+
+  function profileRow(p) {
+    const dis = locked() ? 'disabled' : '';
+    const notes = [];
+    if (p.device && pick(p.device)) notes.push(`<span class="chip ok">${icon('gamepad-2')}${esc(t('mods.sw.forDevice', { device: pick(p.device) }))}</span>`);
+    notes.push(`<span class="chip">${icon('settings')}${esc(t(p.keys.length === 1 ? 'mods.sw.keysOne' : 'mods.sw.keys', { count: p.keys.length }))}</span>`);
+    if (p.on && p.changed.length) notes.push(`<span class="chip warn">${icon('triangle-alert')}${esc(t('mods.sw.changedChip', { count: p.changed.length }))}</span>`);
+    const hints = [];
+    if (p.note && pick(p.note)) hints.push(esc(pick(p.note)));
+    if (p.on && p.changed.length) hints.push(`<span class="status-warn">${esc(t('mods.sw.changed', { list: p.changed.join(', ') }))}</span>`);
+    if (p.matches) hints.push(esc(t('mods.sw.matches')));
+    const list = p.keys.map((k) => `<li><code>[${esc(k.section)}] ${esc(k.key)} = ${esc(k.value)}</code>${k.current != null && !sameValue(k.current, k.value) ? ` <span class="faint">${esc(t('mods.sw.now', { value: k.current }))}</span>` : ''}</li>`).join('');
+    return `
+      <div class="field sw" data-help="${esc(pick(p.description))}">
+        <label class="name">${esc(pick(p.name))}<span class="hint">${esc(pick(p.description))}</span>${hints.map((h) => `<span class="hint">${h}</span>`).join('')}
+          <span class="chips">${notes.join('')}</span>
+          <details class="clash"><summary>${esc(t('mods.sw.showKeys'))}</summary><ul class="notes">${list}</ul></details></label>
+        <div class="control">${switchCtl(`data-profile="${esc(p.id)}"`, p.on, dis)}</div>
+      </div>`;
+  }
+
+  function modRow(m) {
+    const on = modOn(m);
+    const dis = locked() || m.off_by_parent ? 'disabled' : '';
+    const hints = [];
+    if (m.description) hints.push(esc(m.description));
+    if (m.off_by_parent) hints.push(`<span class="status-warn">${esc(t('mods.offByParentHint'))}</span>`);
+    if (modPartly(m)) hints.push(esc(t('mods.sw.partly')));
+    if (m.patches || m.sites) hints.push(esc(t('mods.sw.patchHint')));
+    else if (m.dlls) hints.push(esc(t('mods.sw.dllHint')));
+    return `
+      <div class="field sw" data-help="${esc(m.description || m.folder)}">
+        <label class="name">${esc(m.name)}${hints.map((h) => `<span class="hint">${h}</span>`).join('')}<span class="chips">${partsChips(m)}</span></label>
+        <div class="control">${switchCtl(`data-swmod="${esc(m.folder)}"`, on, dis)}</div>
+      </div>`;
+  }
+
+  // after a switch of a mod with code patches: the game has to be built again (Setup), whether the mod went on or off
+  function switchesBuildBanner() {
+    if (building) return buildBanner();
+    if (buildCurrent() || !(patchSwitched || setupNeeded || snap.mods.some(needsBuild))) return '';
+    return `<div class="banner warn">${icon('hammer')}<div><strong>${esc(t('mods.buildNeeded'))}</strong> ${esc(t('mods.sw.buildRest'))}</div>
+      <span class="row"><button class="btn primary" id="mods-build" ${running() || busy ? 'disabled' : ''}>${icon('hammer')}${esc(t('mods.buildNow'))}</button>
+      <button class="btn quiet" id="mods-to-setup">${esc(t('mods.openSetup'))}</button></span></div>`;
+  }
+
+  // The Switches tab in three groups (the Eshmel Weave look): Gameplay, Interface and Performance. A mod's group is its mod.json
+  // "category" (mods.rs ModEntry.category: gameplay, interface or performance); the settings profiles are Performance.
+  const GROUPS = [
+    ['gameplay', 'swords', 'mods.group.gameplay'],
+    ['interface', 'layout-dashboard', 'mods.group.interface'],
+    ['performance', 'gauge', 'mods.group.performance'],
+  ];
+  const groupOf = (m) => (GROUPS.some(([id]) => id === m.category) ? m.category : 'gameplay');
+
+  function switchesView() {
+    const dllWarn = !native && snap.mods.some((m) => m.dlls) && !snap.dll_mods ? `<div class="banner warn">${icon('plug')}<div>${esc(t('mods.dllOff'))}</div></div>` : '';
+    const groups = GROUPS.map(([id, ic, key]) => {
+      const list = snap.mods.filter((m) => groupOf(m) === id);
+      const profs = id === 'performance' ? profiles : [];
+      if (!list.length && !profs.length && !(id === 'performance' && profilesErr)) return '';
+      const on = list.filter(modOn).length + profs.filter((p) => p.on).length;
+      return `
+        <h3 class="group-title">${icon(ic)}${esc(t(key))}<span class="count">${esc(t('mods.group.count', { on, all: list.length + profs.length }))}</span></h3>
+        ${id === 'performance' && profilesErr ? `<div class="banner danger">${icon('circle-x')}<div>${esc(profilesErr)}</div></div>` : ''}
+        <div class="fields">${profs.map(profileRow).join('')}${list.map(modRow).join('')}</div>`;
+    }).join('');
+    return `
+      ${switchesBuildBanner()}
+      ${dllWarn}
+      ${groups}
+      ${snap.mods.length ? '' : `<p class="dim">${esc(t('mods.none', { dir: snap.mods_dir }))}</p>`}
+      <p class="faint">${esc(t('mods.sw.groupsNote'))}</p>`;
+  }
+
+  function wireSwitches() {
+    el.querySelectorAll('[data-profile]').forEach((c) =>
+      c.addEventListener('change', () => {
+        const p = profiles.find((x) => x.id === c.dataset.profile);
+        if (!p) return;
+        const on = c.checked;
+        act(async () => {
+          const kept = await api('profiles_set', { id: p.id, on });
+          toast(t(on ? 'mods.sw.profileOn' : 'mods.sw.profileOff', { name: pick(p.name) }), 'ok');
+          if (kept.length) toast(t('mods.sw.kept', { list: kept.join(', ') }), 'error');
+        });
+      }),
+    );
+    el.querySelectorAll('[data-swmod]').forEach((c) =>
+      c.addEventListener('change', () => {
+        const m = snap.mods.find((x) => x.folder === c.dataset.swmod);
+        if (!m) return;
+        const on = c.checked;
+        act(async () => {
+          await api('mods_set_parts', { folder: m.folder, romfs: on && m.has_romfs, exefs: on && m.has_exefs });
+          if (m.patches || m.sites) patchSwitched = true;
+          toast(t(on ? 'mods.sw.modOn' : 'mods.sw.modOff', { name: m.name }), 'ok');
+        });
+      }),
+    );
   }
 
   // ---- Browse ----
@@ -609,7 +742,7 @@ export async function render(el, ctx) {
     try {
       preview = await api('mods_download', { item, file: f });
       previewFrom = item.name;
-      tab = 0; // the install panel is on the Installed tab
+      tab = 'installed'; // the install panel is on the Installed tab
       ctx.help(t('mods.help'));
     } catch (e) {
       toast(errText(e), 'error');
@@ -670,14 +803,15 @@ export async function render(el, ctx) {
 
   function wire(tops) {
     const turnTo = (n) => {
-      if (n === tab || busy) return;
-      tab = n;
-      ctx.help(t(tab === 1 ? 'mods.helpBrowse' : 'mods.help'));
+      if (TABS[n] === tab || busy) return;
+      tab = TABS[n];
+      ctx.help(t(HELP[tab]));
       draw();
-      if (tab === 1 && !br.loaded && !br.loading) fetchPage(false);
+      if (tab === 'browse' && !br.loaded && !br.loading) fetchPage(false);
     };
+    const at = () => TABS.indexOf(tab);
     el.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => turnTo(Number(b.dataset.tab))));
-    el.querySelectorAll('[data-turn]').forEach((b) => b.addEventListener('click', () => turnTo((tab + 1) % 2)));
+    el.querySelectorAll('[data-turn]').forEach((b) => b.addEventListener('click', () => turnTo((at() + Number(b.dataset.turn) + TABS.length) % TABS.length)));
     el.querySelector('#mods-folder')?.addEventListener('click', () => api('open_mods_dir').catch((e) => toast(errText(e), 'error')));
     el.querySelector('#mods-add-archive')?.addEventListener('click', () => addFrom('archive'));
     el.querySelector('#mods-add-folder')?.addEventListener('click', () => addFrom('folder'));
@@ -745,6 +879,7 @@ export async function render(el, ctx) {
     building = null;
     if (p.state === 'done') {
       setupNeeded = false;
+      patchSwitched = false;
       toast(t('mods.buildDone'), 'ok');
     } else if (p.state === 'error') toast(p.message || t('mods.buildFailed'), 'error');
     await load();
@@ -766,7 +901,7 @@ export async function render(el, ctx) {
     opTimer = null;
     return true;
   });
-  ctx.help(t('mods.help'));
+  ctx.help(t(HELP[tab]));
   draw();
   await load();
   draw();

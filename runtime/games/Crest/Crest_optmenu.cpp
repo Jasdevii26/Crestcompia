@@ -415,7 +415,7 @@ void rate_set(int i) {
         ini_write("fefw", "fps60", i == 1 ? "1" : "0");
         if (ini_on("fps120")) ini_write("fefw", "fps120", "0");
     }
-    play_set_rate(i == 2 ? 120 : i == 1 ? 60 : 30);
+    play_set_rate(power_rate(i == 2 ? 120 : i == 1 ? 60 : 30));   // on battery the battery profile's rate holds (Crest_power.cpp)
 }
 void rate_name(int i, char* out, size_t n) { std::snprintf(out, n, "%s", i == 2 ? "120 fps" : i == 1 ? "60 fps" : "30 fps"); }
 int cap_count() { return static_cast<int>(std::size(kFpsChoices)); }
