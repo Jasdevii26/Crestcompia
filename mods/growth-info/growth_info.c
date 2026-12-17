@@ -4,7 +4,9 @@
  * class screens of the temple: "Cambiar de clase" and "Examen de aptitud". While the cursor is on a class, a card on the game's screen
  * (crest.hud, runtime/docs/MOD_INTERFACES.md) lists every stat with the rate in the unit's current class, the rate in the class under
  * the cursor and the difference. The same table is in the mod's panel (the Mods window, F8, or the menu's Mods tab), which keeps the
- * last one shown.
+ * last one shown. In the character window (and wherever the game shows the same block of stats, such as the recruitment card),
+ * the value of each stat is coloured by the unit's current class: green when the class raises that stat's growth, red when it
+ * lowers it, the game's own colour when it leaves it alone. No numbers there.
  *
  * Nothing from the game is in this file. The rates are the game's own: the mod calls the function the game's level-up uses
  * (personal rate, or the class's base rate when the character has none, plus the class's modifier, plus skills and mount), on the
@@ -21,10 +23,13 @@
  *   - a unit keeps its PersonData at +0x188 and its JobData at +0x190; a JobData's name label (MJID_...) is at +0x20 and a
  *     PersonData's (MPID_...) at +0x20, both as the game's data tables lay them out.
  * The mod finds the menu by putting a function of its own (make_function) in slot 88 of both vtables: it notes the menu and calls
- * the game's function. Everything else is read once per frame on the main thread; besides those two slots the mod never writes game memory.
+ * the game's function. Everything else is read once per frame on the main thread. The colours come from three inline hooks
+ * (growth_info.sites, so the game needs Set up after installing) described at SITE_ROWS_BEGIN below; they write the colour of
+ * the stat value's text, as the game does for a raised or lowered value. Besides those slots and colours the mod never writes
+ * game memory.
  *
  * Settings, in growth_info.ini in the mod's folder (beside exefs/), also written by the panel: `lang = USes` (the folder under Msg/
- * the names come from, e.g. USen), `card = 1|0`.
+ * the names come from, e.g. USen), `card = 1|0`, `colors = 1|0`.
  *
  * Build: build.sh (MinGW-w64 on Linux) or build.cmd (clang on Windows). The DLL needs only the system's msvcrt.dll.
  */
@@ -43,6 +48,7 @@ static const NxModApi* g_api;
 static char g_dir[512];
 static char g_lang[16] = "USes";
 static int g_card = 1;   /* show the card on the class screens (growth_info.ini card =) */
+static int g_colors = 1; /* colour the character window's stat values by the class (growth_info.ini colors =) */
 static const NxModHudApi* g_hud;
 
 static void logf_(int level, const char* fmt, ...) __attribute__((format(printf, 2, 3)));
@@ -73,6 +79,26 @@ static const struct {
     {0x20c98a8, 0x16e98b0},   /* ClassChangeJobMenu */
     {0x20ca690, 0x16ecf00},   /* ProcClassTrialJobMenu */
 };
+/* The stat numbers of the character window, coloured by the unit's class (green: the class raises that stat's growth, red: it
+ * lowers it). These need the hook sites in growth_info.sites (so Set up after installing):
+ *   - 0x71015b9e48 / 0x71015b9e4c: the basic-status update (0x71015b9dd0, used by the character window's page 0) before and
+ *     after it fills its rows; x7 is the unit there;
+ *   - 0x71015b9d2c: in the row loop (0x71015b9bc0), right after a row was filled (0x71018c2810): x22 is the row's control and
+ *     the row's stat info is at sp+0x20, its first word the stat's display id (0x1c + the stat's index, the game's table at
+ *     0x7101c1a1a8 maps 0x1c..0x24 to 0..8);
+ * and colour the row's value as the game colours a raised or lowered value (0x71018c4680): the control's child named "Text"
+ * (0x71018bab50), checked to be a text pane (its type at vtable +0x10, compared with 0x71022818f0 and its parents), then
+ * 0x710058f8a0 gives the object whose colour is at +0xc. The game's own colour table (0x71022995e0) has the normal colour at
+ * +0x24 and the raised / lowered colours at +0x34 / +0x38. */
+#define SITE_ROWS_BEGIN 0x15b9e48ull
+#define SITE_ROWS_END 0x15b9e4cull
+#define SITE_ROW_DONE 0x15b9d2cull
+#define FIND_CHILD_FN 0x18bab50ull
+#define TEXT_TYPE 0x22818f0ull
+#define TEXT_TYPE_GUARD 0x22818f8ull
+#define COLOR_OBJ_FN 0x58f8a0ull
+#define PALETTE 0x22995e0ull
+#define JOB_GROWTH_MOD 0x178          /* s16[stat]: the class's growth modifier (Job.bin column group after the base growths) */
 static const uint64_t ITEM_VTABLES[2] = {0x20c9658, 0x20cae68};   /* ClassChangeJobMenuItem, ClassTrialJobMenuItem */
 
 /* the code these offsets were read from: growth's reads of the two tables, the info update's reads of the menu and the item */
@@ -90,6 +116,14 @@ static const struct {
     {0x16e9a54, 0xf9421660u}, /* ldr x0, [x19, #0x428] */
     {0x16ecf1c, 0xf940aa60u}, /* ldr x0, [x19, #0x150] (the exam's override) */
     {0x16ecf40, 0xf9421661u}, /* ldr x1, [x19, #0x428] */
+    {0x15b9dfc, 0xaa0103e7u}, /* mov x7, x1 (the basic-status update keeps the unit in x7) */
+    {0x15b9e48, 0x97ffff5eu}, /* bl 0x15b9bc0 (its row loop) */
+    {0x15b9d28, 0x940c22bau}, /* bl 0x18c2810 (fill one row) */
+    {0x15b9d2c, 0xf94023e1u}, /* ldr x1, [sp, #0x40] */
+    {0x18c4700, 0x97ffd914u}, /* bl 0x18bab50 (the game's own colouring: find "Text") */
+    {0x18c4734, 0xf9477108u}, /* ldr x8, [x8, #0xee0] (the text pane type) */
+    {0x18c4794, 0x97b32c43u}, /* bl 0x58f8a0 */
+    {0x18c47a4, 0xb9000c08u}, /* str w8, [x0, #0xc] (the colour) */
 };
 
 static uint64_t peek64(uint64_t a) { return g_api->is_mapped(a, 8) ? *(volatile const uint64_t*)a : 0; }
@@ -415,6 +449,66 @@ static void on_update_info(Ctx* c, void* user) {
     c->x[0] = g_api->call_guest(c, g_orig[which], args, 1);
 }
 
+/* ---------------------------------------------------------------- colouring the character window's stat values */
+
+/* the unit whose basic status rows are being filled, and the guest thread's Ctx doing it (no thread-local storage: with some MinGW
+ * toolchains it would need libwinpthread) */
+static Ctx* volatile g_rows_ctx;
+static volatile uint64_t g_rows_unit;
+
+static void on_rows_begin(Ctx* c, uint64_t addr, void* user) {
+    (void)addr;
+    (void)user;
+    g_rows_unit = __atomic_load_n(&g_colors, __ATOMIC_RELAXED) ? c->x[7] : 0;
+    g_rows_ctx = c;
+}
+
+static void on_rows_end(Ctx* c, uint64_t addr, void* user) {
+    (void)addr;
+    (void)user;
+    if (g_rows_ctx == c) g_rows_ctx = NULL;
+}
+
+static void on_row_done(Ctx* c, uint64_t addr, void* user) {
+    (void)addr;
+    (void)user;
+    const uint64_t unit = g_rows_unit;
+    if (g_rows_ctx != c || !unit) return;
+    const uint64_t ctrl = c->x[22], sp = c->x[31];
+    if (!ctrl || !g_api->is_mapped(sp + 0x20, 4)) return;
+    const int s = (int)*(volatile const uint32_t*)(sp + 0x20) - 0x1c;
+    if (s < 0 || s >= NSTATS) return;
+    const uint64_t job = peek64(unit + UNIT_JOB);
+    if (!job || !g_api->is_mapped(job + JOB_GROWTH_MOD, 2 * NSTATS)) return;
+    const int16_t mod = *(volatile const int16_t*)(job + JOB_GROWTH_MOD + 2 * (uint64_t)s);
+    const uint64_t base = g_api->main_base;
+    /* the game's colour table and the text pane type, only once the game has set them up */
+    if (!g_api->is_mapped(base + TEXT_TYPE_GUARD, 1) || !(*(volatile const uint8_t*)(base + TEXT_TYPE_GUARD) & 1)) return;
+    const uint64_t pal = base + PALETTE;
+    if (!g_api->is_mapped(pal + 0x24, 0x18)) return;
+    if (mod == 0) return;   /* neutral: the game's own colour stays (white, or its colour for a stat raised or lowered for now) */
+    /* the game's colours are r g b a bytes (the layout library's colour type); red is its own colour for a lowered value, green a
+     * fixed one with the normal colour's alpha. Not set up yet (zero, or no alpha): leave the game's colour. */
+    const uint32_t normal = *(volatile const uint32_t*)(pal + 0x24), red = *(volatile const uint32_t*)(pal + 0x38);
+    if (!(normal >> 24) || !(red >> 24)) return;
+    const uint32_t color = mod < 0 ? red : (normal & 0xff000000u) | 0x70e060u;   /* r 0x60, g 0xe0, b 0x70 */
+    static const char text_name[] = "Text";
+    const uint64_t name_arg[2] = {(uint64_t)(uintptr_t)text_name, 4};
+    const uint64_t args1[2] = {ctrl, (uint64_t)(uintptr_t)name_arg};
+    const uint64_t pane = g_api->call_guest(c, base + FIND_CHILD_FN, args1, 2);
+    if (!pane || !g_api->is_mapped(pane, 8)) return;
+    const uint64_t vt = peek64(pane);
+    const uint64_t type_fn = vt ? peek64(vt + 0x10) : 0;
+    if (!type_fn || !g_api->is_function(type_fn)) return;
+    const uint64_t a0[1] = {pane};
+    uint64_t t = g_api->call_guest(c, type_fn, a0, 1);
+    for (int depth = 0; t && t != base + TEXT_TYPE && depth < 16; ++depth) t = peek64(t);
+    if (t != base + TEXT_TYPE) return;
+    const uint64_t obj = g_api->call_guest(c, base + COLOR_OBJ_FN, a0, 1);
+    if (!obj || !g_api->is_mapped(obj + 0xc, 4)) return;
+    *(volatile uint32_t*)(obj + 0xc) = color;
+}
+
 /* ---------------------------------------------------------------- panel and settings */
 
 static void save_settings(void);
@@ -429,6 +523,11 @@ static void panel(const NxModUi* ui, void* user) {
         }
     } else {
         ui->text_disabled("La tarjeta en pantalla necesita un Crest con crest.hud; aquí solo está este panel.");
+    }
+    int colors = __atomic_load_n(&g_colors, __ATOMIC_RELAXED);
+    if (ui->checkbox("Colorear los atributos en la ventana del personaje (verde: la clase los sube más, rojo: menos)", &colors)) {
+        __atomic_store_n(&g_colors, colors, __ATOMIC_RELAXED);
+        save_settings();
     }
     const int pub = __atomic_load_n(&g_pub, __ATOMIC_ACQUIRE);
     if (pub < 0 || !g_tables[pub].valid) {
@@ -458,7 +557,7 @@ static void panel(const NxModUi* ui, void* user) {
 static void save_settings(void) {
     char path[600], text[96];
     snprintf(path, sizeof path, "%s/growth_info.ini", g_dir);
-    const int n = snprintf(text, sizeof text, "lang = %s\ncard = %d\n", g_lang, g_card);
+    const int n = snprintf(text, sizeof text, "lang = %s\ncard = %d\ncolors = %d\n", g_lang, g_card, g_colors);
     if (!g_api->write_file(path, text, (uint64_t)n)) logf_(1, "could not write %s", path);
     __atomic_store_n(&g_settings_changed, 1, __ATOMIC_RELAXED);
 }
@@ -475,6 +574,7 @@ static void read_settings(const char* mod_dir) {
         if (sscanf(line, " %31[a-z_] = %15[A-Za-z0-9-]", key, val) != 2) continue;
         if (!strcmp(key, "lang")) snprintf(g_lang, sizeof g_lang, "%s", val);
         if (!strcmp(key, "card")) g_card = atoi(val) != 0;
+        if (!strcmp(key, "colors")) g_colors = atoi(val) != 0;
     }
 }
 
@@ -545,6 +645,12 @@ EXPORT int nxmod_init(const NxModApi* api, const char* mod_dir) {
     if (api->version >= 6 && api->size >= offsetof(NxModApi, get_interface) + sizeof(api->get_interface))
         g_hud = (const NxModHudApi*)api->get_interface(api, NXMOD_HUD_INTERFACE, 1);
     logf_(2, g_hud ? "on-screen card available (crest.hud)" : "no crest.hud in this Crest: panel only");
+    /* the colours in the character window: sites of growth_info.sites, built in by Set up (without them these hooks never run, and
+     * Crest marks the mod "needs Set up") */
+    if (!api->hook_inline(api->main_base + SITE_ROWS_BEGIN, on_rows_begin, NULL) ||
+        !api->hook_inline(api->main_base + SITE_ROWS_END, on_rows_end, NULL) ||
+        !api->hook_inline(api->main_base + SITE_ROW_DONE, on_row_done, NULL))
+        logf_(1, "could not attach to the character window: no colours there");   /* (sites missing only warn, in the runtime) */
     api->on_frame(on_frame, NULL);
     api->add_panel("Crecimientos por clase (growth info)", panel, NULL);
     return 0;

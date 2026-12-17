@@ -9,4 +9,5 @@ cc="${CC:-x86_64-w64-mingw32-gcc}"
 mkdir -p "$out/growth-info/exefs"
 "$cc" -std=c11 -O2 -Wall -Wextra -shared -static-libgcc -s -o "$out/growth-info/exefs/growth_info.dll" "$here/growth_info.c" \
     -isystem "$repo/runtime/include" -isystem "$repo/recomp/include"
-echo "built $out/growth-info/exefs/growth_info.dll"
+cp "$here/growth_info.sites" "$out/growth-info/exefs/growth_info.sites"
+echo "built $out/growth-info/exefs/growth_info.dll (+ growth_info.sites)"
