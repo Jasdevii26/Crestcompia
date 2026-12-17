@@ -150,6 +150,7 @@ export async function render(el, ctx) {
   // the values the page opened with were the player's own (no profile): those, edited or not, are what Custom keeps when a profile is
   // picked over them. Opened on a profile, a stray change before picking another does not replace the saved Custom values.
   const openedCustom = !profileOf(Object.fromEntries(PROFILE_IDS.map((id) => [id, JSON.parse(orig[id])])));
+  let picked = false;   // a profile was picked on this page: values since are that profile's, changed, not the player's own
   const savedCustom = cfg.custom_profile && typeof cfg.custom_profile === 'object' && Object.keys(cfg.custom_profile).length ? cfg.custom_profile : null;
   let custom = savedCustom;
   const applyValues = (v) => {
@@ -212,9 +213,9 @@ export async function render(el, ctx) {
     profile: (f) => {
       const cur = profileOf(model);
       const opts = PROFILES.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(t(l))}</option>`).join('');
-      // Custom with nothing kept yet and a profile in use: nothing to go back to (disabled, so the arrows step past it)
-      const none = cur && !custom ? 'disabled' : '';
-      return `<select data-f="${f.id}" ${dis(f)}>${opts}<option value="custom" ${cur ? '' : 'selected'} ${none}>${esc(t('settings.profile.custom'))}</option></select>`;
+      // Custom with nothing kept yet and a profile in use: nothing to go back to, so not offered (the arrows and the pad step past it)
+      const customOpt = cur && !custom ? '' : `<option value="custom" ${cur ? '' : 'selected'}>${esc(t('settings.profile.custom'))}</option>`;
+      return `<select data-f="${f.id}" ${dis(f)}>${opts}${customOpt}</select>`;
     },
     rate: (f, x) => CONTROL.select(f, x),
     toggle: (f, x) => `<label class="switch"><input type="checkbox" data-f="${f.id}" ${x ? 'checked' : ''} ${dis(f)}>${esc(t(x ? f.onLabel || 'common.on' : f.offLabel || 'common.off'))}</label>`,
@@ -491,7 +492,8 @@ export async function render(el, ctx) {
             if (custom && profileOf(model)) applyValues(custom);   // already Custom: the values in use stay
           } else {
             const p = PROFILES.find(([id]) => id === v);
-            if (!profileOf(model) && (openedCustom || !custom)) custom = snapshot();   // the values in use are the player's own: kept as Custom first
+            if (!profileOf(model) && ((openedCustom && !picked) || !custom)) custom = snapshot();   // the values in use are the player's own: kept as Custom first
+            picked = true;
             if (p) applyValues(p[2]);
           }
           draw();
@@ -568,6 +570,7 @@ export async function render(el, ctx) {
     mode = runnerMode();
     customRunner = savedCustomRunner;
     custom = savedCustom;
+    picked = false;
     draw();
   };
 

@@ -2,7 +2,7 @@
 
 This guide covers the settings a player might want to change, says what each one does, and says **who gains from changing it**.
 For most people the defaults are right. The launcher's **Settings**, the **F1** menu and **+ > System > Recomp Options** in the
-game cover the common ones, so you rarely need to edit a file by hand.
+game (hidden by default in Eshmel Weave: `[fefw] system_menu_entry`) cover the common ones, so you rarely need to edit a file by hand.
 
 This is one of three settings documents:
 
@@ -328,7 +328,7 @@ Both keys are off by default, listed in the Experimental tab, and meant for test
 
 ## Accessibility
 
-**Recomp Options > Accessibility** (and Mono Audio under **Audio**). The colour filter and mono apply at once; motion blur at the next start.
+**Recomp Options > Accessibility** (and Mono Audio under **Audio**); in Eshmel Weave show Recomp Options first (launcher: Game settings > Profile > Recomp Options in the game's menu), or set the keys below in EshmelWeave.ini. The colour filter and mono apply at once; motion blur at the next start.
 
 | Key | Default | What it does | Change it if... |
 |---|---|---|---|

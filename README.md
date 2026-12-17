@@ -116,7 +116,8 @@ the launcher (or the game) moves `Crest.ini` to `EshmelWeave.ini` with your sett
 
 ### In the game's own menus
 - **Recomp Options** under **+ > System**, built from the game's own Settings widgets, with Display, Graphics, Frame Rate and Audio
-  tabs; most settings apply to the running game
+  tabs; most settings apply to the running game. Hidden by default in Eshmel Weave (it saves every change at once and has Restore
+  Defaults); turn it on in the launcher's Game settings > Profile
 - **Quit Game** under **+ > System**
 - **Save slots** chosen from the title's Continue, New Game and Delete Save entries, and **Save and Load lists** in the + menu
 - **DLC / Mods** on the title screen to switch every mod on or off
@@ -165,7 +166,7 @@ on the Play page. After an update, run Set up in the launcher (Desktop Mode on a
 ### Settings
 
 The launcher's **Settings** page covers resolution, frame rate, upscaling, window mode, sound and controls. Press **F1** in game for
-the overlay, or open **+ > System > Recomp Options**. [docs/SETTINGS_GUIDE.md](docs/SETTINGS_GUIDE.md) lists the settings worth
+the overlay, or open **+ > System > Recomp Options** (once shown from Game settings > Profile). [docs/SETTINGS_GUIDE.md](docs/SETTINGS_GUIDE.md) lists the settings worth
 changing, what each does and who gains from changing it (slower GPUs, small CPUs, Intel, ultrawide, HDR). Every option is described in
 [runtime/docs/CONFIG.md](runtime/docs/CONFIG.md).
 
