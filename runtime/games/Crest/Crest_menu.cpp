@@ -1153,7 +1153,7 @@ void framerate_page(UiHost& host, Menu& m, const play::LiveStatus& live, gfx::Ov
             }
             if (const PowerInfo pw = power_info(); pw.battery) {   // [power] battery_profile, unplugged: its rate holds until plugged in
                 ImGui::TextColored(kAccent, tr("On battery: gameplay is held at %d fps (battery profile). Plugged in, the rate above comes back."),
-                                   ck.rate);
+                                   ck.rate_fps);
             } else if (!ck.fps240) {
                 const int running = ck.fps120 ? 2 : ck.fps60 ? 1 : 0;   // the hooks installed at start
                 pending_note(idx != running, kNames[running]);
@@ -1202,7 +1202,7 @@ void framerate_page(UiHost& host, Menu& m, const play::LiveStatus& live, gfx::Ov
             apply(host, m);
         }
         {
-            const int want = ck.rate > 30 ? ck.rate : 0;      // the gameplay rate in force (40 on battery with the battery profile)
+            const int want = ck.rate_fps > 30 ? ck.rate_fps : 0;      // the gameplay rate in force (40 on battery with the battery profile)
             const FrameLimiter* l = ov.context().limiter;
             if (want > 0 && d.fps_cap > 0 && d.fps_cap < want)
                 ImGui::TextColored(kOrange, tr("%d fps gameplay raises this limit to %d fps while it is on (the setting itself stays %d)."), want, want, d.fps_cap);
