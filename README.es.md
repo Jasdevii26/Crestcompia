@@ -52,6 +52,9 @@ Todo lo que tiene Crest, más:
 - **Atajos y botones traseros** (F1 > Controls): avance rápido (mantener o alternar, de 2x a sin límite), el menú, el contador de FPS
   y captura de pantalla, cada uno en una tecla o un botón libre del mando. Nada viene asignado. En la ROG Ally, asigna M1/M2 a teclas
   en Armoury Crate SE primero.
+- **Perfil de batería automático** (Mods > Switches, apagado por defecto): en un PC portátil como la ROG Ally X el juego sigue al
+  cargador mientras corre. Desconectado, el juego baja a 40 fps (una de cada tres actualizaciones de una pantalla de 120 Hz) y baja la
+  escala de render; conectado, vuelven tus ajustes normales. Crest.ini conserva tus valores.
 - **Tarjetas informativas en pantalla para mods de código** (`crest.hud`).
 - **Los mods de Eshmel Weave**, como descarga aparte (ver abajo).
 
@@ -87,6 +90,7 @@ Descarga `EshmelWeave-mods-<versión>.zip` de la [versión de mods](../../releas
 | `levelup_min_stats` | Al menos 5 estadísticas suben en cada subida de nivel | Set up |
 | `exam_no_level_penalty` | Los exámenes de clase ignoran el nivel de la unidad | Set up |
 | `gift-info` | Regalos favoritos y apoyo ganado del personaje con el que hablas, en una tarjeta en pantalla | Reiniciar el juego |
+| `growth-info` | Ritmo de mejora de la unidad en su clase y en la clase del cursor, en las pantallas de cambio de clase y examen | Reiniciar el juego |
 | `scout_requirements_80` | Requisitos de reclutamiento (apoyo, fama, oro, objetos) -80% | Ejecutar `make_ips.cmd` una vez en su carpeta |
 
 Cada mod se activa o desactiva en la página Mods del launcher o en el menú **DLC / Mods** del juego. Cómo hacer mods propios:

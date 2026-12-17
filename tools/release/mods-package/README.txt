@@ -25,6 +25,9 @@ What is included
 - gift-info               Favourite gifts and support gain for the character you talk to,
                           on an on-screen card. Needs the Eshmel Weave runtime (0.2.0 or
                           newer); on plain Crest it only shows in the F8 Mods panel.
+- growth-info             Growth rates in the unit's class and in the class under the cursor,
+                          on the class change and class exam screens, on an on-screen card.
+                          Same runtime note as gift-info. No Set up needed.
 - scout_requirements_80   Recruitment requirements (support, fame, gold, items) cut by 80%.
                           Built from your own file with make_ips.cmd. No Set up needed.
 
@@ -57,6 +60,9 @@ Que incluye
 - gift-info               Regalos favoritos y apoyo ganado del personaje con el que hablas, en
                           una tarjeta en pantalla. Requiere el runtime de Eshmel Weave (0.2.0
                           o posterior); en Crest normal solo se ve en el panel Mods (F8).
+- growth-info             Ritmo de mejora de la unidad en su clase y en la clase del cursor,
+                          en las pantallas de cambio de clase y examen, en una tarjeta en
+                          pantalla. Igual que gift-info para el runtime. Sin Set up.
 - scout_requirements_80   Requisitos de reclutamiento (apoyo, fama, oro, objetos) -80%. Se
                           genera desde tu propio archivo con make_ips.cmd. Sin Set up.
 

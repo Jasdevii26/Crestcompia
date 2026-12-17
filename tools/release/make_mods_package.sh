@@ -3,8 +3,8 @@
 # Packs the Eshmel Weave mods into one zip a player extracts next to Crest-launcher.exe:
 #   bash tools/release/make_mods_package.sh <version> [output folder, default work/mods-package]
 #   -> EshmelWeave-mods-<version>.zip
-# Holds only files written in this repo: the .pchtxt code patches (addresses and our own instructions), the gift-info DLL
-# built here from mods/gift-info/gift_info.c, and the recruitment patch's generator script. No game data: the recruitment
+# Holds only files written in this repo: the .pchtxt code patches (addresses and our own instructions), the gift-info and
+# growth-info DLLs built here from mods/gift-info and mods/growth-info, and the recruitment patch's generator script. No game data: the recruitment
 # .ips is built on the player's PC from their own Reliance.bin (make_ips.cmd), never shipped.
 # Needs MinGW-w64 (x86_64-w64-mingw32-gcc, or CC) and zip.
 set -euo pipefail
@@ -37,6 +37,14 @@ cp "$stage/build/gift-info/exefs/gift_info.dll" "$stage/mods/gift-info/exefs/"
 cp "$repo/mods/gift-info/README.md" "$stage/mods/gift-info/README.md"
 rm -rf "$stage/build"
 modjson gift-info "Gift info" interface "Favourite gifts and support gain for the character you talk to, on an on-screen card."
+
+# growth info: a DLL code mod, needs the Eshmel Weave runtime (crest.hud) for the card, otherwise only the F8 panel
+bash "$repo/mods/growth-info/build.sh" "$stage/build" >/dev/null
+mkdir -p "$stage/mods/growth-info/exefs"
+cp "$stage/build/growth-info/exefs/growth_info.dll" "$stage/mods/growth-info/exefs/"
+cp "$repo/mods/growth-info/README.md" "$stage/mods/growth-info/README.md"
+rm -rf "$stage/build"
+modjson growth-info "Growth info" interface "Growth rates in the current class and the class under the cursor on the class change and class exam screens, on an on-screen card."
 
 # recruitment -80%: the generator only; make_ips.py writes romfs_ext\GameData\Reliance.bin.ips into this folder
 s="$stage/mods/scout_requirements_80"

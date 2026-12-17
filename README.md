@@ -70,9 +70,13 @@ Everything Crest has (below), plus:
   a desktop, a laptop and a handheld. Play is refused while another PC is playing, and a backup is made before every Play.
 - **Shortcuts and back buttons** (F1 > Controls): fast forward (hold or toggle, 2x to unlimited), the menu, the frame rate counter
   and a screenshot, each on a key or a spare controller button. Nothing is bound by default.
+- **Automatic battery profile** (Mods > Switches, off by default): on a handheld PC such as the ROG Ally X the game follows the
+  charger while it runs. Unplugged, gameplay drops to 40 fps (every third refresh of a 120 Hz screen) and the render scale drops;
+  plugged in, your normal settings come back. Crest.ini keeps your values (`[power]` keys, [docs/SETTINGS_GUIDE.md](docs/SETTINGS_GUIDE.md)).
 - **On-screen info cards for code mods** (`crest.hud`, see [runtime/docs/MOD_INTERFACES.md](runtime/docs/MOD_INTERFACES.md)).
 - **The Eshmel Weave mods**, a separate download ([Mods](#eshmel-weave-mods)): at least 5 stats per level-up, class exams that
-  ignore level, gift info for the character you talk to, and recruitment requirements cut by 80%.
+  ignore level, gift info for the character you talk to, growth rates by class on the class change and exam screens, and
+  recruitment requirements cut by 80%.
 
 The launcher's update check follows this repository's releases. Files keep Crest's names (`Crest-launcher.exe`, `Crest.ini`,
 `fefw_rt.dll`), so a Crest install's `save\`, `mods\` and `Crest.ini` carry over.
@@ -295,9 +299,10 @@ with `Crest-launcher.exe`. It holds no game files; the recruitment patch is buil
 | `levelup_min_stats` | At least 5 stats rise on every level-up | Set up |
 | `exam_no_level_penalty` | Class exams ignore the unit's level | Set up |
 | `gift-info` | Favourite gifts and support gain for the character you talk to, on an on-screen card | Restart the game |
+| `growth-info` | Growth rates in the unit's class and in the class under the cursor, on the class change and class exam screens | Restart the game |
 | `scout_requirements_80` | Recruitment requirements (support, fame, gold, items) cut by 80% | Run `make_ips.cmd` in its folder once |
 
-Sources: [patches/](patches/README.md) and [mods/gift-info](mods/gift-info/README.md). The package is made by
+Sources: [patches/](patches/README.md), [mods/gift-info](mods/gift-info/README.md) and [mods/growth-info](mods/growth-info/README.md). The package is made by
 `tools/release/make_mods_package.sh` (the **Mods release** workflow).
 
 ### Mods

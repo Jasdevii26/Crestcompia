@@ -1,7 +1,7 @@
 # Eshmel Weave mods 0.2.0
 
-Four mods for Fire Emblem: Fortune's Weave (update 131072), in one zip: `EshmelWeave-mods-0.2.0.zip`. They contain no game files:
-the code patches are addresses with our own instructions, the gift-info DLL is built from `mods/gift-info` in this repository, and the
+Five mods for Fire Emblem: Fortune's Weave (update 131072), in one zip: `EshmelWeave-mods-0.2.0.zip`. They contain no game files:
+the code patches are addresses with our own instructions, the gift-info and growth-info DLLs are built from `mods/` in this repository, and the
 recruitment patch is built on your PC from your own game file.
 
 | Mod | What it does | After installing |
@@ -9,6 +9,7 @@ recruitment patch is built on your PC from your own game file.
 | `levelup_min_stats` | At least 5 stats rise on every level-up. | Set up |
 | `exam_no_level_penalty` | Class exams ignore the unit's level: no lower pass rate below the ideal level. | Set up |
 | `gift-info` | Favourite gifts and support gain for the character you talk to, on an on-screen card (needs Eshmel Weave 0.2.0; on Crest only in the F8 Mods panel). | Restart the game |
+| `growth-info` | Growth rates in the unit's class and in the class under the cursor, on the class change and class exam screens, on an on-screen card (same runtime note as gift-info). | Restart the game |
 | `scout_requirements_80` | Recruitment requirements (support, fame, gold, items) cut by 80%. | Run `make_ips.cmd` once |
 
 ## Install
@@ -28,11 +29,12 @@ recruitment patch is built on your PC from your own game file.
 
 # Mods de Eshmel Weave 0.2.0 (español)
 
-Cuatro mods en un zip. No contienen archivos del juego.
+Cinco mods en un zip. No contienen archivos del juego.
 
 - `levelup_min_stats`: al menos 5 estadísticas suben en cada nivel (requiere Set up).
 - `exam_no_level_penalty`: los exámenes de clase ignoran el nivel de la unidad (requiere Set up).
 - `gift-info`: regalos favoritos y apoyo del personaje con el que hablas, en una tarjeta en pantalla (requiere Eshmel Weave 0.2.0).
+- `growth-info`: ritmo de mejora de la unidad en su clase y en la clase del cursor, en las pantallas de cambio de clase y examen (requiere Eshmel Weave 0.2.0 para la tarjeta).
 - `scout_requirements_80`: requisitos de reclutamiento -80%. Ejecuta `make_ips.cmd` una vez; genera el parche desde tu propio archivo.
 
 Instalación: extrae el zip en la carpeta de `Crest-launcher.exe`, ejecuta `make_ips.cmd` para el reclutamiento y pulsa Set up.
