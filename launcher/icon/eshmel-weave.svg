@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#232a4d"/><stop offset="1" stop-color="#0b0f20"/></linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8dd8e"/><stop offset="1" stop-color="#d79a36"/></linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#b6f5da"/><stop offset="1" stop-color="#36b585"/></linearGradient>
+    <clipPath id="wingclip"><path d="M222 288 C268 280 306 300 318 340 C330 382 318 420 296 460 L196 460 C176 400 186 320 222 288 Z"/></clipPath>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  <g clip-path="url(#tile)" transform="translate(-30 0)">
+  <circle cx="290" cy="198" r="110" fill="url(#sun)"/>
+  <!-- head and body in profile, facing right -->
+  <path d="M206 500 C186 420 188 330 204 286 C196 246 210 204 244 182 C278 160 326 166 348 196 C360 212 372 230 378 248 C382 262 370 272 358 266 C354 256 346 252 336 254 L320 256 C318 276 326 296 340 314 C364 348 376 420 368 500 Z" fill="#f3efe4"/>
+  <!-- dark hood and the stripe under the eye -->
+  <path d="M204 286 C196 246 210 204 244 182 C278 160 326 166 348 196 L352 204 C320 196 286 200 262 222 C244 240 238 262 236 286 Z" fill="#1c2443"/>
+  <!-- the hooked beak, dark, with a gold cere at its base -->
+  <path d="M338 194 L362 208 C380 222 386 244 376 266 C370 254 360 250 348 252 L330 256 Z" fill="#2a3157"/>
+  <path d="M332 196 L346 204 L342 252 L328 256 Z" fill="#e7b452"/>
+  <!-- eye and its marking -->
+  <path d="M286 218 C296 208 314 208 324 218 C314 228 296 228 286 218 Z" fill="#141a33"/>
+  <circle cx="306" cy="218" r="5.5" fill="#e7b452"/>
+  <path d="M290 226 C284 240 280 254 282 270 C284 282 294 288 304 282" fill="none" stroke="#141a33" stroke-width="9" stroke-linecap="round"/>
+  <!-- folded wing, woven: mint feathers and a gold thread that passes over and under them -->
+  <path d="M222 288 C270 280 310 304 320 346 C330 392 312 440 268 500 L232 500 C198 440 182 340 222 288 Z" fill="url(#mint)"/>
+  <g fill="none" stroke="#1c6b52" stroke-width="5" stroke-linecap="round" opacity="0.7">
+    <path d="M240 330 C236 380 240 430 254 490"/>
+    <path d="M272 322 C274 370 274 420 266 480"/>
+    <path d="M300 334 C306 376 302 416 290 456"/>
+  </g>
+  <path d="M196 372 C240 364 290 364 332 372" fill="none" stroke="#141a33" stroke-width="18" stroke-linecap="round"/>
+  <path d="M196 372 C240 364 290 364 332 372" fill="none" stroke="#e7b452" stroke-width="10" stroke-linecap="round" stroke-dasharray="30 16" stroke-dashoffset="8"/>
+  </g>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="4"/>
+</svg>

@@ -6,6 +6,11 @@ colours. Needs Pillow.
 
 Writes launcher/icon/icon.png (1024 px), the sizes the launcher is built with (launcher/public/icon.png and
 launcher/src-tauri/icons/*, the same set `npx tauri icon` makes for this project) and game-build/fefw/res/fefw.ico (16 to 256 px).
+
+The launcher itself now wears the Eshmel Weave icon (launcher/icon/eshmel-weave.svg, drawn for this fork: a falcon in
+profile before a sun disk, its wing crossed by a woven thread; eshmel-weave.png is
+its 1024 px rendering, from which public/icon.png and src-tauri/icons/* were scaled). Run this script with --no-sizes to make
+the game's icon without putting the Crest icon back on the launcher.
 """
 import argparse
 import math

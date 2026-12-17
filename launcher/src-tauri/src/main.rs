@@ -20,6 +20,8 @@ mod pad;
 mod pipelines;
 mod play;
 mod prepare;
+mod profiles;
+mod save_lock;
 mod saves;
 mod settings;
 mod setup;
@@ -60,7 +62,7 @@ struct Config {
     /// The last custom command, kept even when Automatic or Native is selected.
     #[cfg(target_os = "linux")]
     runner_custom: String,
-    /// The launcher's own interface language ("en", "zh", or the code of a language pack in locales/). Empty: English.
+    /// The launcher's own interface language ("en", "es", "zh", or the code of a language pack in locales/). Empty: English.
     lang: String,
     /// Draw the launcher with the game's own menu art, read from the dump when the launcher starts (read_game_layout).
     game_art: bool,
@@ -77,6 +79,8 @@ struct Config {
     mods_registry: String,
     /// No automatic save backups before Play (saves.rs). Off, so backups are made, unless the player turns them off.
     no_save_backups: bool,
+    /// "Saves shared between PCs" (save_lock.rs): the save folder is synced between PCs by a cloud folder. Off unless ticked.
+    shared_saves: bool,
     /// The player has confirmed once that experimental features (Settings > Experimental) are untested and off by default.
     experimental_ack: bool,
 }
@@ -628,6 +632,7 @@ fn play(app: AppHandle, state: State<Arc<setup::Shared>>) -> Result<(), String> 
     }
     settings::ensure_play_paths(&p.game_dir, &p)?;
     play::set_auto_backup(!cfg.no_save_backups);
+    play::set_shared_saves(cfg.shared_saves);
     if cfg.build_pipelines {
         let driver = pipelines::driver_fingerprint();
         let why = pipelines::reasons(&p.game_dir, &p.exe(), &cfg.pipelines_driver, driver.as_deref(), cfg.pipelines_cold_log);
@@ -985,6 +990,28 @@ fn unfinished_update(app: &AppHandle) -> Result<(), String> {
 async fn mods_list(app: AppHandle) -> Result<mods::Snapshot, String> {
     let dir = mods_game_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || mods::list(&dir)).await.map_err(|e| e.to_string())
+}
+
+// ---- the Mods page's Switches tab: settings profiles (profiles.rs) ----
+
+// Off the main thread, as the mods commands: a slow Crest.ini (an online-only OneDrive file) must not freeze the window.
+#[tauri::command]
+async fn profiles_list(app: AppHandle) -> Result<Vec<profiles::ProfileView>, String> {
+    let dir = mods_game_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || profiles::list(&dir)).await.map_err(|e| e.to_string())?
+}
+
+/// Waits, as the mods do, while the game (it reads Crest.ini at its start and the F1 menu writes it) or Set up runs.
+#[tauri::command]
+async fn profiles_set(app: AppHandle, state: State<'_, Arc<setup::Shared>>, id: String, on: bool) -> Result<Vec<String>, String> {
+    mods_may_change(&app, &state)?;
+    let dir = mods_game_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _g = mods::write_lock();
+        profiles::set(&dir, &id, on)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 // The changes run off the main thread: a rename or a delete of a large mod must not freeze the window.
@@ -1360,6 +1387,8 @@ fn main() {
             saves_import,
             saves_open_backups,
             mods_list,
+            profiles_list,
+            profiles_set,
             mods_set_parts,
             mods_reorder,
             mods_delete,

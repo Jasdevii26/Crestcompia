@@ -300,6 +300,13 @@ pub fn set_auto_backup(on: bool) {
     AUTO_BACKUP.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// "Saves shared between PCs" (save_lock.rs): Play is refused while another PC plays on the same save folder, this PC marks the folder
+/// in use while the game runs, and the automatic backup is made before every Play. Set by main.rs's play like AUTO_BACKUP.
+static SHARED_SAVES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn set_shared_saves(on: bool) {
+    SHARED_SAVES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 pub fn start(app: &AppHandle, exe: &Path, game_dir: &Path, launcher_dir: &Path, minimize: bool, runner_setting: &str) -> Result<(), String> {
     if busy(app) {
         return Err("The game is already running.".into());
@@ -310,6 +317,12 @@ pub fn start(app: &AppHandle, exe: &Path, game_dir: &Path, launcher_dir: &Path, 
         return Err(format!("{name} was not found at {}. Run Set up first.", crate::dump::fwd(exe)));
     }
     let runner = runner(runner_setting)?;
+    let shared = SHARED_SAVES.load(std::sync::atomic::Ordering::Relaxed);
+    let save_root = if shared { crate::saves::save_root(game_dir) } else { None };
+    let me = crate::save_lock::me(app.path().app_config_dir().ok().as_deref());
+    if let Some(root) = &save_root {
+        crate::save_lock::check(root, &me)?;
+    }
     let app2 = app.clone();
     let dir = game_dir.to_path_buf();
     let exe = exe.to_path_buf();
@@ -319,11 +332,27 @@ pub fn start(app: &AppHandle, exe: &Path, game_dir: &Path, launcher_dir: &Path, 
         // a copy of the saves first, when one is due (the first Play, a new launcher, Set up built the game again, a day passed): it
         // never stops the game from starting
         if AUTO_BACKUP.load(std::sync::atomic::Ordering::Relaxed) {
-            match crate::saves::auto_backup(&dir, &exe, env!("CARGO_PKG_VERSION")) {
+            match crate::saves::auto_backup(&dir, &exe, env!("CARGO_PKG_VERSION"), shared) {
                 Ok(Some(b)) => eprintln!("saves: backed up as {} ({} files)", b.name, b.files),
                 Ok(None) => {}
                 Err(e) => eprintln!("saves: no backup before play: {e}"),
             }
+        }
+        // shared saves: checked again (the backup may have taken a while), then marked in use on this PC until the game ends. Released
+        // before the "exited" status, so a Play pressed right after cannot have its new mark removed by this one's release.
+        let mut lock_warning = String::new();
+        let mut in_use = None;
+        if let Some(root) = save_root.as_deref() {
+            if let Err(e) = crate::save_lock::check(root, &me) {
+                set_status(&app2, Status { state: "exited".into(), message: e, ..Default::default() });
+                return;
+            }
+            let (held, err) = crate::save_lock::Held::take(root, &me);
+            if let Some(e) = err {
+                eprintln!("saves: could not mark the saves in use yet: {e}");
+                lock_warning = format!(" (could not mark the shared saves in use yet: {e}; trying again)");
+            }
+            in_use = Some(held);
         }
         let mut cmd = game_command(&exe, &dir, &launcher_dir, &runner, native);
         let started = SystemTime::now();
@@ -331,11 +360,12 @@ pub fn start(app: &AppHandle, exe: &Path, game_dir: &Path, launcher_dir: &Path, 
             Ok(c) => c,
             Err(e) => {
                 let what = if runner.is_empty() { String::new() } else { format!(" ({})", runner.join(" ")) };
+                drop(in_use);
                 set_status(&app2, Status { state: "exited".into(), crashed: true, message: format!("Could not start {name}: {e}{what}"), ..Default::default() });
                 return;
             }
         };
-        set_status(&app2, Status { state: "running".into(), message: format!("{name} started (process {})", child.id()), ..Default::default() });
+        set_status(&app2, Status { state: "running".into(), message: format!("{name} started (process {}){lock_warning}", child.id()), ..Default::default() });
         if minimize {
             if let Some(w) = app2.get_webview_window("main") {
                 let _ = w.minimize();
@@ -345,6 +375,7 @@ pub fn start(app: &AppHandle, exe: &Path, game_dir: &Path, launcher_dir: &Path, 
             Ok(s) => (s.code(), None),
             Err(e) => (None, Some(e.to_string())),
         };
+        drop(in_use);
         let (files, crashed, message) = how_it_ended(&dir, started, code, wait_err.as_deref(), name);
         set_status(&app2, Status { state: "exited".into(), code, crashed, files, message, ..Default::default() });
         if minimize {

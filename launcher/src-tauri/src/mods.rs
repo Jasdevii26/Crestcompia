@@ -40,6 +40,8 @@ pub struct ModEntry {
     pub version: Option<String>,
     pub author: Option<String>,
     pub description: Option<String>,
+    /// The group the launcher's Switches tab shows it in: `gameplay`, `interface` or `performance` (category_of).
+    pub category: String,
     /// thumb.png / thumb.jpg / thumb.webp next to romfs/, as a data: URL (at most 2 MiB).
     pub thumb: Option<String>,
     pub top_level: bool,
@@ -200,6 +202,21 @@ struct Manifest {
     version: Option<String>,
     author: Option<String>,
     description: Option<String>,
+    /// Optional: `gameplay`, `interface` (also `ui`) or `performance` (also `graphics`). Anything else is guessed (category_of).
+    /// Read as any JSON value, so a category of the wrong type does not throw away the rest of mod.json.
+    category: Option<serde_json::Value>,
+}
+
+/// The Switches tab's group for a mod: mod.json "category" when it names one, else a guess from its parts: a mod that is only
+/// code mods (.dll, no patches, hooks or RomFS) is counted as `interface` (overlays and tools), anything else as `gameplay`.
+pub(crate) fn category_of(given: Option<&str>, has_romfs: bool, patches: u32, sites: u32, dlls: u32) -> String {
+    match given.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        Some("gameplay") => return "gameplay".into(),
+        Some("interface" | "ui") => return "interface".into(),
+        Some("performance" | "graphics") => return "performance".into(),
+        _ => {}
+    }
+    if dlls > 0 && patches == 0 && sites == 0 && !has_romfs { "interface".into() } else { "gameplay".into() }
 }
 
 fn leaf_off(folder: &str) -> bool {
@@ -545,6 +562,7 @@ pub fn list(game_dir: &Path) -> Snapshot {
             version: manifest.version.filter(|s| !s.trim().is_empty()),
             author: manifest.author.filter(|s| !s.trim().is_empty()),
             description: manifest.description.filter(|s| !s.trim().is_empty()),
+            category: category_of(manifest.category.as_ref().and_then(|v| v.as_str()), has_romfs, patches, sites, dlls),
             thumb: thumb_of(&f.dir),
             off_by_parent: f.off_by_name && !leaf_off(&f.folder),
             off_by_name: f.off_by_name,
@@ -739,6 +757,28 @@ fn name_in_title(name: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn category_from_mod_json_or_parts() {
+        assert_eq!(category_of(Some("Performance"), true, 0, 0, 0), "performance");
+        assert_eq!(category_of(Some(" ui "), true, 3, 0, 0), "interface");
+        assert_eq!(category_of(Some("graphics"), false, 0, 0, 1), "performance");
+        assert_eq!(category_of(Some("gameplay"), false, 0, 0, 1), "gameplay");
+        // no category, or one it does not know: guessed from the parts
+        assert_eq!(category_of(None, false, 0, 0, 1), "interface");
+        assert_eq!(category_of(Some("cheats"), false, 0, 0, 2), "interface");
+        assert_eq!(category_of(None, false, 1, 0, 1), "gameplay");
+        assert_eq!(category_of(None, true, 0, 0, 1), "gameplay");
+        assert_eq!(category_of(None, false, 0, 1, 1), "gameplay");
+        assert_eq!(category_of(None, false, 2, 0, 0), "gameplay");
+    }
+
+    #[test]
+    fn mod_json_with_an_odd_category_keeps_its_name() {
+        let m: Manifest = serde_json::from_str(r#"{"name": "Gift info", "category": ["ui"]}"#).unwrap();
+        assert_eq!(m.name.as_deref(), Some("Gift info"));
+        assert_eq!(m.category.as_ref().and_then(|v| v.as_str()), None);
+    }
 
     fn mk(root: &Path, rel: &str, files: &[&str]) {
         for f in files {
