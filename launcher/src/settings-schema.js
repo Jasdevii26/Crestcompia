@@ -169,6 +169,8 @@ export const SECTIONS = [
       { id: 'minimize_on_play', type: 'toggle', label: 'settings.minimizeOnPlay.label', sec: '', key: 'minimize_on_play', def: '0' },
       // A copy of the saves in save-backups/ before Play when one is due (launcher/src-tauri/src/saves.rs). On unless unticked (launcher.json no_save_backups).
       { id: 'save_backups', type: 'toggle', label: 'settings.saveBackups.label', sec: '', key: 'save_backups', def: '1', hint: 'settings.saveBackups.hint' },
+      // A save folder synced between PCs by a cloud folder (launcher/src-tauri/src/save_lock.rs): in-use check and a backup at every Play. Off unless ticked (launcher.json shared_saves).
+      { id: 'shared_saves', type: 'toggle', label: 'settings.sharedSaves.label', sec: '', key: 'shared_saves', def: '0', hint: 'settings.sharedSaves.hint' },
       // S1: Play first runs Crest.exe --build-pipelines when a build is due (launcher/src-tauri/src/pipelines.rs). Off unless ticked.
       { id: 'build_pipelines', type: 'toggle', label: 'settings.buildPipelines.label', sec: '', key: 'build_pipelines', def: '0', hint: 'settings.buildPipelines.hint' },
       // The launcher drawn with the game's own menu art, read from the dump at start (src/gameart.js). Read once, when the launcher starts.

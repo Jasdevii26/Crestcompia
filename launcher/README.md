@@ -26,6 +26,11 @@ own setup steps on your PC (see docs/BUILDING.md), writes `Crest.ini` in a run f
   passed) and keeps the newest 5 of those; Settings, Launcher, "Back up saves before Play" (`no_save_backups` in launcher.json) turns
   that off. Back up now, Restore and Import (the saves of another install) are on the Play page; Restore and Import first copy the
   current saves, and replace the save folder as a whole.
+- Shared saves (`src-tauri/src/save_lock.rs`): Settings, Launcher, "Saves shared between PCs" (`shared_saves` in launcher.json, off
+  by default) is for a save folder that a cloud folder keeps the same on several PCs. Play is refused while `crest-in-use.json` in the
+  save folder shows another PC playing (renewed every minute, ignored 5 minutes after its last renewal), this PC writes that file while
+  the game runs from the launcher, and the automatic backup is made before every Play (the newest 10 of those, kept apart from the
+  others). The game started another way (Steam, `--play`) is not checked.
 - Code mods (Mods page): after a run the page shows what each code mod's DLL did, from the game's `Crest_mods.json`
   (`[fs] mod_status`): started, could not be loaded and why, declined, or hooks this build lacks.
 - The icon is drawn by `icon/make_icon.py` (no outside artwork, needs Pillow); it writes every size the build uses and the game's

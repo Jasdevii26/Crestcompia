@@ -30,8 +30,12 @@ const META: &str = "backup.json";
 /// the same in fefw-recomp and EmblemWeave, whose runtime this one comes from.
 pub const DEFAULT_USER: &str = "0100000000000000706d635257464546";
 
-/// Reasons a backup is made. The first four are automatic (pruned to AUTO_KEEP).
-const AUTO_REASONS: [&str; 4] = ["first", "update", "setup", "daily"];
+/// "play" backups kept: the backup before every Play that "Saves shared between PCs" makes (save_lock.rs). Kept apart from the other
+/// automatic ones, so a busy evening of play does not push out the daily copies.
+pub const PLAY_KEEP: usize = 10;
+
+/// Reasons a backup is made. The first five are automatic: "play" pruned to PLAY_KEEP, the other four to AUTO_KEEP.
+const AUTO_REASONS: [&str; 5] = ["first", "update", "setup", "daily", "play"];
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 #[serde(default)]
@@ -40,7 +44,7 @@ pub struct Backup {
     pub name: String,
     /// Seconds since 1970.
     pub made_at: u64,
-    /// first, update, setup, daily (automatic); manual; before-restore, before-import
+    /// first, update, setup, daily, play (automatic); manual; before-restore, before-import
     pub reason: String,
     /// The launcher version that made it.
     pub version: String,
@@ -263,6 +267,14 @@ pub fn backup(game_dir: &Path, reason: &str, version: &str) -> Result<Backup, St
     let tmp = dir.join(format!(".{name}.tmp"));
     let b = Backup { name: name.clone(), made_at, reason: reason.into(), version: version.into(), files, bytes };
     let r = copy_tree(&root, &tmp.join("save"))
+        // not the in-use file of shared saves (nor its temporary file): a restore must not bring back an old one
+        .map(|_| {
+            for e in fs::read_dir(tmp.join("save")).into_iter().flatten().flatten() {
+                if crate::save_lock::is_lock_file(&e.file_name().to_string_lossy()) {
+                    let _ = fs::remove_file(e.path());
+                }
+            }
+        })
         .and_then(|_| fs::write(tmp.join(META), serde_json::to_vec_pretty(&b).unwrap_or_default()).map_err(|e| e.to_string()))
         .and_then(|_| fs::rename(&tmp, dir.join(&name)).map_err(|e| e.to_string()));
     if let Err(e) = r {
@@ -273,7 +285,7 @@ pub fn backup(game_dir: &Path, reason: &str, version: &str) -> Result<Backup, St
     Ok(b)
 }
 
-/// Removes the oldest automatic backups past AUTO_KEEP, and copies left from a backup that was cut short.
+/// Removes the oldest automatic backups past AUTO_KEEP ("play" ones past PLAY_KEEP), and copies left from a backup that was cut short.
 fn prune(game_dir: &Path) {
     let dir = backups_dir(game_dir);
     for e in fs::read_dir(&dir).into_iter().flatten().flatten() {
@@ -285,14 +297,16 @@ fn prune(game_dir: &Path) {
         }
     }
     let auto: Vec<Backup> = list(game_dir).into_iter().filter(|b| AUTO_REASONS.contains(&b.reason.as_str())).collect();
-    for b in auto.iter().skip(AUTO_KEEP) {
+    let (play, other): (Vec<&Backup>, Vec<&Backup>) = auto.iter().partition(|b| b.reason == "play");
+    for b in other.iter().skip(AUTO_KEEP).chain(play.iter().skip(PLAY_KEEP)) {
         let _ = fs::remove_dir_all(dir.join(&b.name));
     }
 }
 
 /// Why an automatic backup is due before Play, or None.
 pub fn due(game_dir: &Path, exe: &Path, version: &str) -> Option<&'static str> {
-    let last = list(game_dir).into_iter().find(|b| AUTO_REASONS.contains(&b.reason.as_str()))?;
+    // ("play" backups left out: with them every Play would count as the day's copy)
+    let last = list(game_dir).into_iter().find(|b| b.reason != "play" && AUTO_REASONS.contains(&b.reason.as_str()))?;
     let built = fs::metadata(exe).and_then(|m| m.modified()).ok().and_then(|m| m.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
     if last.version != version {
         Some("update")
@@ -306,14 +320,17 @@ pub fn due(game_dir: &Path, exe: &Path, version: &str) -> Option<&'static str> {
     }
 }
 
-/// The automatic backup before Play: made when due (or when there is none yet and there are saves), then old ones pruned.
-/// Ok(None): none was due. Never stops Play: the caller only logs an Err.
-pub fn auto_backup(game_dir: &Path, exe: &Path, version: &str) -> Result<Option<Backup>, String> {
-    let has_auto = list(game_dir).iter().any(|b| AUTO_REASONS.contains(&b.reason.as_str()));
+/// The automatic backup before Play: made when due (or when there is none yet and there are saves; with `every_play`, shared saves,
+/// at every Play), then old ones pruned. Ok(None): none was due. Never stops Play: the caller only logs an Err.
+pub fn auto_backup(game_dir: &Path, exe: &Path, version: &str, every_play: bool) -> Result<Option<Backup>, String> {
+    let has_auto = list(game_dir).iter().any(|b| b.reason != "play" && AUTO_REASONS.contains(&b.reason.as_str()));
     let reason = if has_auto { due(game_dir, exe, version) } else { Some("first") };
+    let reason = reason.or(every_play.then_some("play"));
     let Some(reason) = reason else { return Ok(None) };
     let root = save_root(game_dir);
-    if !root.as_ref().is_some_and(|r| r.is_dir() && fs::read_dir(r).map(|mut d| d.next().is_some()).unwrap_or(false)) {
+    // (the in-use file of shared saves alone is not saves)
+    let has_saves = |r: &Path| fs::read_dir(r).map(|d| d.flatten().any(|e| !crate::save_lock::is_lock_file(&e.file_name().to_string_lossy()))).unwrap_or(false);
+    if !root.as_ref().is_some_and(|r| r.is_dir() && has_saves(r)) {
         return Ok(None); // no saves yet
     }
     let b = backup(game_dir, reason, version).inspect_err(|e| *AUTO_ERROR.lock().unwrap() = Some(e.clone()))?;
@@ -516,23 +533,50 @@ mod tests {
         let exe = g.join("Crest.exe");
         put(&exe, "MZ");
         // no saves yet: nothing
-        assert_eq!(auto_backup(&g, &exe, "0.3.6").unwrap(), None);
+        assert_eq!(auto_backup(&g, &exe, "0.3.6", false).unwrap(), None);
         put(&g.join("save/account").join(DEFAULT_USER).join("000/Auto"), "a");
-        let b = auto_backup(&g, &exe, "0.3.6").unwrap().unwrap();
+        let b = auto_backup(&g, &exe, "0.3.6", false).unwrap().unwrap();
         assert_eq!((b.reason.as_str(), b.files), ("first", 1));
         assert_eq!(fs::read_to_string(backups_dir(&g).join(&b.name).join("save/account").join(DEFAULT_USER).join("000/Auto")).unwrap(), "a");
         // nothing changed: none due
-        assert_eq!(auto_backup(&g, &exe, "0.3.6").unwrap(), None);
+        assert_eq!(auto_backup(&g, &exe, "0.3.6", false).unwrap(), None);
         // a new launcher version
-        assert_eq!(auto_backup(&g, &exe, "0.3.7").unwrap().unwrap().reason, "update");
+        assert_eq!(auto_backup(&g, &exe, "0.3.7", false).unwrap().unwrap().reason, "update");
         // pruned to AUTO_KEEP; the player's own stay
         let manual = backup(&g, "manual", "0.3.7").unwrap();
         for i in 0..AUTO_KEEP + 2 {
-            auto_backup(&g, &exe, &format!("1.0.{i}")).unwrap().unwrap();
+            auto_backup(&g, &exe, &format!("1.0.{i}"), false).unwrap().unwrap();
         }
         let all = list(&g);
         assert_eq!(all.iter().filter(|b| AUTO_REASONS.contains(&b.reason.as_str())).count(), AUTO_KEEP);
         assert!(all.iter().any(|b| b.name == manual.name));
+        let _ = fs::remove_dir_all(&g);
+    }
+
+    #[test]
+    fn shared_saves_back_up_at_every_play_without_the_in_use_file() {
+        let g = tmp("every");
+        put(&g.join("Crest.ini"), "[fs]\nsave_dir = save\n");
+        let exe = g.join("Crest.exe");
+        put(&exe, "MZ");
+        // the in-use file alone is no saves
+        put(&g.join("save").join(crate::save_lock::FILE), "{}");
+        assert_eq!(auto_backup(&g, &exe, "0.3.6", true).unwrap(), None);
+        put(&g.join("save/account").join(DEFAULT_USER).join("000/Auto"), "a");
+        assert_eq!(auto_backup(&g, &exe, "0.3.6", true).unwrap().unwrap().reason, "first");
+        // nothing else due: still one, as "play"
+        let b = auto_backup(&g, &exe, "0.3.6", true).unwrap().unwrap();
+        assert_eq!(b.reason, "play");
+        assert!(!backups_dir(&g).join(&b.name).join("save").join(crate::save_lock::FILE).exists());
+        for _ in 0..PLAY_KEEP + 2 {
+            auto_backup(&g, &exe, "0.3.6", true).unwrap().unwrap();
+        }
+        // PLAY_KEEP "play" ones, and the "first" one is still there
+        let all = list(&g);
+        assert_eq!(all.iter().filter(|b| b.reason == "play").count(), PLAY_KEEP);
+        assert!(all.iter().any(|b| b.reason == "first"));
+        // and still none due without the setting
+        assert_eq!(auto_backup(&g, &exe, "0.3.6", false).unwrap(), None);
         let _ = fs::remove_dir_all(&g);
     }
 
