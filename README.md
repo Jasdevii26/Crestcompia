@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0-d9ac3f?labelColor=14161c" alt="Version 0.2.0">
+  <img src="https://img.shields.io/badge/version-0.2.3-d9ac3f?labelColor=14161c" alt="Version 0.2.3">
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078d6?logo=windows&logoColor=white&labelColor=14161c" alt="Platform: Windows 10/11">
   <img src="https://img.shields.io/badge/platform-Linux%20(Proton)-e95420?logo=linux&logoColor=white&labelColor=14161c" alt="Platform: Linux through Proton">
   <img src="https://img.shields.io/badge/Steam%20Deck-Proton-1a9fff?logo=steamdeck&logoColor=white&labelColor=14161c" alt="Steam Deck: through Proton">
@@ -212,7 +212,7 @@ amd_fidelityfx_vk.dll                                            FSR 3 frame gen
 
 Choose **AMD FSR 3 upscaling** as the Upscaler and/or **AMD FSR 3 frame generation** under **Settings > Frame rate**, then restart
 the game. Frame generation adds one generated frame between two real ones; the HUD and text are taken from the real frames, so they
-stay sharp. It works best with VSync off on a 120 Hz or faster display: with VSync on the game renders at most half the refresh
+stay sharp. It works best with VSync off (it is on by default: **Game settings > Window > VSync**) on a 120 Hz or faster display: with VSync on the game renders at most half the refresh
 rate, and on a display slower than twice the game's frame rate generation pauses. **Settings > Picture > FSR 3 (AMD) folder** shows
 whether the files are found, and can point to another folder. If a file is missing, `EshmelWeave.log` names it and the game carries on with TAAU (or without frame generation).
 

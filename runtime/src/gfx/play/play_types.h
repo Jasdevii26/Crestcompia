@@ -168,7 +168,8 @@ struct TimingSettings {
 };
 struct DisplaySettings {
     std::string window_mode = "windowed";   // "windowed" "borderless" "exclusive"
-    bool vsync = false;            // false: no forced vsync (immediate / mailbox, VRR friendly) with the frame cap below
+    // Eshmel Weave: on by default (0.2.3), so a fresh install never tears; the launcher already showed On for a missing key.
+    bool vsync = true;             // false: no forced vsync (immediate / mailbox, VRR friendly) with the frame cap below
     // [display] fps_limit (older name fps_cap): 0 = unlimited (with vsync on: mailbox presents), -1 = auto (the display's refresh rate),
     // else the cap; with vsync on, a cap only applies when it is below the refresh rate
     int fps_cap = 60;
