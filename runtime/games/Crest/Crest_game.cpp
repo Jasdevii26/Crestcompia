@@ -64,7 +64,14 @@ constexpr FactoryKey kFactoryKeys[] = {
 // Revision 1 (0.1.5): the keyboard bindings above. Before it fefw had none, and the files the game wrote have empty [bindings.*] sections at
 // defaults_rev 0, so each of them is a revision-1 addition: an older controls.ini gets every key it has not bound itself (in [bindings.all]),
 // keys a player bound stay theirs (play_config.cpp apply_default_additions).
-constexpr int kDefaultsRev = 1;
+constexpr int kBindingsRev = 1;
+// Revision 2 (Eshmel Weave 0.2.3): [display] vsync defaults to on. A controls.ini below it that still has the old factory vsync = 0 (the
+// runtime wrote the whole factory file at the first start, so most do) takes vsync = 1 once (play_config.cpp apply_default_changes); a
+// file that says 1 is unchanged. A 0 the player picked cannot be told apart from the factory one, so it is turned on too, once.
+constexpr int kDefaultsRev = 2;
+constexpr play::GameDefaultChange kDefaultChanges[] = {
+    {2, "display", "vsync", "0", "1"},
+};
 
 const play::GameDefaults& game_defaults() {
     static const play::GameDefaults d = [] {
@@ -73,13 +80,15 @@ const play::GameDefaults& game_defaults() {
         text = "[meta]\ndefaults_rev = " + std::to_string(kDefaultsRev) + "\n\n[bindings.all]\n";
         for (const FactoryKey& k : kFactoryKeys) {
             text += std::string(k.key) + " = " + k.action + "\n";
-            adds.push_back({kDefaultsRev, play::Ctx::All, k.key, k.act});
+            adds.push_back({kBindingsRev, play::Ctx::All, k.key, k.act});
         }
         play::GameDefaults g;
         g.settings_text = text.c_str();
         g.defaults_rev = kDefaultsRev;
         g.additions = adds.data();
         g.addition_count = static_cast<unsigned>(adds.size());
+        g.changes = kDefaultChanges;
+        g.change_count = static_cast<unsigned>(sizeof(kDefaultChanges) / sizeof(kDefaultChanges[0]));
         return g;
     }();
     return d;

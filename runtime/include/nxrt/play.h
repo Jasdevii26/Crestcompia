@@ -35,10 +35,10 @@ struct DisplayConfig {
     int width = 1280, height = 720;         // windowed client size
     std::string window_mode = "windowed";   // "windowed" "borderless" "exclusive"
     int monitor = 0;                        // 0 = where Windows puts the window; > 0 = moved to that display at play start
-    bool vsync = false;
+    bool vsync = true;                      // as DisplaySettings::vsync (play_types.h)
     int fps_cap = 60;                       // 0 = unlimited
     bool keep_aspect = true;
-    gfx::PresentMode present_mode = gfx::PresentMode::Immediate;   // what the vsync setting asks for (the renderer falls back to what the surface supports)
+    gfx::PresentMode present_mode = gfx::PresentMode::Fifo;        // what the vsync setting asks for (the renderer falls back to what the surface supports)
 };
 DisplayConfig display();
 FrameLimiter* limiter();                    // owned by play mode; pass to nvn::BackendDesc::limiter
