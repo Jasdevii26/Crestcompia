@@ -712,7 +712,7 @@ NXTEST(format_parse_round_trip_modified) {
     s.timing.tap_ms = 150;
     s.timing.hold_ms = 400;
     s.display.window_mode = "exclusive";
-    s.display.vsync = true;
+    s.display.vsync = false;   // not the default (true), so the round trip shows the key is read
     s.display.fps_cap = 144;
     s.display.width = 1920;
     s.display.height = 1080;
